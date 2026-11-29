@@ -8,20 +8,16 @@ import htmlminifier from "html-minifier";
 import { dirname } from "path";
 import { fileURLToPath } from "url";
 import "prismjs/components/prism-typescript.js";
-import "prismjs/components/prism-python.js";
 
 marked.use(markedImages({ fqImages: { route: "/i/", url: "../.." } }));
 
 marked.setOptions({
   highlight: (code, lang) => {
-    if (!lang || !prism.languages[lang]) return code;
     const log = console.log;
     console.log = () => {};
-    try {
-      return prism.highlight(code, prism.languages[lang], lang);
-    } finally {
-      console.log = log;
-    }
+    const highlightedCode = prism.highlight(code, prism.languages[lang], lang);
+    console.log = log;
+    return highlightedCode;
   },
 });
 

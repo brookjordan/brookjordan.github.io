@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a1d24" />
+    <meta name="color-scheme" content="dark" />
+    <title>Porting ABot-World 0.5 to Apple Silicon, from 0.2 to 11 FPS</title>
+    <style>
+/* Design tokens shared by the gallery (app.css) and the devlog (blog.css).
+   This is the single source of truth for colour, radius, spacing and type.
+   It is inlined ahead of each page's stylesheet at build time, and linked
+   first in dev so opening the .html files directly still resolves the vars.
+
+   Theming: everything below is a semantic token mapped onto a small palette of
+   primitives. To add a theme, override the *semantic* tokens under a selector
+   (see the commented [data-theme="light"] block at the bottom) — no stylesheet
+   needs to change, only these variables. */
+:root {
+  color-scheme: dark;
+
+  /* ---- palette primitives (raw colours; reference these only via the tokens below) ---- */
+  --c-ink-900: #0f1115;
+  --c-ink-800: #1a1d24;
+  --c-ink-700: #232732;
+  --c-ink-600: #2a2f3a;
+  --c-fog-100: #e8eaed;
+  --c-fog-300: #9aa0a6;
+  --c-fog-500: #6b727d;
+  --c-accent: #7c9cff;
+
+  /* ---- semantic: background / border / text, primary > secondary > tertiary ---- */
+  --bg-primary: var(--c-ink-900);
+  --bg-secondary: var(--c-ink-800);
+  --bg-tertiary: var(--c-ink-700);
+
+  --border-primary: var(--c-ink-600);
+  --border-secondary: rgba(150, 170, 210, 0.16);
+
+  --text-primary: var(--c-fog-100);
+  --text-secondary: var(--c-fog-300);
+  --text-tertiary: var(--c-fog-500);
+
+  --accent: var(--c-accent);
+
+  /* ---- radius scale ---- */
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+
+  /* ---- spacing / padding scale ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 2rem;
+
+  /* ---- type ---- */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Shared cross-nav link (gallery <-> devlog). Both app.css and blog.css inline this
+   file, so defining it once here keeps the two links visually identical. */
+.cross-link {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cross-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Example theme override — set <html data-theme="light"> to activate (or wire it
+   to prefers-color-scheme). Left commented so we don't ship untuned colours:
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-primary: #fbfbfd;
+  --bg-secondary: #f1f2f5;
+  --bg-tertiary: #e7e9ee;
+  --border-primary: #d4d8e0;
+  --border-secondary: rgba(20, 30, 60, 0.12);
+  --text-primary: #1a1d24;
+  --text-secondary: #555b66;
+  --text-tertiary: #7b828d;
+}
+*/
+
+</style>
+    <style>
+:root {
+  /* Local aliases mapped onto the shared tokens in tokens.css (inlined first),
+     so the devlog and the gallery share one palette, radius and spacing scale. */
+  --bg: var(--bg-primary);
+  --bg-soft: var(--bg-secondary);
+  --panel: var(--bg-tertiary);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--border-secondary);
+  --radius: var(--radius-md);
+  /* --accent comes straight from tokens.css */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.65 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.site-header,
+.site-footer {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem;
+}
+
+.site-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.brand span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.content {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- post typography ---- */
+.content h1 {
+  font-size: 1.9rem;
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+}
+
+.content h2 {
+  font-size: 1.35rem;
+  margin: 2rem 0 0.6rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3rem;
+}
+
+.content h3 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.4rem;
+}
+
+.content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  display: block;
+  margin: 1.25rem 0;
+}
+
+.content audio {
+  width: 100%;
+  margin: 1rem 0;
+}
+
+.content blockquote {
+  margin: 1.25rem 0;
+  padding: 0.5rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-soft);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--muted);
+}
+
+.content pre {
+  background: #12151b;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  overflow: auto;
+  font-size: 0.88rem;
+}
+
+.content code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: rgba(150, 170, 210, 0.14);
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+}
+
+.content pre code {
+  background: none;
+  padding: 0;
+}
+
+.post-banner {
+  width: 100%;
+  max-height: 22rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+  display: block;
+  margin: 0 0 1.5rem;
+}
+
+/* Click-to-cycle: slide 0 (current) sits in normal flow and sizes the box; every other
+   slide overlays it absolutely at opacity 0. web/blog.html's script sets each slide's
+   opacity directly (not CSS classes) so this scales to any number of legacy versions. */
+.banner-compare {
+  position: relative;
+  cursor: pointer;
+}
+
+.banner-compare .banner-slide {
+  margin: 0;
+  transition: opacity 0.25s ease;
+}
+
+.banner-compare .banner-slide:not([data-slide='0']) {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.banner-compare-hint {
+  position: absolute;
+  right: 0.7rem;
+  bottom: calc(1.5rem + 0.7rem);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 0.4rem 0.65rem;
+  border-radius: 999px;
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+}
+
+.banner-compare:hover .banner-compare-hint {
+  opacity: 1;
+}
+
+/* ---- per-post header (date + tags) ---- */
+.post-meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0 0 1.5rem;
+}
+
+.tag {
+  display: inline-block;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.1em 0.7em;
+  font-size: 0.78rem;
+  margin-right: 0.35rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* ---- prev/next post nav (baked at build time, see postNav in src/blog.ts) ---- */
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 2rem 0 0;
+}
+
+.post-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  color: var(--text);
+  min-width: 0;
+}
+
+.post-nav-link:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.post-nav-empty {
+  border-color: transparent;
+  background: none;
+}
+
+.post-nav-next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.post-nav-arrow {
+  color: var(--muted);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.post-nav-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.post-nav-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.post-nav-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .post-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .post-nav-next {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+/* ---- index listing ---- */
+.index-intro {
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+.post-group-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 2rem 0 0.75rem;
+}
+
+.post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.post-list li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.post-list a.post-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.post-list .post-row-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.2rem;
+}
+
+.post-body video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.post-body figure {
+  margin: 1.5rem 0;
+}
+
+.post-body figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.post-time {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.5rem;
+  cursor: help;
+}
+
+</style>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html">localimagegen <span>· devlog</span></a>
+      <nav class="site-nav"><a class="cross-link" href="../index.html">gallery →</a></nav>
+    </header>
+    <main class="content"><a class="back-link" href="./index.html">&larr; all posts</a>
+<article class="post">
+<img class="post-banner" src="https://assets.brook.dev/blog/2026-11-29/banner-abot-world-apple-silicon.webp" alt="Porting ABot-World 0.5 to Apple Silicon, from 0.2 to 11 FPS" />
+<h1>Porting ABot-World 0.5 to Apple Silicon, from 0.2 to 11 FPS</h1>
+<p class="post-meta">2026-11-29 · <span class="tag">milestone</span> <span class="tag">mps</span> <span class="tag">video</span> <span class="tag">world-model</span> <span class="tag">debugging</span></p>
+<!-- covers: LAL-048 --><p>The <code>ABot-World 0.5</code> FAQ says Linux Ubuntu 22.04 and NVIDIA CUDA. Its <code>requirements.txt</code> pins <code>xformers</code>, <code>flash-attention</code>, and <code>SageAttention</code>, and its README cites Triton kernels for RoPE and normalisation. On a first pass, I filed <code>acvlab/ABot-World-0-5-5B-Iris</code> as blocked on the runtime: the 25.91 GiB weights fit in 48 GB of unified memory, so I assumed the CUDA stack ruled out the Mac.</p>
+<p>I went back and read the source instead of trusting the README. People always find a way to run these models on Apple Silicon, and half the time the hard blocker in the docs is just an optional fast path.</p>
+<h2>What the source code actually required</h2>
+<p>A clone of <code>amap-cvlab/ABot-World</code> (<code>bb5303eb</code>) settled it in five minutes:</p>
+<ul>
+<li><code>xformers</code> is in <code>requirements.txt</code> and never imported anywhere under <code>abot_world/</code>.</li>
+<li><code>wan/modules/attention.py</code> already has a pure PyTorch <code>sdpa</code> fallback when <code>sla_triton</code>, <code>sageattention</code>, and <code>flash_attn</code> are absent. Only two top-level Triton imports needed a <code>try/except</code> guard.</li>
+<li>The Triton <code>helios_kernels</code> are optional monkey-patches in <code>utils/inference_loader.py</code>. Skip them and the underlying PyTorch Wan2.2 norms and RoPE stay intact.</li>
+<li>FP8 Triton quantisation sits behind <code>use_fp8_gemm</code>. Setting it to <code>false</code> runs straight BF16.</li>
+</ul>
+<p>The rest was ordinary MPS porting: guarding <code>torch.cuda.*</code> calls across the pipeline and switching <code>float64</code>/<code>complex128</code> RoPE tables to <code>float32</code>/<code>complex64</code> on MPS.</p>
+<h2>The 30-minute CPU trap</h2>
+<p>The first 720p smoke test did not crash. It sat at 100% CPU for half an hour with zero GPU activity. Sampling the process showed <code>slow_conv3d_forward_cpu&lt;BFloat16&gt;</code> grinding through <code>Wan2.2_VAE</code>.</p>
+<p>The culprit was two lines in <code>utils/image_encoder_staging.py</code> and <code>utils/text_encoder_staging.py</code>:</p>
+<pre><code class="language-python">if target.type != &quot;cuda&quot;:
+    return
+</code></pre>
+<p>Because <code>mps</code> is not <code>cuda</code>, the staging helper returned early and silently left the 3D VAE on the CPU. Allowing <code>(&quot;cuda&quot;, &quot;mps&quot;)</code> fixed it immediately and dropped startup encoding to under a minute.</p>
+<h2>720p on the M5 Max</h2>
+<p>With those patches in place and zero CUDA or Triton packages installed, <code>stream_cli</code> ran native 720p (<code>1280x704</code>) BF16 with <code>FantasyDecoder</code> on the M5 Max:</p>
+<figure>
+  <video controls playsinline loop muted preload="metadata" poster="https://assets.brook.dev/blog/2026-11-29/abot-world-720p-poster.webp">
+    <source src="https://assets.brook.dev/blog/2026-11-29/abot-world-720p-mps.mp4" type="video/mp4">
+  </video>
+  <figcaption>ABot-World 0.5 Iris 5B at native 720p (1280x704), 4 denoising steps, BF16 on M5 Max MPS. 37 frames generated with --keys W.</figcaption>
+</figure><p>The first three blocks took 6.75 s (9 frames), 5.28 s (12 frames, about 2.27 FPS diffusion), and 7.71 s (12 frames). The forest lighting, foliage, hat, and backpack held together cleanly as the hiker walked forward down the trail.</p>
+<p>Then I fired up the Gradio interactive web client, translated its labels from Chinese to English, and tried steering it live with <code>WASD</code> and <code>IJKL</code>. At native 720p, it was not playable. As the sliding KV cache grew out to its default 21 latent frames (<code>local_attn_size: 21</code>), block times stretched to ~20 s. Because the Gradio streamer paces each 12-frame block evenly over the previous block&#39;s duration, the viewport slowed to roughly one frame every few seconds.</p>
+<h2>Dropping to 640x384 and 2 steps</h2>
+<p>In a DiT, halving width and height cuts tokens per frame by nearly 4x, and self-attention over the KV cache scales quadratically with tokens. I wrote a fast MPS overlay (<code>configs/iris/mps_fast.yaml</code>) with three changes:</p>
+<ul>
+<li>Resolution: <code>640x384</code> (<code>24x40</code> latents instead of <code>44x80</code>).</li>
+<li>Denoising steps: 2 (<code>[1000, 500]</code>) instead of 4.</li>
+<li>Sliding KV window: <code>local_attn_size: 9</code> instead of 21.</li>
+</ul>
+<figure>
+  <video controls playsinline loop muted preload="metadata" poster="https://assets.brook.dev/blog/2026-11-29/abot-world-640x384-poster.webp">
+    <source src="https://assets.brook.dev/blog/2026-11-29/abot-world-640x384-fast-mps.mp4" type="video/mp4">
+  </video>
+  <figcaption>ABot-World 0.5 Iris 5B fast MPS preset (640x384, 2 steps, local_attn_size=9). 73 frames on M5 Max MPS at ~11.4 FPS steady-state diffusion.</figcaption>
+</figure><table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Frames</th>
+<th>Diffusion time</th>
+<th>Effective diffusion FPS</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Block 0 (warmup)</td>
+<td>9</td>
+<td>6.24 s</td>
+<td>1.4 FPS</td>
+</tr>
+<tr>
+<td>Block 1</td>
+<td>12</td>
+<td>1.01 s</td>
+<td>11.9 FPS</td>
+</tr>
+<tr>
+<td>Block 2</td>
+<td>12</td>
+<td>1.06 s</td>
+<td>11.4 FPS</td>
+</tr>
+<tr>
+<td>Block 3</td>
+<td>12</td>
+<td>1.06 s</td>
+<td>11.3 FPS</td>
+</tr>
+<tr>
+<td>Block 4</td>
+<td>12</td>
+<td>1.11 s</td>
+<td>10.8 FPS</td>
+</tr>
+<tr>
+<td>Block 5</td>
+<td>12</td>
+<td>1.05 s</td>
+<td>11.4 FPS</td>
+</tr>
+</tbody></table>
+<p>Steady-state diffusion jumped to ~11.4 FPS with no slowdown across blocks 1 to 5, and the 73-frame clip stayed coherent. Playing it in the Gradio UI still has a rhythmic pause-and-glide feel: the streamer emits 12 frames at a time and pauses whenever <code>FantasyDecoder</code> and WebP/H.264 encoding push a block past the previous block&#39;s budget. Even with that hiccup, steering a 5B interactive world model live on a laptop GPU with no CUDA in sight is a much better outcome than trusting the FAQ.</p>
+<p>More from the same 29 November sprint: <a href="2026-11-29-six-local-models-one-afternoon.html">six local models in one afternoon</a>, <a href="2026-11-29-local-multimodal-search-omnievie.html">local multimodal search with OmniEVIE-4B</a>, and <a href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html">upscaling pixels vs latents on Apple Silicon</a>.</p>
+
+</article>
+<nav class="post-nav" aria-label="Post navigation">
+<a class="post-nav-link post-nav-prev" href="2026-11-13-six-steps-no-cfg-three-hands.html"><span class="post-nav-arrow">&larr;</span><span class="post-nav-text"><span class="post-nav-label">Previous</span><span class="post-nav-title">Six steps, no CFG, and a fisherman with three hands</span></span></a>
+<a class="post-nav-link post-nav-next" href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html"><span class="post-nav-text"><span class="post-nav-label">Next</span><span class="post-nav-title">Upscaling pixels vs upscaling latents on Apple Silicon</span></span><span class="post-nav-arrow">&rarr;</span></a>
+</nav></main>
+    <footer class="site-footer">
+      <p>The engineering devlog for <strong>localimagegen</strong> — built from <code>history/</code>.</p>
+    </footer>
+    <script>
+      // Localise all post times to the reader's timezone.
+      // Each <time class="post-time" data-ts="..."> carries a Unix epoch (ms);
+      // we replace the static server-rendered HH:MM with the local equivalent.
+      document.querySelectorAll('time.post-time[data-ts]').forEach(function (el) {
+        var d = new Date(+el.dataset.ts);
+        el.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        el.title = d.toLocaleString(); // full local datetime on hover
+      });
+
+      // Click (or Enter/Space) a .banner-compare to cycle: current -> most recent earlier
+      // version -> ... -> oldest/original -> back to current. Each click advances one slide;
+      // opacity is set directly (not via CSS classes) so this works for any slide count.
+      document.querySelectorAll('.banner-compare').forEach(function (el) {
+        var slides = el.querySelectorAll('.banner-slide');
+        var hint = el.querySelector('.banner-compare-hint');
+        var count = slides.length;
+        var active = 0;
+        function render() {
+          slides.forEach(function (s, i) {
+            s.style.opacity = i === active ? '1' : '0';
+          });
+          if (!hint) return;
+          if (active === 0) {
+            hint.textContent =
+              'click to see ' + (count === 2 ? 'the earlier version' : count - 1 + ' earlier versions');
+          } else if (active === count - 1) {
+            hint.textContent = 'original banner · click for current';
+          } else {
+            hint.textContent = 'earlier version ' + active + ' of ' + (count - 1) + ' · click to continue';
+          }
+        }
+        function advance() {
+          active = (active + 1) % count;
+          render();
+        }
+        el.addEventListener('click', advance);
+        el.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            advance();
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
