@@ -403,6 +403,53 @@ a:hover {
   border-bottom: 1px solid var(--border);
 }
 
+.post-list li.has-thumb {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.post-thumb-link {
+  flex-shrink: 0;
+  display: block;
+  width: 160px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.post-thumb-link:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.post-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.post-row-text {
+  min-width: 0;
+  flex: 1;
+}
+
+@media (max-width: 520px) {
+  .post-list li.has-thumb {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .post-thumb-link {
+    width: 100%;
+  }
+}
+
 .post-list a.post-title {
   font-size: 1.1rem;
   font-weight: 600;
