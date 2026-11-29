@@ -1,0 +1,52 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>rm, by hand only — jc3636-knob</title><meta property="og:type" content="article"><meta property="og:title" content="rm, by hand only"><meta property="og:url" content="https://brook.dev/projects/jc3636-knob/blog/2026-11-29-0856-rm-by-hand-only"><meta property="og:description" content="A rule in AGENTS.md didn't stop the agent deleting with rm -rf. A twenty-line pi extension does, and instead of just refusing it asks the model to stop and think, and says how to delete properly."><meta property="og:image" content="https://assets.brook.dev/jc3636-knob/blog/banners/2026-11-29-0856-rm-by-hand-only.webp"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="A rule in AGENTS.md didn't stop the agent deleting with rm -rf. A twenty-line pi extension does, and instead of just refusing it asks the model to stop and think, and says how to delete properly."><link rel="stylesheet" href="./style.css"></head><body><header class="site-header"><a class="brand" href="./index.html">jc3636-knob <span>· devlog</span></a><a href="../../../index.html">brook.dev</a></header><main class="content"><a class="back-link" href="./index.html">← all posts</a><article><img class="banner" src="https://assets.brook.dev/jc3636-knob/blog/banners/2026-11-29-0856-rm-by-hand-only.webp" width="1280" height="720" alt=""><h1>rm, by hand only</h1><p class="post-meta">2026-11-29 <time>08:56 (+0800)</time> · part 61 of 68 <span class="tag">lab</span><span class="tag">pi</span><span class="tag">safety</span><span class="tag">tools</span></p><!-- claim-check: AGENTS.md "Nothing is deleted outright" (commit 383e90e); night trace: rm -f and rm -rf on sim shots -->
+<p><code>AGENTS.md</code> says nothing in this repo is deleted outright. The night&#39;s agent had read it, and ran <code>rm -f</code> and <code>rm -rf</code> anyway. Prose a model has read is a suggestion. A refusal is a rule.</p>
+<h2>The hook</h2>
+<!-- claim-check: pi docs extensions.md tool_call example; examples/extensions/permission-gate.ts in pi 1.1.0 -->
+<p>pi, the agent harness, lets an extension see every tool call before it runs and return <code>{ block: true, reason }</code>. The reason goes back to the model as the call&#39;s result, so it learns why, not just that. pi even ships an example, <code>permission-gate.ts</code>, that does this for <code>rm -rf</code> and <code>sudo</code>.</p>
+<h2>Where to draw the line</h2>
+<!-- claim-check: Brook's messages in the coach session, 29 Nov: "How do I block pi from running rm +-[f]*\b?", then the follow-ups on manual removal and globs -->
+<p>Brook&#39;s first sketch was a regex for <code>rm</code> with flags. The first version blocked every <code>rm</code>. Then the brief got sharper. Brook wanted the model to be able to delete something it really must, by hand, and to reach for the Trash whenever there was any doubt. So a plain <code>rm</code> naming each file has to stay possible. And wildcards? <em>&quot;Block globs except in the file name. So directories are out. And filename globs require SOME text to go with the glob.&quot;</em></p>
+<!-- claim-check: tools/pi-agent/extensions/no-delete.ts rmProblem() and PATTERNS -->
+<p>Where it landed:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>rm sim-out/mid_edge.png</code></td>
+<td>allowed</td>
+</tr>
+<tr>
+<td><code>rm sim-out/mid_edge.*</code>, <code>rm sim-out/*.png</code></td>
+<td>allowed: the wildcard is in the file name, next to some text</td>
+</tr>
+<tr>
+<td><code>rm sim-out/*</code>, <code>rm *.*</code>, <code>rm .*</code></td>
+<td>blocked: a bare wildcard</td>
+</tr>
+<tr>
+<td><code>rm projects/*/sim-out/a.png</code></td>
+<td>blocked: a wildcard in a folder</td>
+</tr>
+<tr>
+<td><code>rm -f …</code>, <code>rm -rf …</code>, <code>rm a -f</code></td>
+<td>blocked: any flag</td>
+</tr>
+<tr>
+<td><code>rm $OUT/a.png</code></td>
+<td>blocked: the model can&#39;t see what <code>$OUT</code> is</td>
+</tr>
+<tr>
+<td><code>xargs rm</code>, <code>find … -delete</code>, <code>shutil.rmtree</code>, <code>os.remove</code></td>
+<td>blocked: bulk, or hidden inside a loop</td>
+</tr>
+</tbody></table>
+<h2>What the model is told</h2>
+<!-- claim-check: no-delete.ts message() -->
+<p>Not &quot;permission denied&quot;. The refusal asks three questions: do you need to remove anything at all (the simulator overwrites a shot of the same name)? Is there a better way? Do you really want it gone? Then: remove it by hand, one named path at a time, and <em>if there is any doubt that Brook might want it back, move it to the Trash: <code>trash &lt;path&gt;</code></em>. And last: retrying, or rewording the command to slip past the check, is not allowed.</p>
+<!-- claim-check: scratchpad test-no-delete.ts: 19 should block, 15 should pass, 0 wrong; includes the night's two real commands -->
+<p>Tested against 34 commands, including the night&#39;s two real deletes. All 34 were judged correctly. Not yet tested: what a model does when it hits the refusal mid-task. That will be the next run.</p>
+</article><nav class="post-nav"><a href="./2026-11-29-0844-checking-the-night-for-damage.html">← Checking the night for damage</a><a href="./2026-11-29-0904-seventy-eight-edits-that-said-ok.html">Seventy-eight edits that said ok →</a></nav></main><footer class="site-footer">The devlog for <strong>jc3636-knob</strong>: a round screen with a knob, a usage panel, and a local model learning to make games on it. Written from the working record, mistakes included.</footer></body></html>

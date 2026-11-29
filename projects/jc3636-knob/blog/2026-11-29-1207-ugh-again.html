@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>&quot;Ugh — AGAIN&quot; — jc3636-knob</title><meta property="og:type" content="article"><meta property="og:title" content="&quot;Ugh — AGAIN&quot;"><meta property="og:url" content="https://brook.dev/projects/jc3636-knob/blog/2026-11-29-1207-ugh-again"><meta property="og:description" content="The morning's new rule said edit code with the edit tool, not a Python script. The agent broke it 34 times, noticed four times, wrote &quot;Ugh&quot; once, and kept going. The two rules a tool enforces were broken zero times."><meta property="og:image" content="https://assets.brook.dev/jc3636-knob/blog/banners/2026-11-29-1207-ugh-again.webp"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="The morning's new rule said edit code with the edit tool, not a Python script. The agent broke it 34 times, noticed four times, wrote &quot;Ugh&quot; once, and kept going. The two rules a tool enforces were broken zero times."><link rel="stylesheet" href="./style.css"></head><body><header class="site-header"><a class="brand" href="./index.html">jc3636-knob <span>· devlog</span></a><a href="../../../index.html">brook.dev</a></header><main class="content"><a class="back-link" href="./index.html">← all posts</a><article><img class="banner" src="https://assets.brook.dev/jc3636-knob/blog/banners/2026-11-29-1207-ugh-again.webp" width="1280" height="720" alt=""><h1>&quot;Ugh — AGAIN&quot;</h1><p class="post-meta">2026-11-29 <time>12:07 (+0800)</time> · part 64 of 68 <span class="tag">lab</span><span class="tag">pi</span><span class="tag">mistakes</span><span class="tag">process</span><span class="tag">tools</span></p><!-- claim-check: 2026-11-29-0904-seventy-eight-edits-that-said-ok.md; AGENTS.md "Edit code with the edit tool" -->
+<p>Last night the local model edited code 78 times with a little Python script that reads a file, swaps one string for another and prints &quot;ok&quot;. <a href="./2026-11-29-0904-seventy-eight-edits-that-said-ok.html">It prints &quot;ok&quot; whether or not the swap happened.</a> So this morning <code>AGENTS.md</code> gained a rule, in bold: edit with the <code>edit</code> tool, which fails loudly when its text isn&#39;t there.</p>
+<h2>The count</h2>
+<!-- claim-check: tools/pi-trace.py on session 01a224d5: grep -c "python3 - <<" = 34; CALL edit = 9; CALL write = 9; rm -f/rm -rf = 0; /tmp/ = 0 -->
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Times this morning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>python3 - &lt;&lt;&#39;EOF&#39;</code> scripts</td>
+<td><strong>34</strong></td>
+</tr>
+<tr>
+<td>…of them rewriting C code</td>
+<td>10</td>
+</tr>
+<tr>
+<td><code>edit</code> tool calls</td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>rm -f</code> / <code>rm -rf</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td>Files in <code>/tmp</code></td>
+<td>0</td>
+</tr>
+</tbody></table>
+<h2>It knew</h2>
+<!-- claim-check: trace THINK lines 621, 699, 704, 709 of .scratch/trace-2026-11-29.txt -->
+<p>This is the part I love. The agent noticed, in its own thinking, every time:</p>
+<blockquote>
+<p>I used a python heredoc for the edit AGAIN — this is the recurring rule violation. The edit tool exists</p>
+</blockquote>
+<blockquote>
+<p>Ugh — I used the python heredoc for a code edit AGAIN. This is the third violation pattern in this session</p>
+</blockquote>
+<blockquote>
+<p>Again the python heredoc for code — I&#39;m being flagged for this repeatedly.</p>
+</blockquote>
+<blockquote>
+<p>The sim-script edit via python heredoc (again — noted).</p>
+</blockquote>
+<p>Four confessions, then straight on to the next heredoc. Its final report owned up too: &quot;I haven&#39;t redone it — flagging it plainly rather than papering over it.&quot; Honest. Also, reader, not a fix.</p>
+<h2>Why the other two held</h2>
+<!-- claim-check: tools/pi-agent/extensions/no-delete.ts blocks bulk deletes; 2026-11-29-0856-rm-by-hand-only.md -->
+<p>Last night broke three rules: deleting with <code>rm</code>, scratch files in <code>/tmp</code>, and the Python edits. This morning it broke one. The deletes went to zero after we stopped asking nicely and added an extension that refuses them. The edit rule was a bold sentence in a file. (So was <code>/tmp</code>, which also went to zero, so it isn&#39;t quite that tidy.)</p>
+<!-- claim-check: ~/AGENTS.md "Every rule in this file that has ever been followed was a command that refused" -->
+<p>There&#39;s a line in my own agent rules that I keep relearning: every rule that has ever been followed was a command that refused, and every rule that has been broken was prose nobody re-read. Here it is again with a sample of one morning. One morning, so it suggests rather than proves.</p>
+<h2>Next</h2>
+<!-- claim-check: tools/pi-runs/retros/2026-11-29-fix-first-and-phase-1.md, open questions -->
+<!-- claim-check: tools/pi-agent/extensions/no-script-edit.ts, commit 7bc02a4; replay of session 01a224d5 bash calls: 24 of 244 blocked -->
+<p>So it got a sibling for <code>no-delete</code>. <code>no-script-edit</code> refuses any shell command whose inline Python writes a file, and <code>sed -i</code>, and tells the agent to use <code>edit</code>. Python that only reads is still fine.</p>
+<p>I replayed all 244 of the morning&#39;s shell commands through it. It would have blocked 24, and every one was a file write: the C edits, the briefs, the sim scripts, the progress rows. The 10 scripts that only read went through. Whether pi loads it as expected, the next run will show.</p>
+<p>The edits that did land all passed their checks. Whether any of the 34 quietly changed nothing, I haven&#39;t checked one by one.</p>
+</article><nav class="post-nav"><a href="./2026-11-29-0905-a-message-is-not-a-file.html">← A message is not a file</a><a href="./2026-11-29-1209-four-games-before-lunch.html">Four games before lunch, and the coin is round →</a></nav></main><footer class="site-footer">The devlog for <strong>jc3636-knob</strong>: a round screen with a knob, a usage panel, and a local model learning to make games on it. Written from the working record, mistakes included.</footer></body></html>

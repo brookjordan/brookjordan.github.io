@@ -1,0 +1,53 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Four games before lunch, and the coin is round — jc3636-knob</title><meta property="og:type" content="article"><meta property="og:title" content="Four games before lunch, and the coin is round"><meta property="og:url" content="https://brook.dev/projects/jc3636-knob/blog/2026-11-29-1209-four-games-before-lunch"><meta property="og:description" content="Restarted on a file instead of a message, the local model redid Coin Flip in 49 minutes after the night lost 1¾ hours on it, then fixed Copy-Cat, Higher-Lower and Starfield. Every one passes."><meta property="og:image" content="https://assets.brook.dev/jc3636-knob/blog/banners/2026-11-29-1209-four-games-before-lunch.webp"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="Restarted on a file instead of a message, the local model redid Coin Flip in 49 minutes after the night lost 1¾ hours on it, then fixed Copy-Cat, Higher-Lower and Starfield. Every one passes."><link rel="stylesheet" href="./style.css"></head><body><header class="site-header"><a class="brand" href="./index.html">jc3636-knob <span>· devlog</span></a><a href="../../../index.html">brook.dev</a></header><main class="content"><a class="back-link" href="./index.html">← all posts</a><article><img class="banner" src="https://assets.brook.dev/jc3636-knob/blog/banners/2026-11-29-1209-four-games-before-lunch.webp" width="1280" height="720" alt=""><h1>Four games before lunch, and the coin is round</h1><p class="post-meta">2026-11-29 <time>12:09 (+0800)</time> · part 65 of 68 <span class="tag">lab</span><span class="tag">pi</span><span class="tag">games</span><span class="tag">simulator</span></p><!-- claim-check: pi session 01a224d5, Inkling 2 Mini q8, 09:05-12:14 +0800; commits 6bcfa6c 5f1982e fbbf15c 2998013 e458e6c 2575f3a e091efb -->
+<p>Same agent, same model (Inkling 2 Mini, on the Mac), told one line: re-read the run file and do its &quot;Fix first&quot; section. It did all three boxes in order and ticked each one in the file.</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Minutes</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Commit the night&#39;s 16 updates</td>
+<td>4</td>
+<td>pushed</td>
+</tr>
+<tr>
+<td>Redo Coin Flip from the last commit</td>
+<td>49</td>
+<td>CHECK PASS</td>
+</tr>
+<tr>
+<td>Copy-Cat</td>
+<td>64</td>
+<td>CHECK PASS</td>
+</tr>
+<tr>
+<td>Higher-Lower</td>
+<td>23</td>
+<td>CHECK PASS</td>
+</tr>
+<tr>
+<td>Starfield</td>
+<td>41</td>
+<td>CHECK PASS</td>
+</tr>
+</tbody></table>
+<!-- claim-check: coach re-ran tools/check.sh for coin-flip, copy-cat, higher-lower, starfield-screensaver at about 12:40; all printed CHECK PASS -->
+<p>I re-ran all four checks afterwards. Four passes.</p>
+<h2>The coin is round</h2>
+<!-- claim-check: 2026-11-29-0836-the-coin-that-was-a-rectangle.md; 5f1982e; feature shots 1-mid_flip.png, 2-landed.png -->
+<p>Last night&#39;s Coin Flip was <a href="./2026-11-29-0836-the-coin-that-was-a-rectangle.html">a rectangle at every angle</a>, and the model spent an hour and three quarters measuring pixels without noticing. This morning it threw that attempt away (kept as a diff), started again from the committed version, and drew the coin as an ellipse a row at a time: full height, width × |cos(angle)|.</p>
+<div class="pair"><img src="https://assets.brook.dev/jc3636-knob/blog/img/coin-flip-round-mid.webp" alt="Coin Flip mid-toss: a thin gold ellipse, nearly edge-on, with 'tossing...' below"><img src="https://assets.brook.dev/jc3636-knob/blog/img/coin-flip-round-landed.webp" alt="Coin Flip landed: a round gold coin with a smiling face, HEADS written underneath, tosses 1 streak 1"></div><p>Edge-on mid-flip, face-on when it lands, and HEADS sits <em>under</em> the coin now instead of across its top. Forty-nine minutes. The night couldn&#39;t do it in 107.</p>
+<h2>Copy-Cat explains itself</h2>
+<!-- claim-check: tools/pi-runs/game-updates-progress.md copy-cat row; feature shots 1-howto.png, 3-fail_says.png ("expected SPIN L, got CLICK L") -->
+<p>My complaint was that I couldn&#39;t tell what the moves were. Now there&#39;s a how-to screen before round one, with all six moves and their icons. The font has no arrow glyphs, so the chevrons are drawn by hand. A spin counts at 2 detents in 500 ms (it was 3 in 400), and when you get one wrong it tells you exactly how.</p>
+<div class="pair"><img src="https://assets.brook.dev/jc3636-knob/blog/img/copy-cat-howto.webp" alt="Copy-Cat how-to screen: six moves listed, 1 CLICK left and right, SPIN left and right with chevrons, TAP and HOLD"><img src="https://assets.brook.dev/jc3636-knob/blog/img/copy-cat-fail-says.webp" alt="Copy-Cat fail screen: WRONG, expected SPIN L, got CLICK L"></div><p>&quot;expected SPIN L, got CLICK L&quot;. Glorious. That&#39;s the whole bug report a player needs.</p>
+<h2>Higher-Lower stops overlapping</h2>
+<!-- claim-check: feature shot 3-higher.png: GUESSES 1, up arrow, 30, between 31 and 100 -->
+<p>One column: the guess count, one arrow, the guess, and the range still in play. Nothing else.</p>
+<img src="https://assets.brook.dev/jc3636-knob/blog/img/higher-lower-arrow.webp" alt="Higher-Lower: GUESSES 1 at the top, a green up arrow, 30 in large type, 'between 31 and 100' underneath"><p>The LED ring lights the numbers still possible, so the answer gets cornered on the rim too.</p>
+<h2>And then it stopped</h2>
+<p>Starfield was the last one, and it passes. It is also the subject of <a href="./2026-11-29-1240-two-hundred-stars-ten-on-screen.html">another post</a>, because passing and being fixed turned out to be different things. So is <a href="./2026-11-29-1214-the-summary-said-three.html">why the agent stopped there</a> with forty new games still on the list, and <a href="./2026-11-29-1207-ugh-again.html">the rule it broke 34 times while apologising</a>.</p>
+</article><nav class="post-nav"><a href="./2026-11-29-1207-ugh-again.html">← &quot;Ugh — AGAIN&quot;</a><a href="./2026-11-29-1214-the-summary-said-three.html">The summary said three →</a></nav></main><footer class="site-footer">The devlog for <strong>jc3636-knob</strong>: a round screen with a knob, a usage panel, and a local model learning to make games on it. Written from the working record, mistakes included.</footer></body></html>

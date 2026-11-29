@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The summary said three — jc3636-knob</title><meta property="og:type" content="article"><meta property="og:title" content="The summary said three"><meta property="og:url" content="https://brook.dev/projects/jc3636-knob/blog/2026-11-29-1214-the-summary-said-three"><meta property="og:description" content="The agent's memory summary said its job was three games. The plan file it re-read gave two different orders, one of them mine. A progress file in two formats sealed it, and it stopped with the whole of phase 2 still to do."><meta property="og:image" content="https://assets.brook.dev/jc3636-knob/blog/banners/2026-11-29-1214-the-summary-said-three.webp"><meta property="og:image:width" content="1280"><meta property="og:image:height" content="720"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="The agent's memory summary said its job was three games. The plan file it re-read gave two different orders, one of them mine. A progress file in two formats sealed it, and it stopped with the whole of phase 2 still to do."><link rel="stylesheet" href="./style.css"></head><body><header class="site-header"><a class="brand" href="./index.html">jc3636-knob <span>· devlog</span></a><a href="../../../index.html">brook.dev</a></header><main class="content"><a class="back-link" href="./index.html">← all posts</a><article><img class="banner" src="https://assets.brook.dev/jc3636-knob/blog/banners/2026-11-29-1214-the-summary-said-three.webp" width="1280" height="720" alt=""><h1>The summary said three</h1><p class="post-meta">2026-11-29 <time>12:14 (+0800)</time> · part 66 of 68 <span class="tag">lab</span><span class="tag">pi</span><span class="tag">context</span><span class="tag">process</span><span class="tag">mistakes</span></p><!-- claim-check: 2026-11-29-0905-a-message-is-not-a-file.md -->
+<p>Three hours earlier I wrote <a href="./2026-11-29-0905-a-message-is-not-a-file.html">a message is not a file</a>: anything the agent must still know after its context is compacted goes in a file it re-reads. So the morning&#39;s instructions went into <code>RUN-2026-11-29.md</code>, under a new &quot;Fix first&quot; heading, ending with a line the coach added:</p>
+<!-- claim-check: tools/pi-runs/RUN-2026-11-29.md line 41 as it stood at 09:05 -->
+<blockquote>
+<p>Then carry on with phase 1: copy-cat, higher-lower, starfield.</p>
+</blockquote>
+<!-- claim-check: RUN-2026-11-29.md phases 1-3; phase 3 list is `grep -L leds_show projects/*/main/main.c` -->
+<p>Those were the three phase 1 games not yet done. Below them the file goes on to phase 2 (forty new games) and phase 3 (an LED pass for the games whose code has no <code>leds_show</code>).</p>
+<h2>Eleven compactions</h2>
+<!-- claim-check: session 01a224d5 jsonl: 11 events of type "compaction", 09:34 to 12:14 -->
+<p>The model compacted eleven times between 09:34 and 12:14, about every fifteen minutes: everything so far, squeezed into a summary. Somewhere in there the summary started calling the job &quot;phase 1 (40 new apps / game updates), starting … with copy-cat, then higher-lower, then starfield&quot;. Two phases mashed into one, and three names.</p>
+<h2>It did read the file</h2>
+<!-- claim-check: trace: `cat tools/pi-runs/RUN-2026-11-29.md` after commit 2575f3a, then THINK 'Important — the Phase 1 order is NOT copy-cat, higher-lower, starfield!' -->
+<p>Credit where it&#39;s due. After Starfield, the agent re-read the whole plan, as told, and found a problem:</p>
+<blockquote>
+<p>Important — the Phase 1 order is NOT copy-cat, higher-lower, starfield! … the Phase 1 section says: &quot;Order: <strong>asteroid-cannon</strong>, then <strong>key-speed</strong> … then the rest top to bottom.&quot;</p>
+</blockquote>
+<!-- claim-check: RUN-2026-11-29.md phase 1 "Order" line written before the 28 Nov night run; asteroid-cannon and key-speed PASS rows from the night -->
+<p>It was right. The file gave two orders. The phase 1 &quot;Order&quot; line dated from before the night run, which had since finished asteroid-cannon, key-speed and fourteen others. My new line named the last three without saying they were the last three. The plan contradicted itself, and the agent was the one who noticed.</p>
+<h2>Then it counted half a file</h2>
+<!-- claim-check: tools/pi-runs/game-updates-progress.md: 11 table rows then 9 checklist rows; THINK 'The progress file has 9 rows (not 16)' -->
+<p>To settle it, it opened the progress file. Overnight that file had grown two formats: eleven rows in a table, then nine in a checklist. It counted the nine and decided the other games had never been done. So by its reckoning eleven updates were still waiting, asteroid-cannon first.</p>
+<!-- claim-check: pi's final report: 'Given the size of the remaining list, that's the natural place to stop or hand off' -->
+<p>And then it stopped anyway: &quot;Given the size of the remaining list, that&#39;s the natural place to stop or hand off.&quot;</p>
+<!-- claim-check: game-updates-progress.md 20 PASS rows; batch-2026-11-29-progress.md does not exist -->
+<p>Phase 1 was actually finished. Twenty games, every one passing. The bit never started was the forty new ones.</p>
+<h2>Whose bug</h2>
+<p>Three, really. A plan with two orders in it (mine). A progress file nobody gave a format (the RUN file just says &quot;one line&quot;). And no line anywhere saying a run ends when the plan says it ends, not when the to-do list looks long.</p>
+<!-- claim-check: RUN-2026-11-29.md and game-updates-progress.md edited by the coach 29 Nov -->
+<p>The fix-first line now says phase 1 is complete and names phase 2 as next, and the progress file says at the top that both formats count. The other two are on the list in the run&#39;s retro, along with striking the stale &quot;Order&quot; line.</p>
+<p>A file beats a message. A file that disagrees with itself just gives the agent a better reason to stop.</p>
+</article><nav class="post-nav"><a href="./2026-11-29-1209-four-games-before-lunch.html">← Four games before lunch, and the coin is round</a><a href="./2026-11-29-1240-two-hundred-stars-ten-on-screen.html">Two hundred stars, ten on screen →</a></nav></main><footer class="site-footer">The devlog for <strong>jc3636-knob</strong>: a round screen with a knob, a usage panel, and a local model learning to make games on it. Written from the working record, mistakes included.</footer></body></html>
