@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeveration · Compact prompt gallery</title>
+<style>
+:root{color-scheme:light;--base:#f2efe9;--panel:#fcfaf6;--ink:#26241f;--muted:#605b50;--line:#d4ccbe;--accent:#7c3c2d;--mono:ui-monospace,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--base);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+h1,h2,p{margin:0}button,input{font:inherit}button,summary{cursor:pointer}
+button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid #c67458;outline-offset:2px}
+.wrap{width:min(calc(100% - 2rem),1400px);margin-inline:auto}
+header.intro{padding:3rem 0 1.8rem}.intro h1{font:clamp(2.7rem,7vw,5.1rem)/.95 Georgia,serif;letter-spacing:-.065em}
+.intro p{color:var(--muted);margin-top:.75rem}
+.toolbar{position:sticky;top:0;z-index:1;background:var(--base);border-block:1px solid var(--line)}
+.toolbar .wrap{display:flex;justify-content:space-between;align-items:center;gap:.4rem 1rem;flex-wrap:wrap;padding-block:.55rem}
+#progress{font:13px var(--mono);font-variant-numeric:tabular-nums}
+.jump{display:flex;align-items:center;gap:.5rem}.jump label{color:var(--muted)}.jump input{width:5rem;background:var(--panel);color:var(--ink)}
+button,.jump input{border:1px solid var(--line);border-radius:5px;padding:.32rem .6rem}
+button{background:transparent;color:inherit}button:disabled{opacity:.5;cursor:default}
+main{padding-block:1.25rem 3rem}
+.grid{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:1rem;align-items:start}
+.card{min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;scroll-margin-top:5rem;content-visibility:auto;contain-intrinsic-size:auto 330px}
+.picture{display:block;width:100%;aspect-ratio:1;border:0;border-radius:0;padding:0;background:#e5dfd3;cursor:zoom-in}.picture img{display:block;width:100%;height:auto}
+.copy{padding:.7rem .8rem}.title{font-size:15px;line-height:1.4}.number{font:12px var(--mono);color:var(--accent);margin-right:.4rem}
+.meta{font:12px/1.6 var(--mono);color:var(--muted);margin-block:.4rem;overflow-wrap:anywhere}
+summary{color:var(--accent)}.prompt{margin-top:.5rem;overflow-wrap:anywhere}.empty{color:var(--muted)}
+dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#171511;color:#fff8eb;color-scheme:dark;overflow:hidden}
+dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto auto}
+body:has(dialog[open]){overflow:hidden}
+.modal-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem .8rem;padding:.55rem .8rem;border-bottom:1px solid #4b443b}
+.modal-chrome{display:contents}
+.modal-controls{grid-row:1}
+.modal-controls button,.nav button{border-color:#645a4d}
+.modes{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
+.nav{grid-row:4;display:flex;align-items:center;justify-content:space-between;gap:.4rem;padding:.35rem .65rem max(.35rem,env(safe-area-inset-bottom));background:#211c17;border-top:1px solid #4b443b}
+.nav button{min-width:48px;min-height:44px;padding:0 .85rem;font-size:20px}
+.counter{font:13px var(--mono);min-width:7.5ch;text-align:center}
+.modes button[aria-pressed=true]{background:#f6e6cf;color:#241b15;border-color:#f6e6cf}
+.stage{grid-row:2;min-width:0;min-height:0;overflow:auto;background:#0e0d0a}
+.stage img{display:block;flex:none}
+.stage.fit,.stage.fill{overflow:hidden}.stage.fit img,.stage.fill img{width:100%;height:100%}
+.stage.fit img{object-fit:contain}.stage.fill img{object-fit:cover}
+.stage.actual,.stage.retina{display:flex}
+.stage.actual img,.stage.retina img{width:var(--display-px);height:var(--display-px);max-width:none;max-height:none;margin:auto}
+.modal-details{grid-row:3;max-height:34dvh;overflow:auto;padding:.55rem .9rem;background:#211c17;border-top:1px solid #4b443b}
+.modal-details h2{font:600 14px/1.4 system-ui,sans-serif;color:#ffe1c5}
+.modal-details .meta{color:#d4c3ac}.modal-details .prompt{max-width:92ch}
+@media(max-width:540px){.wrap{width:calc(100% - 1rem)}.intro{padding-top:2rem}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}.copy{padding:.5rem}.modal-controls{padding:.4rem}.modes button{padding:.25rem .4rem;font-size:13px}}
+@media(orientation:landscape){
+  dialog[open]{grid-template-columns:minmax(0,1fr) clamp(11rem,29vw,24rem);grid-template-rows:minmax(0,1fr)}
+  .stage{grid-column:1;grid-row:1}
+  .modal-chrome{grid-column:2;grid-row:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border-left:1px solid #4b443b;background:#211c17}
+  .modal-controls{flex:none;gap:.45rem;padding:.55rem .65rem}
+  .counter{min-width:0}
+  .modal-details{min-height:0;max-height:none;flex:1 1 auto;border-top:0;padding:.65rem}
+  .nav{flex:none}
+}
+</style>
+<script src="gallery-data.js" defer></script>
+<script src="gallery.js" defer></script>
+</head>
+<body>
+<header class="intro wrap">
+  <h1>Jeveration</h1>
+  <p>Compact Luna captions · native 512×512</p>
+</header>
+<div class="toolbar">
+  <div class="wrap">
+    <p id="progress" aria-live="polite">Loading saved images…</p>
+    <form id="jump" class="jump"><label for="image-number">Image</label><input id="image-number" type="number" min="1" required><button>Go</button></form>
+  </div>
+</div>
+<main class="wrap">
+  <p id="empty" class="empty" hidden>Saved images will appear here when you refresh.</p>
+  <ol id="grid" class="grid" aria-label="Renders in prompt order"></ol>
+</main>
+<dialog id="viewer" aria-label="Full-screen image carousel">
+  <div class="modal-chrome">
+  <div class="modal-controls">
+    <div id="modes" class="modes" role="group" aria-label="Image scale">
+      <button type="button" data-mode="fit" aria-label="Fit whole image">Fit</button>
+      <button type="button" data-mode="fill" aria-label="Fill viewing area, cropping to fit">Fill</button>
+      <button type="button" data-mode="actual" aria-label="Full size at 512 CSS pixels">100%</button>
+      <button type="button" data-mode="retina" aria-label="Full size at one device pixel per image pixel">Retina 1:1</button>
+    </div>
+    <button id="close" type="button">Close</button>
+  </div>
+  <section id="viewer-info" class="modal-details" aria-labelledby="viewer-title" tabindex="0">
+    <h2 id="viewer-title"></h2>
+    <p id="viewer-meta" class="meta"></p>
+    <p id="viewer-prompt" class="prompt"></p>
+  </section>
+  <nav class="nav" aria-label="Carousel navigation">
+    <button id="previous" type="button" aria-label="Previous image">←</button>
+    <span id="counter" class="counter" aria-live="polite"></span>
+    <button id="next" type="button" aria-label="Next image">→</button>
+  </nav>
+  </div>
+  <div id="stage" class="stage fit"></div>
+</dialog>
+</body>
+</html>
