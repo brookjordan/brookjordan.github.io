@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1a1d24" />
     <meta name="color-scheme" content="dark" />
-    <title>Six local models in one afternoon on an M5 Max</title>
+    <title>Fifteen models walk into a 48 GB Mac</title>
     <style>
 /* Design tokens shared by the gallery (app.css) and the devlog (blog.css).
    This is the single source of truth for colour, radius, spacing and type.
@@ -497,32 +497,29 @@ a:hover {
     </header>
     <main class="content"><a class="back-link" href="./index.html">&larr; all posts</a>
 <article class="post">
-<img class="post-banner" src="https://assets.brook.dev/blog/2026-11-29/banner-six-local-models-afternoon.webp" alt="Six local models in one afternoon on an M5 Max" />
-<h1>Six local models in one afternoon on an M5 Max</h1>
+<img class="post-banner" src="https://assets.brook.dev/blog/2026-11-29/banner-six-local-models-afternoon.webp" alt="Fifteen models walk into a 48 GB Mac" />
+<h1>Fifteen models walk into a 48 GB Mac</h1>
 <p class="post-meta">2026-11-29 · <span class="tag">milestone</span> <span class="tag">mps</span> <span class="tag">intake</span> <span class="tag">benchmark</span></p>
-<!-- covers: LAL-034, LAL-035, LAL-037, LAL-039, LAL-040, LAL-041, LAL-048 --><p>Every week a dozen new open-weight models drop with impressive demo GIFs and vague hardware footnotes. Downloading everything blindly fills a 48 GB Mac in an hour and leaves half-broken virtual environments everywhere. On 29 November I took a list of fifteen candidate models, researched every one from primary sources first, parked the ones that do not fit, and ran real M5 Max smoke tests on the rest.</p>
-<h2>Research first, park the &quot;maybe one day&quot; list</h2>
-<p>Before downloading a single gigabyte, I checked model cards, tensor counts, licences, and runtime code across all fifteen candidates. Six went straight into <code>blocked</code> status in my tracking vault with explicit unblock triggers rather than getting dropped or half-tested:</p>
-<ul>
-<li><strong>Too big for 48 GB unified memory:</strong> <code>inclusionAI/Ling-3.2-air</code> (100B+ MoE), <code>sand-ai/MAGI-2-preview</code> (audio-video MoE), <code>MemTensor/MemT-1.0 Pro</code>, and <code>Baidu ERNIE 5.5 Flash</code>. If a clean 3-bit or 4-bit MLX/GGUF build lands that leaves headroom for macOS, they come off the shelf.</li>
-<li><strong>No public weights yet:</strong> <code>kocasariumut/HeadAnything</code> and <code>Google WorldLatent</code>. Paper pages without downloadable checkpoints belong on a manual watch list, not in the test queue.</li>
-</ul>
-<p>Two image models (<code>WLuLi/AlphaAnything</code> and <code>inclusionAI/Ming-Image-0.2-Design</code>) had 49 GiB BF16 upstream repos, so I skipped the raw diffusers downloads and routed them to quantised ComfyUI paths instead.</p>
-<h2>What actually ran on Apple Silicon</h2>
-<p>That left seven models to test live on the M5 Max (48 GB unified memory, macOS, PyTorch 2.15.0 MPS and <code>llama.cpp</code> b11429). Every single one passed:</p>
+<!-- covers: LAL-034, LAL-035, LAL-037, LAL-039, LAL-040, LAL-041, LAL-048 --><blockquote>
+<p>&quot;How do we keep them as maybe oneday, even if not possible to use now?&quot;</p>
+</blockquote>
+<!-- claim-check: Brook's question in this session on 29 November 2026, quoted verbatim from the session transcript --><p>Fourteen open-weight models landed in one chat message at lunchtime on 29 November, plus a fifteenth (<code>ABot-World 0.5</code>) bolted on halfway through the afternoon. Normally that is how you fill a 48 GB Mac with 200 GB of half-broken virtual environments and end the day with nothing working.</p>
+<p>Instead we put a velvet rope in front of the download button. Every candidate had to survive a primary-source check (model cards, tensor counts, licences, actual code) before a single byte hit disk. Six went straight onto the &#39;maybe one day&#39; shelf as <code>blocked</code> tickets with explicit unblock triggers, two 49 GiB BF16 image repos got routed to quantised ComfyUI graphs instead of raw diffusers downloads, and SEVEN models actually ran live on the M5 Max before dinner.</p>
+<h2>The afternoon scoreboard</h2>
+<p>Every single one of the seven passed, with real timings and visual checks on macOS (PyTorch 2.15.0 MPS and <code>llama.cpp</code> b11429):</p>
 <table>
 <thead>
 <tr>
 <th>Model</th>
-<th>Role</th>
+<th>Job</th>
 <th>Size</th>
-<th>Patch needed for Mac</th>
+<th>Mac patch needed</th>
 <th>Measured M5 Max result</th>
 </tr>
 </thead>
 <tbody><tr>
 <td><code>OmniEVIE-4B</code></td>
-<td>Multimodal retrieval</td>
+<td>Multimodal search</td>
 <td>8.5 GB</td>
 <td><code>sdpa</code> fallback + <code>torchvision</code></td>
 <td>2.38 s load, 35 ms encode, 4/4 top-1, 10.8 GiB total</td>
@@ -566,19 +563,33 @@ a:hover {
 <td><code>ABot-World 0.5 Iris 5B</code></td>
 <td>Interactive world model</td>
 <td>25.9 GiB</td>
-<td>Optional Triton guards + MPS staging</td>
+<td>Triton guards + MPS staging</td>
 <td>5.3 to 7.7 s/block at 720p; 1.05 s/block (~11.4 FPS) at 640x384</td>
 </tr>
 </tbody></table>
-<h2>Three patterns that kept repeating</h2>
-<p>First, <strong>most &quot;CUDA-only&quot; errors on Apple Silicon are tiny guards, not architectural walls.</strong> <code>OmniEVIE-4B</code> only needed <code>sdpa</code>. <code>PixelMatte</code> only hit <code>float64</code> inside a tiny cached RoPE table. <code>Kandinsky ImageSR 2.0</code> only checked <code>device.type == &quot;cuda&quot;</code> around <code>torch.autocast</code>. Even <code>ABot-World 0.5</code>, whose FAQ swore off anything outside Ubuntu + NVIDIA, already had <code>sdpa</code> in its attention module.</p>
-<p>Second, <strong>verify the hardware path when something feels slow.</strong> <code>Hy-MT3-30B-A3B</code> ran at only 2.5 to 2.9 tokens/s in <code>llama.cpp</code> even with <code>-ngl 99</code>, pointing at a Metal MoE decode bottleneck while the dense 1.8B sibling flew at 191.4 t/s. And <code>ABot-World</code> silently left its 3D VAE on CPU for 30 minutes because an encoder-staging helper checked <code>device.type != &quot;cuda&quot;</code>.</p>
-<p>Third, <strong>keeping a clean &quot;maybe one day&quot; bucket saves real time.</strong> Parking six out-of-envelope models with clear unblock triggers let seven runnable models finish full smoke tests, visual checks, and vault reports in a single afternoon.</p>
-<p>Deep dives from the batch: <a href="2026-11-29-abot-world-on-apple-silicon.html">porting ABot-World 0.5 to Apple Silicon</a>, <a href="2026-11-29-local-multimodal-search-omnievie.html">local multimodal search with OmniEVIE-4B</a>, and <a href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html">upscaling pixels vs latents on Apple Silicon</a>.</p>
+<!-- claim-check: LAL-034, LAL-035, LAL-037, LAL-039, LAL-040, LAL-041, LAL-048 smoke reports in Project tracking/local ai lab/Scratchpad/, 2026-11-29 --><p>Seven for seven!</p>
+<h2>The &#39;maybe one day&#39; velvet rope</h2>
+<p>Six candidates stayed out of the download queue, and not one of them got lost:</p>
+<!-- claim-check: LAL-042 to LAL-047 parked as status: blocked in Project tracking/local ai lab/ on 2026-11-29 --><ul>
+<li><strong>Too big for a 48 GB Mac:</strong> <code>inclusionAI/Ling-3.2-air</code> (100B+ MoE), <code>sand-ai/MAGI-2-preview</code>, <code>MemTensor/MemT-1.0 Pro</code> and <code>Baidu ERNIE 5.5 Flash</code>. They sit on <code>blocked</code> until a clean 3-bit or 4-bit MLX/GGUF build lands that leaves breathing room for macOS.</li>
+<li><strong>No weights exist yet:</strong> <code>kocasariumut/HeadAnything</code> and <code>Google WorldLatent</code>. Shiny paper pages with no downloadable checkpoint belong on a watch list, not in the GPU queue.</li>
+</ul>
+<!-- claim-check: LAL-042 to LAL-047 intake tickets and deep qualification packet 2026-11-29T12-37-43+0800 --><p><strong>Alternatives rejected.</strong> Downloading a 100B MoE anyway just to watch macOS swap itself into a coma? Next! Deleting the six from the backlog so we forget why we skipped them next month? Next!</p>
+<h2>The comedy of &#39;CUDA-only&#39; bouncers</h2>
+<p>The best running gag of the afternoon was how many times a &#39;CUDA-only&#39; model collapsed into a five-line fix once we opened the source:</p>
+<ul>
+<li><code>OmniEVIE-4B</code> just wanted <code>sdpa</code> instead of <code>flash_attention_2</code>.</li>
+<li><code>PixelMatte</code> already had <code>--device mps</code> wired in and only tripped over <code>float64</code> inside a tiny cached RoPE table.</li>
+<li><code>Kandinsky ImageSR 2.0</code> only checked <code>device.type == &quot;cuda&quot;</code> around <code>torch.autocast</code>.</li>
+<li><code>ABot-World 0.5</code> claimed Ubuntu + NVIDIA in its FAQ, had <code>sdpa</code> sitting right inside <code>attention.py</code>, and then tried to hide its 3D VAE on CPU for 30 minutes behind <code>if target.type != &quot;cuda&quot;: return</code>.</li>
+</ul>
+<h2>What still hurts</h2>
+<p>The one real hardware mystery left on the table is <code>Hy-MT3-30B-A3B-Q4_K_M</code>. Its translations were noticeably smarter than the 1.8B model (<code>gintong barya</code> and <code>Gintong Arena</code> in Tagalog, while keeping every <code>{{player_name}}</code>, <code>%d</code> and <code>&lt;color=#ffd700&gt;</code> tag intact), yet even with <code>-ngl 99</code> it crawled at 2.5 to 2.9 tokens/s in <code>llama.cpp</code> b11429 while the dense 1.8B sibling sprinted at 191.4 t/s. That points straight at a Metal MoE decode bottleneck in <code>llama.cpp</code> for <code>hy_v3</code>, so <code>Hy-MT3-7B</code> dense and community MLX builds are next on the list.</p>
+<p>Deep dives from the same afternoon: <a href="2026-11-29-abot-world-on-apple-silicon.html">the CUDA-only world model that hit 11 FPS</a>, <a href="2026-11-29-local-multimodal-search-omnievie.html">OmniEVIE-4B local search</a>, and <a href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html">179 milliseconds, 17 seconds, and a 2-pixel hair strand</a>.</p>
 
 </article>
 <nav class="post-nav" aria-label="Post navigation">
-<a class="post-nav-link post-nav-prev" href="2026-11-29-local-multimodal-search-omnievie.html"><span class="post-nav-arrow">&larr;</span><span class="post-nav-text"><span class="post-nav-label">Previous</span><span class="post-nav-title">A local search AI that actually runs on a Mac: OmniEVIE-4B</span></span></a>
+<a class="post-nav-link post-nav-prev" href="2026-11-29-local-multimodal-search-omnievie.html"><span class="post-nav-arrow">&larr;</span><span class="post-nav-text"><span class="post-nav-label">Previous</span><span class="post-nav-title">Excited to have a local search AI: OmniEVIE-4B on a Mac</span></span></a>
 <span class="post-nav-link post-nav-next post-nav-empty"></span>
 </nav></main>
     <footer class="site-footer">

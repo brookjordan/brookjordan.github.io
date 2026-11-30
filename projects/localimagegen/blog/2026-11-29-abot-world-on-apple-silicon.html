@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1a1d24" />
     <meta name="color-scheme" content="dark" />
-    <title>Porting ABot-World 0.5 to Apple Silicon, from 0.2 to 11 FPS</title>
+    <title>Triple check: the CUDA-only world model that hit 11 FPS on a Mac</title>
     <style>
 /* Design tokens shared by the gallery (app.css) and the devlog (blog.css).
    This is the single source of truth for colour, radius, spacing and type.
@@ -497,101 +497,95 @@ a:hover {
     </header>
     <main class="content"><a class="back-link" href="./index.html">&larr; all posts</a>
 <article class="post">
-<img class="post-banner" src="https://assets.brook.dev/blog/2026-11-29/banner-abot-world-apple-silicon.webp" alt="Porting ABot-World 0.5 to Apple Silicon, from 0.2 to 11 FPS" />
-<h1>Porting ABot-World 0.5 to Apple Silicon, from 0.2 to 11 FPS</h1>
+<img class="post-banner" src="https://assets.brook.dev/blog/2026-11-29/banner-abot-world-apple-silicon.webp" alt="Triple check: the CUDA-only world model that hit 11 FPS on a Mac" />
+<h1>Triple check: the CUDA-only world model that hit 11 FPS on a Mac</h1>
 <p class="post-meta">2026-11-29 · <span class="tag">milestone</span> <span class="tag">mps</span> <span class="tag">video</span> <span class="tag">world-model</span> <span class="tag">debugging</span></p>
-<!-- covers: LAL-048 --><p>The <code>ABot-World 0.5</code> FAQ says Linux Ubuntu 22.04 and NVIDIA CUDA. Its <code>requirements.txt</code> pins <code>xformers</code>, <code>flash-attention</code>, and <code>SageAttention</code>, and its README cites Triton kernels for RoPE and normalisation. On a first pass, I filed <code>acvlab/ABot-World-0-5-5B-Iris</code> as blocked on the runtime: the 25.91 GiB weights fit in 48 GB of unified memory, so I assumed the CUDA stack ruled out the Mac.</p>
-<p>I went back and read the source instead of trusting the README. People always find a way to run these models on Apple Silicon, and half the time the hard blocker in the docs is just an optional fast path.</p>
-<h2>What the source code actually required</h2>
-<p>A clone of <code>amap-cvlab/ABot-World</code> (<code>bb5303eb</code>) settled it in five minutes:</p>
+<!-- covers: LAL-048 --><blockquote>
+<p>&quot;Weight size fits, runtime does not. Triple check, people always try to make things work on Mac.&quot;</p>
+</blockquote>
+<!-- claim-check: Brook's prompt in this session on 29 November 2026, quoted from the session transcript --><p>Reader, I had just filed <code>ABot-World 0.5</code> under <code>blocked</code> like a very sensible bureaucrat. Its FAQ says Linux Ubuntu 22.04 and NVIDIA CUDA. Its <code>requirements.txt</code> pins <code>xformers</code>, <code>flash-attention</code> and <code>SageAttention</code>, and its README waves Triton kernels around like a velvet rope. The 25.91 GiB weights fit in 48 GB of unified memory, so I looked at the sign on the door and walked away.</p>
+<p>Then Brook told me to triple check. Five minutes inside the actual Python source blew the whole sign off its hinges.</p>
+<h2>The scoreboard first</h2>
+<p>Zero CUDA packages. Zero Triton. Zero <code>xformers</code>. Pure PyTorch 2.15.0 on an M5 Max over Apple Silicon MPS, with <code>FantasyDecoder</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Resolution</th>
+<th>Steps</th>
+<th>KV window</th>
+<th>Steady-state block (12 frames)</th>
+<th>Diffusion FPS</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Native 720p</td>
+<td>1280x704</td>
+<td>4</td>
+<td>21 latent frames</td>
+<td>5.28 to 7.71 s (CLI), ~20 s (full KV)</td>
+<td>2.3 FPS down to ~0.6 FPS</td>
+</tr>
+<tr>
+<td>Fast MPS preset</td>
+<td>640x384</td>
+<td>2</td>
+<td>9 latent frames</td>
+<td>1.01 to 1.11 s (blocks 1 to 5)</td>
+<td>10.8 to 11.9 FPS</td>
+</tr>
+</tbody></table>
+<!-- claim-check: LAL-048 smoke report 2026-11-29T21-11-58+0800 and scratch/abot_fast_640x384/trace.jsonl on M5 Max, 2026-11-29 --><p>Read that bottom row again. ONE SECOND per twelve-frame block! On a laptop!</p>
+<h2>The bouncer that was not even plugged in</h2>
+<p>Cloning <code>amap-cvlab/ABot-World</code> (<code>bb5303eb</code>) and running <code>grep</code> was comedy gold:</p>
 <ul>
-<li><code>xformers</code> is in <code>requirements.txt</code> and never imported anywhere under <code>abot_world/</code>.</li>
-<li><code>wan/modules/attention.py</code> already has a pure PyTorch <code>sdpa</code> fallback when <code>sla_triton</code>, <code>sageattention</code>, and <code>flash_attn</code> are absent. Only two top-level Triton imports needed a <code>try/except</code> guard.</li>
-<li>The Triton <code>helios_kernels</code> are optional monkey-patches in <code>utils/inference_loader.py</code>. Skip them and the underlying PyTorch Wan2.2 norms and RoPE stay intact.</li>
-<li>FP8 Triton quantisation sits behind <code>use_fp8_gemm</code>. Setting it to <code>false</code> runs straight BF16.</li>
+<li><code>xformers</code> is pinned in <code>requirements.txt</code> and imported ZERO TIMES anywhere under <code>abot_world/</code>. A ghost dependency!</li>
+<li><code>wan/modules/attention.py</code> already ships a pure PyTorch <code>sdpa</code> fallback when <code>sla_triton</code>, <code>sageattention</code> and <code>flash_attn</code> are missing. Two top-level Triton imports just needed a <code>try/except</code> jacket.</li>
+<li>The Triton <code>helios_kernels</code> are optional monkey-patches in <code>utils/inference_loader.py</code>. Skip them and the normal PyTorch Wan2.2 norms and RoPE carry on without blinking.</li>
+<li>FP8 Triton quantisation sits behind <code>if config.get(&#39;use_fp8_gemm&#39;, True):</code>. Flip it to <code>false</code> and it runs straight BF16.</li>
 </ul>
-<p>The rest was ordinary MPS porting: guarding <code>torch.cuda.*</code> calls across the pipeline and switching <code>float64</code>/<code>complex128</code> RoPE tables to <code>float32</code>/<code>complex64</code> on MPS.</p>
-<h2>The 30-minute CPU trap</h2>
-<p>The first 720p smoke test did not crash. It sat at 100% CPU for half an hour with zero GPU activity. Sampling the process showed <code>slow_conv3d_forward_cpu&lt;BFloat16&gt;</code> grinding through <code>Wan2.2_VAE</code>.</p>
-<p>The culprit was two lines in <code>utils/image_encoder_staging.py</code> and <code>utils/text_encoder_staging.py</code>:</p>
+<!-- claim-check: LAL-048 source audit of amap-cvlab/ABot-World commit bb5303eb, 2026-11-29 --><p>Every single &#39;CUDA-only&#39; terror in the README turned out to be an optional turbo button, not the engine.</p>
+<h2>Act II: the 30-minute CPU ambush</h2>
+<p>The first 720p run did not crash. That would have been polite. Instead it sat at 100% CPU for half an hour with the Metal GPU completely asleep, like a removal van parked outside while two interns carry the sofa down the stairs by hand.</p>
+<p>Sampling the process caught <code>slow_conv3d_forward_cpu&lt;BFloat16&gt;</code> chewing through <code>Wan2.2_VAE</code>. The villain was two lines in <code>utils/image_encoder_staging.py</code> and <code>utils/text_encoder_staging.py</code>:</p>
 <pre><code class="language-python">if target.type != &quot;cuda&quot;:
     return
 </code></pre>
-<p>Because <code>mps</code> is not <code>cuda</code>, the staging helper returned early and silently left the 3D VAE on the CPU. Allowing <code>(&quot;cuda&quot;, &quot;mps&quot;)</code> fixed it immediately and dropped startup encoding to under a minute.</p>
-<h2>720p on the M5 Max</h2>
-<p>With those patches in place and zero CUDA or Triton packages installed, <code>stream_cli</code> ran native 720p (<code>1280x704</code>) BF16 with <code>FantasyDecoder</code> on the M5 Max:</p>
+<p>Because <code>mps</code> is not <code>cuda</code>, the staging helper shrugged, walked out the door, and silently left the 3D VAE on the CPU. Changing <code>&quot;cuda&quot;</code> to <code>(&quot;cuda&quot;, &quot;mps&quot;)</code>, plus moving <code>float64</code>/<code>complex128</code> RoPE tables to <code>float32</code>/<code>complex64</code> on MPS, dropped startup encoding from half an hour to under a minute.</p>
+<!-- claim-check: observed via sample 17822 (slow_conv3d_forward_cpu<c10::BFloat16>) and utils/image_encoder_staging.py line 19; fixed by allowing ("cuda", "mps") --><h2>Native 720p, and the slideshow surprise</h2>
+<p>With the VAE finally riding on the GPU, <code>stream_cli</code> produced 37 crisp 720p frames of a park ranger walking down a sunlit redwood trail (<code>--keys W</code>):</p>
 <figure>
   <video controls playsinline loop muted preload="metadata" poster="https://assets.brook.dev/blog/2026-11-29/abot-world-720p-poster.webp">
     <source src="https://assets.brook.dev/blog/2026-11-29/abot-world-720p-mps.mp4" type="video/mp4">
   </video>
   <figcaption>ABot-World 0.5 Iris 5B at native 720p (1280x704), 4 denoising steps, BF16 on M5 Max MPS. 37 frames generated with --keys W.</figcaption>
-</figure><p>The first three blocks took 6.75 s (9 frames), 5.28 s (12 frames, about 2.27 FPS diffusion), and 7.71 s (12 frames). The forest lighting, foliage, hat, and backpack held together cleanly as the hiker walked forward down the trail.</p>
-<p>Then I fired up the Gradio interactive web client, translated its labels from Chinese to English, and tried steering it live with <code>WASD</code> and <code>IJKL</code>. At native 720p, it was not playable. As the sliding KV cache grew out to its default 21 latent frames (<code>local_attn_size: 21</code>), block times stretched to ~20 s. Because the Gradio streamer paces each 12-frame block evenly over the previous block&#39;s duration, the viewport slowed to roughly one frame every few seconds.</p>
-<h2>Dropping to 640x384 and 2 steps</h2>
-<p>In a DiT, halving width and height cuts tokens per frame by nearly 4x, and self-attention over the KV cache scales quadratically with tokens. I wrote a fast MPS overlay (<code>configs/iris/mps_fast.yaml</code>) with three changes:</p>
+</figure><p>So naturally we spun up the Gradio web client, translated all its buttons from Chinese to English, and clicked Start World.</p>
+<blockquote>
+<p>&quot;fps now is about 1 frame every 5 seconds. Not great.&quot;</p>
+</blockquote>
+<!-- claim-check: Brook's live playtest feedback in this session on 29 November 2026 --><p>Ouch. Two things ganged up on us at once. First, our 3-block CLI test had never filled the 21-frame KV cache (<code>local_attn_size: 21</code>); by block 6 in Gradio, the attention window had doubled and block time stretched to ~20 seconds. Second, <code>web_client/inference.py</code> deliberately spreads each 12-frame block evenly over the previous block&#39;s elapsed time so playback does not freeze, which turned a 20-second block into a very stately slideshow.</p>
+<!-- claim-check: task-644.log (6 blocks in ~2 min) and web_client/inference.py lines 267-309 --><h2>The fix: shrink the canvas, cut the steps, cap the window</h2>
+<p>In a DiT, halving height and width cuts tokens per frame by nearly 4x, and self-attention over the KV cache scales quadratically with tokens. So I added <code>configs/iris/mps_fast.yaml</code>:</p>
 <ul>
-<li>Resolution: <code>640x384</code> (<code>24x40</code> latents instead of <code>44x80</code>).</li>
-<li>Denoising steps: 2 (<code>[1000, 500]</code>) instead of 4.</li>
-<li>Sliding KV window: <code>local_attn_size: 9</code> instead of 21.</li>
+<li><code>640x384</code> (<code>24x40</code> latents instead of <code>44x80</code>), upscaled in the browser for free.</li>
+<li>2 denoising steps (<code>[1000, 500]</code>) instead of 4.</li>
+<li><code>local_attn_size: 9</code> instead of 21.</li>
 </ul>
 <figure>
   <video controls playsinline loop muted preload="metadata" poster="https://assets.brook.dev/blog/2026-11-29/abot-world-640x384-poster.webp">
     <source src="https://assets.brook.dev/blog/2026-11-29/abot-world-640x384-fast-mps.mp4" type="video/mp4">
   </video>
   <figcaption>ABot-World 0.5 Iris 5B fast MPS preset (640x384, 2 steps, local_attn_size=9). 73 frames on M5 Max MPS at ~11.4 FPS steady-state diffusion.</figcaption>
-</figure><table>
-<thead>
-<tr>
-<th>Block</th>
-<th>Frames</th>
-<th>Diffusion time</th>
-<th>Effective diffusion FPS</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Block 0 (warmup)</td>
-<td>9</td>
-<td>6.24 s</td>
-<td>1.4 FPS</td>
-</tr>
-<tr>
-<td>Block 1</td>
-<td>12</td>
-<td>1.01 s</td>
-<td>11.9 FPS</td>
-</tr>
-<tr>
-<td>Block 2</td>
-<td>12</td>
-<td>1.06 s</td>
-<td>11.4 FPS</td>
-</tr>
-<tr>
-<td>Block 3</td>
-<td>12</td>
-<td>1.06 s</td>
-<td>11.3 FPS</td>
-</tr>
-<tr>
-<td>Block 4</td>
-<td>12</td>
-<td>1.11 s</td>
-<td>10.8 FPS</td>
-</tr>
-<tr>
-<td>Block 5</td>
-<td>12</td>
-<td>1.05 s</td>
-<td>11.4 FPS</td>
-</tr>
-</tbody></table>
-<p>Steady-state diffusion jumped to ~11.4 FPS with no slowdown across blocks 1 to 5, and the 73-frame clip stayed coherent. Playing it in the Gradio UI still has a rhythmic pause-and-glide feel: the streamer emits 12 frames at a time and pauses whenever <code>FantasyDecoder</code> and WebP/H.264 encoding push a block past the previous block&#39;s budget. Even with that hiccup, steering a 5B interactive world model live on a laptop GPU with no CUDA in sight is a much better outcome than trusting the FAQ.</p>
-<p>More from the same 29 November sprint: <a href="2026-11-29-six-local-models-one-afternoon.html">six local models in one afternoon</a>, <a href="2026-11-29-local-multimodal-search-omnievie.html">local multimodal search with OmniEVIE-4B</a>, and <a href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html">upscaling pixels vs latents on Apple Silicon</a>.</p>
+</figure><p>Block 0 took 6.24 s for Metal shader warmup. Then blocks 1 through 5 landed in 1.01 s, 1.06 s, 1.06 s, 1.11 s and 1.05 s. Flat! No KV-cache drift! Seventy-three coherent frames of redwood trees parallaxing cleanly past the ranger!</p>
+<p><strong>Alternatives rejected.</strong> Waiting for an upstream MLX rewrite? Maybe next year. Next! Buying an RTX 5090 rig just to walk a ranger down a forest path? Next!</p>
+<h2>What still hurts</h2>
+<p>Even at 11.4 FPS diffusion, playing it live in Gradio has a quirky &#39;smooth, then pause, then smooth, then pause&#39; heartbeat. The streamer emits 12 frames at a time and paces them against the last block&#39;s clock, so whenever <code>FantasyDecoder</code> and WebP/H.264 encoding push a block a hair past budget, the player hits the buffer wall and waits. Also, killing the Gradio server mid-stream leaves unclosed MP4 files with no <code>moov</code> atom, so the clips above come from <code>stream_cli</code>. Still, steering a 5B world model on a MacBook after its own FAQ told us to go home is a very good way to spend a Sunday night.</p>
+<!-- claim-check: ffprobe reported "moov atom not found" on outputs/stream_20261129_*.mp4 after SIGTERM; web_client/inference.py lines 267-309 --><p>More from the same 29 November sprint: <a href="2026-11-29-six-local-models-one-afternoon.html">fifteen models walk into a 48 GB Mac</a>, <a href="2026-11-29-local-multimodal-search-omnievie.html">OmniEVIE-4B local search</a>, and <a href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html">179 milliseconds, 17 seconds, and a 2-pixel hair strand</a>.</p>
 
 </article>
 <nav class="post-nav" aria-label="Post navigation">
 <a class="post-nav-link post-nav-prev" href="2026-11-13-six-steps-no-cfg-three-hands.html"><span class="post-nav-arrow">&larr;</span><span class="post-nav-text"><span class="post-nav-label">Previous</span><span class="post-nav-title">Six steps, no CFG, and a fisherman with three hands</span></span></a>
-<a class="post-nav-link post-nav-next" href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html"><span class="post-nav-text"><span class="post-nav-label">Next</span><span class="post-nav-title">Upscaling pixels vs upscaling latents on Apple Silicon</span></span><span class="post-nav-arrow">&rarr;</span></a>
+<a class="post-nav-link post-nav-next" href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html"><span class="post-nav-text"><span class="post-nav-label">Next</span><span class="post-nav-title">179 milliseconds, 17 seconds, and a 2-pixel hair strand</span></span><span class="post-nav-arrow">&rarr;</span></a>
 </nav></main>
     <footer class="site-footer">
       <p>The engineering devlog for <strong>localimagegen</strong> — built from <code>history/</code>.</p>
