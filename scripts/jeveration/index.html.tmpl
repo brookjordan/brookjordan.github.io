@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jeveration · Colour atlas</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="preconnect" href="https://assets.brook.dev">
+<link rel="stylesheet" href="gallery.css">
+<script src="gallery.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#contact-sheet">Skip to images</a>
+<header class="hero">
+  <div class="wrap hero-layout">
+    <div class="hero-copy">
+      <a class="collection-link" href="../blog/2026-11-30-jeveration-1000-images-in-458-seconds.html">The Jeveration devlog ↗</a>
+      <h1>A thousand<br>images.</h1>
+      <p>Jeveration <span> / </span> 512×512 <span> / </span> 458 seconds</p>
+      <a class="explore" href="#contact-sheet">Explore the atlas ↓</a>
+    </div>
+    <div class="features" aria-label="Featured images">@@FEATURES@@</div>
+  </div>
+</header>
+<section class="run-map wrap" aria-labelledby="map-title" hidden>
+  <div class="map-heading"><h2 id="map-title">The run in colour</h2><p>One cell per image. Dots mark favourites.</p></div>
+  <div class="score" style="--rows:@@ROWS@@">
+    <canvas id="score" width="50" height="@@ROWS@@" aria-hidden="true"></canvas>
+    <div class="score-dots" aria-hidden="true">@@MARKS@@</div>
+    <span id="score-marker" aria-hidden="true"></span>
+  </div>
+  <div class="map-controls">
+    <input id="scrub" aria-label="Jump through the render sequence" type="range" min="1" max="@@TOTAL@@" value="1">
+    <output id="scrub-value" for="scrub">0001</output>
+  </div>
+</section>
+<main id="contact-sheet" tabindex="-1">
+  <section id="toolbar" class="toolbar" aria-label="Gallery controls">
+    <div class="wrap toolbar-inner">
+      <div class="context"><h2>Contact sheet</h2><span class="counter" id="result-count">@@TOTAL@@ images</span></div>
+      <div id="filters" class="filters" hidden>
+        <button type="button" data-filter="all" aria-pressed="true">All</button>
+        <button type="button" data-filter="favourites" aria-pressed="false">Favourites <span>@@FAVOURITES@@</span></button>
+        <details id="colour-index" class="colour-index"><summary>Colour index</summary><div class="swatches">@@PALETTE@@</div></details>
+      </div>
+      <form id="jump" class="jump" hidden><label for="image-number">Image</label><input id="image-number" type="number" min="1" max="@@TOTAL@@" required><button>Go</button></form>
+      <a id="current" class="colour-chip current" href="#image-1" hidden><span>0001</span><code></code></a>
+    </div>
+    <span class="progress" aria-hidden="true"></span>
+  </section>
+  <ol id="grid" class="wrap grid" aria-label="Images in render order">@@TILES@@</ol>
+</main>
+<dialog id="viewer" aria-labelledby="viewer-title">
+  <div id="stage" class="stage" data-mode="fit" tabindex="0" role="region" aria-label="Image">
+    <img id="viewer-image" width="512" height="512" alt="">
+  </div>
+  <div class="viewer-panel">
+    <div class="viewer-toolbar">
+      <div class="modes" id="modes" role="group" aria-label="Image scale">
+        <button type="button" data-mode="fit" aria-pressed="true">Fit</button>
+        <button type="button" data-mode="fill" aria-pressed="false">Fill</button>
+        <button type="button" data-mode="actual" aria-pressed="false" aria-label="100 percent, 512 CSS pixels">100%</button>
+        <button type="button" data-mode="retina" aria-pressed="false" aria-label="Retina 1:1, one device pixel per image pixel">Retina 1:1</button>
+      </div>
+      <form method="dialog"><button id="close" autofocus>Close</button></form>
+    </div>
+    <section id="viewer-info" class="viewer-info" aria-labelledby="viewer-title" tabindex="0">
+      <div class="viewer-colour">
+        <span class="colour-chip"><code id="viewer-hex"></code></span>
+        <button type="button" id="copy-hex" hidden>Copy hex</button>
+        <a id="permalink" href="#image-1">Image link ↗</a>
+      </div>
+      <h1 id="viewer-title"></h1>
+      <p id="viewer-prompt" class="viewer-prompt"></p>
+      <p id="viewer-meta" class="viewer-meta"></p>
+      <span id="copy-status" class="sr-only" role="status"></span>
+    </section>
+    <nav class="thumb-nav" aria-label="Carousel navigation">
+      <div id="filmstrip" class="filmstrip"></div>
+      <div class="step-controls">
+        <button id="previous" type="button" aria-label="Previous image">←</button>
+        <output id="counter" aria-live="polite"></output>
+        <button id="next" type="button" aria-label="Next image">→</button>
+      </div>
+    </nav>
+  </div>
+</dialog>
+</body>
+</html>
