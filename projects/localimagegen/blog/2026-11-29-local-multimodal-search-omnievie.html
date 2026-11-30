@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1a1d24" />
     <meta name="color-scheme" content="dark" />
-    <title>Excited to have a local search AI: OmniEVIE-4B on a Mac</title>
+    <title>A local search AI that actually runs on a Mac: OmniEVIE-4B</title>
     <style>
 /* Design tokens shared by the gallery (app.css) and the devlog (blog.css).
    This is the single source of truth for colour, radius, spacing and type.
@@ -497,28 +497,28 @@ a:hover {
     </header>
     <main class="content"><a class="back-link" href="./index.html">&larr; all posts</a>
 <article class="post">
-<img class="post-banner" src="https://assets.brook.dev/blog/2026-11-29/banner-omnievie-local-search.webp" alt="Excited to have a local search AI: OmniEVIE-4B on a Mac" />
-<h1>Excited to have a local search AI: OmniEVIE-4B on a Mac</h1>
+<img class="post-banner" src="https://assets.brook.dev/blog/2026-11-29/banner-omnievie-local-search.webp" alt="A local search AI that actually runs on a Mac: OmniEVIE-4B" />
+<h1>A local search AI that actually runs on a Mac: OmniEVIE-4B</h1>
 <p class="post-meta">2026-11-29 · <span class="tag">milestone</span> <span class="tag">mps</span> <span class="tag">retrieval</span> <span class="tag">multimodal</span></p>
-<!-- covers: LAL-034 --><blockquote>
-<p>&quot;omnievie 4b -&gt; excited to have a local search ai! I literally just asked haiku and terra to help research but they seem to be either very expensive or give up quickly&quot;</p>
-</blockquote>
-<!-- claim-check: Brook's request in this session on 29 November 2026, quoted verbatim from the session transcript --><p>That is the entire mood. Hosted research agents love two hobbies when you point them at a messy folder of notes and screenshots: burning through your wallet, or doing two timid searches and shrugging. <code>Tencent/OmniEVIE-4B</code> promised something far tastier: an Apache 2.0, 8.5 GB multimodal retrieval model with a learned <code>QueryGate</code> and a three-stage CPU index (<code>ThreeStageIndex</code>) that searches text, images and page regions locally in milliseconds.</p>
-<p>So we put it first in the queue.</p>
-<h2>The scoreboard first</h2>
-<p>Five mixed documents (three plain-text notes and two dense benchmark charts as PNGs), indexed on an M5 Max (48 GB unified memory, PyTorch 2.15.0 MPS, BF16), saved to a 44,613-byte file on disk, reloaded, and queried:</p>
+<!-- covers: LAL-034 --><p>Hosted research agents have an annoying failure mode when I ask them to dig through local notes, screenshots, and references. They either burn through tokens fast or give up after two shallow searches. I wanted a multimodal retrieval model that lives on the Mac, indexes text and images into one small file on disk, and answers in milliseconds without an API bill.</p>
+<p><code>Tencent/OmniEVIE-4B</code> (Apache 2.0, 8.5 GB on disk) was the top candidate in my 29 November intake batch. It combines a 4B multimodal encoder with a learned <code>QueryGate</code> and a three-stage CPU index (<code>ThreeStageIndex</code>) that handles text, images, and visual page localisation.</p>
+<h2>Getting it onto MPS</h2>
+<p>Upstream hard-required <code>import flash_attn</code> and <code>attn_implementation=&quot;flash_attention_2&quot;</code> in <code>omnievie/encoder.py</code>. On macOS there is no <code>flash_attn</code>. Patching <code>OmniEVIE.from_pretrained()</code> to default to <code>&quot;sdpa&quot;</code> on non-CUDA devices and installing <code>torchvision==0.29.2</code> (which <code>Qwen3VLVideoProcessor</code> imports without declaring) was all it took.</p>
+<p>With that patch, the upstream unit suite (<code>pytest tests/test_components.py</code>) passed all 8 tests. <code>transformers</code> logs reference PyTorch fallback notices for <code>causal_conv1d_fn</code> and <code>chunk_gated_delta_rule</code> on MPS, which cost some speed but produce exact results.</p>
+<h2>Measured numbers on an M5 Max</h2>
+<p>I built a small mixed corpus (three plain-text notes and two dense benchmark charts as PNGs), persisted the <code>ThreeStageIndex</code> to disk, reloaded it, and ran four retrieval queries plus visual bounding-box localisation:</p>
 <table>
 <thead>
 <tr>
 <th>Operation</th>
 <th>Measured time</th>
-<th>Result</th>
+<th>Notes</th>
 </tr>
 </thead>
 <tbody><tr>
 <td>Model load (<code>OmniEVIE</code> + <code>QueryGate</code>)</td>
 <td>2.38 s</td>
-<td>8.47 GiB MPS allocated, 9.82 GiB Metal peak</td>
+<td>8.47 GiB MPS allocated, 9.82 GiB Metal driver peak</td>
 </tr>
 <tr>
 <td>Text document encode (warmed)</td>
@@ -531,44 +531,31 @@ a:hover {
 <td>128 vectors per chart PNG</td>
 </tr>
 <tr>
-<td>Text query: MagicDNS / Obsidian LiveSync</td>
-<td>289.8 ms encode + 1.46 ms search</td>
-<td>Top-1 <code>notes_tailscale.txt</code> (55.74 vs 5.94)</td>
+<td>Text query encode + search</td>
+<td>290 to 369 ms + &lt;1.5 ms</td>
+<td>2/2 top-1 correct</td>
 </tr>
 <tr>
-<td>Text query: Ethiopian espresso</td>
-<td>369.1 ms encode + 0.44 ms search</td>
-<td>Top-1 <code>notes_espresso.txt</code> (43.83 vs 6.38)</td>
+<td>Image query encode + search</td>
+<td>31 to 34 ms + 0.4 ms</td>
+<td>2/2 top-1 correct</td>
 </tr>
 <tr>
-<td>Image query: 3-stage CPU latency chart</td>
-<td>33.8 ms encode + 0.38 ms search</td>
-<td>Top-1 <code>fig5_three_stage.png</code> (35.33 vs 8.90)</td>
-</tr>
-<tr>
-<td>Image query: MMEB leaderboard</td>
-<td>30.7 ms encode + 0.40 ms search</td>
-<td>Top-1 <code>mmeb_leaderboard.png</code> (53.96 vs 9.20)</td>
-</tr>
-<tr>
-<td>Page localisation (<code>localize_image</code>)</td>
+<td>Visual localisation (<code>localize_image</code>)</td>
 <td>0.72 s</td>
-<td>Box <code>[0.254, 0.696, 0.299, 0.783]</code> on chart</td>
+<td>Returned <code>[0.254, 0.696, 0.299, 0.783]</code> on chart</td>
 </tr>
 </tbody></table>
-<!-- claim-check: LAL-034 smoke report 2026-11-29T13-04-10+0800 and smoke_omnievie_mps.py on M5 Max, 2026-11-29 --><p>FOUR FOR FOUR! Not even close calls either: 55.74 against 5.94 is not a photo finish, it is a landslide. Total footprint peaked at 10.8 GiB (9.82 GiB Metal driver plus 1.01 GiB CPU RSS), leaving three-quarters of the Mac untouched.</p>
-<h2>The tiny bouncer at the door</h2>
-<p>Upstream did not make it completely free. <code>omnievie/encoder.py</code> hard-required <code>import flash_attn</code> and <code>attn_implementation=&quot;flash_attention_2&quot;</code>, which on macOS is an instant brick wall. And then <code>Qwen3VLVideoProcessor</code> threw <code>ImportError</code> until we installed <code>torchvision</code>, which is missing from the package dependencies.</p>
-<!-- claim-check: LAL-034 smoke report 2026-11-29T13-04-10+0800; omnievie/encoder.py and Qwen3VLVideoProcessor ImportError observed on 2026-11-29 --><p>The fix took ten lines and one <code>pip install</code>: default <code>attn_implementation</code> to <code>&quot;sdpa&quot;</code> on non-CUDA devices (keeping <code>&quot;flash_attention_2&quot;</code> on CUDA), and install <code>torchvision==0.29.2</code>. After that, upstream&#39;s own <code>pytest tests/test_components.py</code> passed 8 out of 8.</p>
-<p><strong>Alternatives rejected.</strong> Running it on CPU to dodge MPS? Too slow for image encoding. Next! Paying a hosted VLM to re-read the same 200 vault screenshots every week? Next!</p>
-<h2>What still hurts</h2>
-<p><code>transformers</code> prints reference PyTorch fallback warnings for <code>causal_conv1d_fn</code> and <code>chunk_gated_delta_rule</code> on MPS. The answers are exact, so it is a speed tax rather than a bug, though it explains why text query encoding sits around 290 to 369 ms instead of sub-50 ms. Also, this smoke pass only tested text notes, PNG screenshots and single-image localisation; native MP4 video indexing and multi-page PDF rendering are still waiting for the real vault-search hookup.</p>
-<p>More from the same 29 November sprint: <a href="2026-11-29-six-local-models-one-afternoon.html">fifteen models walk into a 48 GB Mac</a>, <a href="2026-11-29-abot-world-on-apple-silicon.html">the CUDA-only world model that hit 11 FPS</a>, and <a href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html">179 milliseconds, 17 seconds, and a 2-pixel hair strand</a>.</p>
+<p>Total memory peaked at about 10.8 GiB (9.82 GiB Metal driver plus 1.01 GiB CPU RSS) out of 48 GB. The saved five-document index took 44,613 bytes on disk.</p>
+<p>The score margins were wide rather than marginal. Asking about MagicDNS and Obsidian LiveSync scored <code>55.74</code> on the matching Tailscale note against <code>5.94</code> and <code>5.86</code> on the runners-up. Asking for the three-stage CPU retrieval latency chart scored <code>35.33</code> on the right PNG against <code>8.90</code> on the other chart.</p>
+<h2>What is still untested</h2>
+<p>This first pass exercised text notes, PNG screenshots, disk persistence, and single-image localisation. Native MP4 video indexing and multi-page PDF rendering are still untested and queued for the next integration pass into my local notes and media search tooling.</p>
+<p>Part of the 29 November Local AI Lab batch: <a href="2026-11-29-six-local-models-one-afternoon.html">six local models in one afternoon</a>, <a href="2026-11-29-abot-world-on-apple-silicon.html">porting ABot-World 0.5 to Apple Silicon</a>, and <a href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html">upscaling pixels vs latents on Apple Silicon</a>.</p>
 
 </article>
 <nav class="post-nav" aria-label="Post navigation">
-<a class="post-nav-link post-nav-prev" href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html"><span class="post-nav-arrow">&larr;</span><span class="post-nav-text"><span class="post-nav-label">Previous</span><span class="post-nav-title">179 milliseconds, 17 seconds, and a 2-pixel hair strand</span></span></a>
-<a class="post-nav-link post-nav-next" href="2026-11-29-six-local-models-one-afternoon.html"><span class="post-nav-text"><span class="post-nav-label">Next</span><span class="post-nav-title">Fifteen models walk into a 48 GB Mac</span></span><span class="post-nav-arrow">&rarr;</span></a>
+<a class="post-nav-link post-nav-prev" href="2026-11-29-kandinsky-and-steppe-upscalers-on-mps.html"><span class="post-nav-arrow">&larr;</span><span class="post-nav-text"><span class="post-nav-label">Previous</span><span class="post-nav-title">Upscaling pixels vs upscaling latents on Apple Silicon</span></span></a>
+<a class="post-nav-link post-nav-next" href="2026-11-29-one-small-brain-to-drive-them-all.html"><span class="post-nav-text"><span class="post-nav-label">Next</span><span class="post-nav-title">One small brain to drive them all</span></span><span class="post-nav-arrow">&rarr;</span></a>
 </nav></main>
     <footer class="site-footer">
       <p>The engineering devlog for <strong>localimagegen</strong> — built from <code>history/</code>.</p>

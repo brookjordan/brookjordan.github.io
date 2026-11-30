@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a1d24" />
+    <meta name="color-scheme" content="dark" />
+    <title>Thirty-five times smaller - the sub-gigabyte quant cliff</title>
+    <style>
+/* Design tokens shared by the gallery (app.css) and the devlog (blog.css).
+   This is the single source of truth for colour, radius, spacing and type.
+   It is inlined ahead of each page's stylesheet at build time, and linked
+   first in dev so opening the .html files directly still resolves the vars.
+
+   Theming: everything below is a semantic token mapped onto a small palette of
+   primitives. To add a theme, override the *semantic* tokens under a selector
+   (see the commented [data-theme="light"] block at the bottom) — no stylesheet
+   needs to change, only these variables. */
+:root {
+  color-scheme: dark;
+
+  /* ---- palette primitives (raw colours; reference these only via the tokens below) ---- */
+  --c-ink-900: #0f1115;
+  --c-ink-800: #1a1d24;
+  --c-ink-700: #232732;
+  --c-ink-600: #2a2f3a;
+  --c-fog-100: #e8eaed;
+  --c-fog-300: #9aa0a6;
+  --c-fog-500: #6b727d;
+  --c-accent: #7c9cff;
+
+  /* ---- semantic: background / border / text, primary > secondary > tertiary ---- */
+  --bg-primary: var(--c-ink-900);
+  --bg-secondary: var(--c-ink-800);
+  --bg-tertiary: var(--c-ink-700);
+
+  --border-primary: var(--c-ink-600);
+  --border-secondary: rgba(150, 170, 210, 0.16);
+
+  --text-primary: var(--c-fog-100);
+  --text-secondary: var(--c-fog-300);
+  --text-tertiary: var(--c-fog-500);
+
+  --accent: var(--c-accent);
+
+  /* ---- radius scale ---- */
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+
+  /* ---- spacing / padding scale ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 2rem;
+
+  /* ---- type ---- */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Shared cross-nav link (gallery <-> devlog). Both app.css and blog.css inline this
+   file, so defining it once here keeps the two links visually identical. */
+.cross-link {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cross-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Example theme override — set <html data-theme="light"> to activate (or wire it
+   to prefers-color-scheme). Left commented so we don't ship untuned colours:
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-primary: #fbfbfd;
+  --bg-secondary: #f1f2f5;
+  --bg-tertiary: #e7e9ee;
+  --border-primary: #d4d8e0;
+  --border-secondary: rgba(20, 30, 60, 0.12);
+  --text-primary: #1a1d24;
+  --text-secondary: #555b66;
+  --text-tertiary: #7b828d;
+}
+*/
+
+</style>
+    <style>
+:root {
+  /* Local aliases mapped onto the shared tokens in tokens.css (inlined first),
+     so the devlog and the gallery share one palette, radius and spacing scale. */
+  --bg: var(--bg-primary);
+  --bg-soft: var(--bg-secondary);
+  --panel: var(--bg-tertiary);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--border-secondary);
+  --radius: var(--radius-md);
+  /* --accent comes straight from tokens.css */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.65 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.site-header,
+.site-footer {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem;
+}
+
+.site-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.brand span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.content {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- post typography ---- */
+.content h1 {
+  font-size: 1.9rem;
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+}
+
+.content h2 {
+  font-size: 1.35rem;
+  margin: 2rem 0 0.6rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3rem;
+}
+
+.content h3 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.4rem;
+}
+
+.content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  display: block;
+  margin: 1.25rem 0;
+}
+
+.content audio {
+  width: 100%;
+  margin: 1rem 0;
+}
+
+.content blockquote {
+  margin: 1.25rem 0;
+  padding: 0.5rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-soft);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--muted);
+}
+
+.content pre {
+  background: #12151b;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  overflow: auto;
+  font-size: 0.88rem;
+}
+
+.content code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: rgba(150, 170, 210, 0.14);
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+}
+
+.content pre code {
+  background: none;
+  padding: 0;
+}
+
+.post-banner {
+  width: 100%;
+  max-height: 22rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+  display: block;
+  margin: 0 0 1.5rem;
+}
+
+/* Click-to-cycle: slide 0 (current) sits in normal flow and sizes the box; every other
+   slide overlays it absolutely at opacity 0. web/blog.html's script sets each slide's
+   opacity directly (not CSS classes) so this scales to any number of legacy versions. */
+.banner-compare {
+  position: relative;
+  cursor: pointer;
+}
+
+.banner-compare .banner-slide {
+  margin: 0;
+  transition: opacity 0.25s ease;
+}
+
+.banner-compare .banner-slide:not([data-slide='0']) {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.banner-compare-hint {
+  position: absolute;
+  right: 0.7rem;
+  bottom: calc(1.5rem + 0.7rem);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 0.4rem 0.65rem;
+  border-radius: 999px;
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+}
+
+.banner-compare:hover .banner-compare-hint {
+  opacity: 1;
+}
+
+/* ---- per-post header (date + tags) ---- */
+.post-meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0 0 1.5rem;
+}
+
+.tag {
+  display: inline-block;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.1em 0.7em;
+  font-size: 0.78rem;
+  margin-right: 0.35rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* ---- prev/next post nav (baked at build time, see postNav in src/blog.ts) ---- */
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 2rem 0 0;
+}
+
+.post-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  color: var(--text);
+  min-width: 0;
+}
+
+.post-nav-link:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.post-nav-empty {
+  border-color: transparent;
+  background: none;
+}
+
+.post-nav-next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.post-nav-arrow {
+  color: var(--muted);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.post-nav-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.post-nav-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.post-nav-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .post-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .post-nav-next {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+/* ---- index listing ---- */
+.index-intro {
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+.post-group-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 2rem 0 0.75rem;
+}
+
+.post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.post-list li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.post-list li.has-thumb {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.post-thumb-link {
+  flex-shrink: 0;
+  display: block;
+  width: 160px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.post-thumb-link:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.post-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.post-row-text {
+  min-width: 0;
+  flex: 1;
+}
+
+@media (max-width: 520px) {
+  .post-list li.has-thumb {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .post-thumb-link {
+    width: 100%;
+  }
+}
+
+.post-list a.post-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.post-list .post-row-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.2rem;
+}
+
+.post-body video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.post-body figure {
+  margin: 1.5rem 0;
+}
+
+.post-body figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.post-time {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.5rem;
+  cursor: help;
+}
+
+</style>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html">localimagegen <span>· devlog</span></a>
+      <nav class="site-nav"><a class="cross-link" href="../index.html">gallery →</a></nav>
+    </header>
+    <main class="content"><a class="back-link" href="./index.html">&larr; all posts</a>
+<article class="post">
+<img class="post-banner" src="https://assets.brook.dev/localimagegen/blog/banners/628c3f43fa/thirty-five-times-smaller-the-sub-gigabyte-quant-cliff.png" alt="Thirty-five times smaller - the sub-gigabyte quant cliff" />
+<h1>Thirty-five times smaller - the sub-gigabyte quant cliff</h1>
+<p class="post-meta">2026-11-29 · <span class="tag">platos-key</span> <span class="tag">gguf</span> <span class="tag">quantisation</span> <span class="tag">gemma4</span> <span class="tag">minimax-h3</span> <span class="tag">m5-max</span> <span class="tag">predictions</span></p>
+<p>MiniMax-H3&#39;s native <code>int8_convrot</code> text encoder is 27.14 GB. Tomorrow morning we are going to try replacing it with a 770-megabyte GGUF file.</p>
+<p>That is not a typo. <code>unsloth/Qwen3.5-2B-GGUF</code> ships <code>Qwen3.5-2B-UD-IQ2_XXS.gguf</code> at 0.77 GB. THIRTY-FIVE TIMES SMALLER than the 27.14 GB original. And just to make the stress test properly unhinged, we are throwing <code>Gemma 4 E2B</code> (<code>5.20 GB</code> <code>int8_convrot</code>, a completely different model family with a completely different tokeniser) into the exact same ring.</p>
+<!-- claim-check: 27.14 GB encoder from LIG-058 packet; 0.77 GB Qwen3.5-2B-UD-IQ2_XXS.gguf from HF API unsloth/Qwen3.5-2B-GGUF; 5.20 GB gemma4_e2b_it_int8_convrot.safetensors from HF API Comfy-Org/gemma-4, all verified 2026-11-29 --><p>Why bother? Because every YouTube guide on Plato&#39;s Key is running NVIDIA CUDA with <code>W3A8</code>, <code>W5A8</code> and <code>fp8_scaled</code> weights that crash or lack kernels on Apple Silicon MPS. On a Mac, the real quantisation ladder is <code>bf16</code>, <code>int8_convrot</code> (<code>comfy-kitchen</code>) and <strong>GGUF (<code>CLIPLoaderGGUF</code>)</strong>. Nobody has mapped where the Plato&#39;s Key quant cliff actually sits on Apple Silicon yet, so we built Stage 4 of our <code>LAL-049</code> suite to go find it.</p>
+<!-- claim-check: MPS incompatibility of fp8_scaled/W4A8/NVFP4 recorded in LIG-058 and LVG-012 research packets; ComfyUI-H3-Text-Encoders v0.6.0 audited 2026-11-29 --><h2>The Stage 4 torture ladder (all on one brutal typography poster)</h2>
+<p>Every arm below renders the exact same seed (<code>42</code>), exact same 6-step <code>minimax_h3_image_pruned_int8_convrot.safetensors</code> DiT, and exact same dense Swiss exhibition poster (<code>3104x3104</code>) with three exact quoted strings:</p>
+<table>
+<thead>
+<tr>
+<th>Rung</th>
+<th>Donor encoder</th>
+<th>Weight file</th>
+<th align="right">Size on disk</th>
+<th align="right">Size ratio vs native 32B</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Baseline</td>
+<td><code>Qwen3-VL-32B</code> (native)</td>
+<td><code>qwen3vl_32b_minimax_h3_int8_convrot.safetensors</code></td>
+<td align="right">27.14 GB</td>
+<td align="right">1.0x</td>
+</tr>
+<tr>
+<td>Balanced</td>
+<td><code>Qwen3.5-4B</code></td>
+<td><code>qwen3.5_4b_bf16.safetensors</code></td>
+<td align="right">9.32 GB</td>
+<td align="right">2.9x smaller</td>
+</tr>
+<tr>
+<td>Cross-family</td>
+<td><code>Gemma 4 E2B</code></td>
+<td><code>gemma4_e2b_it_int8_convrot.safetensors</code></td>
+<td align="right">5.20 GB</td>
+<td align="right">5.2x smaller</td>
+</tr>
+<tr>
+<td>Compact BF16</td>
+<td><code>Qwen3.5-2B</code></td>
+<td><code>qwen3.5_2b_bf16.safetensors</code></td>
+<td align="right">4.55 GB</td>
+<td align="right">6.0x smaller</td>
+</tr>
+<tr>
+<td>GGUF Q4</td>
+<td><code>Qwen3.5-2B</code> GGUF</td>
+<td><code>Qwen3.5-2B-Q4_K_M.gguf</code></td>
+<td align="right">1.28 GB</td>
+<td align="right">21.2x smaller</td>
+</tr>
+<tr>
+<td>GGUF Q2</td>
+<td><code>Qwen3.5-2B</code> GGUF</td>
+<td><code>Qwen3.5-2B-UD-Q2_K_XL.gguf</code></td>
+<td align="right">0.97 GB</td>
+<td align="right">28.0x smaller</td>
+</tr>
+<tr>
+<td>GGUF IQ2</td>
+<td><code>Qwen3.5-2B</code> GGUF</td>
+<td><code>Qwen3.5-2B-UD-IQ2_XXS.gguf</code></td>
+<td align="right">0.77 GB</td>
+<td align="right">35.2x smaller</td>
+</tr>
+</tbody></table>
+<!-- claim-check: exact file sizes fetched from HF API for Comfy-Org/Qwen3.5, Comfy-Org/gemma-4 and unsloth/Qwen3.5-2B-GGUF on 2026-11-29; native 32B size from LIG-058 packet --><h2>Why the math says a cliff is coming</h2>
+<p>There is a real linear-algebra reason <code>IQ2_XXS</code> might blow up, and we found it in <code>CHAR_OVERLAP_V6.md</code> (Discovery C). When a Ridge projection matrix <code>W</code> has a large Frobenius norm (<code>||W||_F</code>), it amplifies quantisation noise in the donor&#39;s hidden states. The <code>ComfyUI-H3-Text-Encoders</code> author explicitly tuned regularisation <code>lambda</code> for roughly 2% quantisation noise (<code>fp8</code> / <code>int8</code>). Dropping to 2-bit <code>UD-IQ2_XXS</code> injects far more than 2% noise.</p>
+<!-- claim-check: ComfyUI-H3-Text-Encoders/CHAR_OVERLAP_V6.md Discovery C (line 72), read in full 2026-11-29 --><p>Our pre-test bet, written down before a single render runs:</p>
+<ul>
+<li><strong><code>Qwen3.5-4B</code> BF16 and <code>Qwen3.5-2B</code> BF16</strong> land clean typography and match native layout.</li>
+<li><strong><code>Gemma 4 E2B</code> (<code>int8_convrot</code>)</strong> nails the composition and style via <code>pk_lora</code>, with slightly higher odds of a typo on fine lettering than same-tokeniser Qwen.</li>
+<li><strong><code>Qwen3.5-2B</code> <code>Q4_K_M</code> (<code>1.28 GB</code>)</strong> is the dark-horse hero that barely loses a pixel while freeing nearly 26 GB of unified memory.</li>
+<li><strong><code>UD-Q2_K_XL</code> (<code>0.97 GB</code>) and <code>UD-IQ2_XXS</code> (<code>0.77 GB</code>)</strong> find the exact cliff where geometric structure holds but crisp Swiss typography starts melting into abstract glyphs.</li>
+</ul>
+<h2>What still hurts</h2>
+<p>We have not verified yet whether <code>CLIPLoaderGGUF</code> + <code>PlatosKeyPatchCLIP</code>&#39;s temporary <code>te_lora</code> forward hooks cooperate cleanly on GGUF-quantised <code>Qwen3.5-2B</code> linear layers on macOS MPS (if <code>te_lora</code> hooks balk on GGUF, we have <code>pk_ridge</code> ready as the hook-free fallback). Tomorrow morning all seven rungs land side-by-side in <code>review.html</code>, and we will finally know just how absurdly small a text encoder can get before the poster falls apart.</p>
+<!-- claim-check: GGUF + te_lora hook interaction is an untested hypothesis for tomorrow's Stage 4 run; pk_ridge fallback documented in ComfyUI-H3-Text-Encoders/README.md --><hr>
+<h2>Draft media &amp; banner manifest (for final polish)</h2>
+<ul>
+<li><strong>Banner concept (<code>banners/thirty-five-times-smaller-the-sub-gigabyte-quant-cliff.png</code>):</strong> Playful miniature-model photograph of a line of Russian nesting dolls shrinking from a towering cast-iron robot on the left down to a tiny glowing microchip mouse on the right, standing at the edge of a dramatic misty cliff overlooking a neat Swiss geometric poster. No text or letters anywhere in the frame.</li>
+<li><strong>Owning ticket:</strong> <code>Project tracking/local ai lab/LAL-049 Intake Plato&#39;s Key cross-encoder adapters (ComfyUI-H3-Text-Encoders and ComfyUI-PlatoKeys).md</code></li>
+</ul>
+
+</article>
+<nav class="post-nav" aria-label="Post navigation">
+<a class="post-nav-link post-nav-prev" href="2026-11-29-the-twenty-kilobyte-word-thief-and-the-tagalog-trap.html"><span class="post-nav-arrow">&larr;</span><span class="post-nav-text"><span class="post-nav-label">Previous</span><span class="post-nav-title">The twenty-kilobyte word thief and the Tagalog trap</span></span></a>
+<a class="post-nav-link post-nav-next" href="2026-11-29-two-lorries-one-garage-the-48gb-int8-unlock.html"><span class="post-nav-text"><span class="post-nav-label">Next</span><span class="post-nav-title">Two lorries in one garage - the 48 GB int8 unlock</span></span><span class="post-nav-arrow">&rarr;</span></a>
+</nav></main>
+    <footer class="site-footer">
+      <p>The engineering devlog for <strong>localimagegen</strong> — built from <code>history/</code>.</p>
+    </footer>
+    <script>
+      // Localise all post times to the reader's timezone.
+      // Each <time class="post-time" data-ts="..."> carries a Unix epoch (ms);
+      // we replace the static server-rendered HH:MM with the local equivalent.
+      document.querySelectorAll('time.post-time[data-ts]').forEach(function (el) {
+        var d = new Date(+el.dataset.ts);
+        el.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        el.title = d.toLocaleString(); // full local datetime on hover
+      });
+
+      // Click (or Enter/Space) a .banner-compare to cycle: current -> most recent earlier
+      // version -> ... -> oldest/original -> back to current. Each click advances one slide;
+      // opacity is set directly (not via CSS classes) so this works for any slide count.
+      document.querySelectorAll('.banner-compare').forEach(function (el) {
+        var slides = el.querySelectorAll('.banner-slide');
+        var hint = el.querySelector('.banner-compare-hint');
+        var count = slides.length;
+        var active = 0;
+        function render() {
+          slides.forEach(function (s, i) {
+            s.style.opacity = i === active ? '1' : '0';
+          });
+          if (!hint) return;
+          if (active === 0) {
+            hint.textContent =
+              'click to see ' + (count === 2 ? 'the earlier version' : count - 1 + ' earlier versions');
+          } else if (active === count - 1) {
+            hint.textContent = 'original banner · click for current';
+          } else {
+            hint.textContent = 'earlier version ' + active + ' of ' + (count - 1) + ' · click to continue';
+          }
+        }
+        function advance() {
+          active = (active + 1) % count;
+          render();
+        }
+        el.addEventListener('click', advance);
+        el.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            advance();
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a1d24" />
+    <meta name="color-scheme" content="dark" />
+    <title>One small brain to drive them all</title>
+    <style>
+/* Design tokens shared by the gallery (app.css) and the devlog (blog.css).
+   This is the single source of truth for colour, radius, spacing and type.
+   It is inlined ahead of each page's stylesheet at build time, and linked
+   first in dev so opening the .html files directly still resolves the vars.
+
+   Theming: everything below is a semantic token mapped onto a small palette of
+   primitives. To add a theme, override the *semantic* tokens under a selector
+   (see the commented [data-theme="light"] block at the bottom) — no stylesheet
+   needs to change, only these variables. */
+:root {
+  color-scheme: dark;
+
+  /* ---- palette primitives (raw colours; reference these only via the tokens below) ---- */
+  --c-ink-900: #0f1115;
+  --c-ink-800: #1a1d24;
+  --c-ink-700: #232732;
+  --c-ink-600: #2a2f3a;
+  --c-fog-100: #e8eaed;
+  --c-fog-300: #9aa0a6;
+  --c-fog-500: #6b727d;
+  --c-accent: #7c9cff;
+
+  /* ---- semantic: background / border / text, primary > secondary > tertiary ---- */
+  --bg-primary: var(--c-ink-900);
+  --bg-secondary: var(--c-ink-800);
+  --bg-tertiary: var(--c-ink-700);
+
+  --border-primary: var(--c-ink-600);
+  --border-secondary: rgba(150, 170, 210, 0.16);
+
+  --text-primary: var(--c-fog-100);
+  --text-secondary: var(--c-fog-300);
+  --text-tertiary: var(--c-fog-500);
+
+  --accent: var(--c-accent);
+
+  /* ---- radius scale ---- */
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+
+  /* ---- spacing / padding scale ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 2rem;
+
+  /* ---- type ---- */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Shared cross-nav link (gallery <-> devlog). Both app.css and blog.css inline this
+   file, so defining it once here keeps the two links visually identical. */
+.cross-link {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cross-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Example theme override — set <html data-theme="light"> to activate (or wire it
+   to prefers-color-scheme). Left commented so we don't ship untuned colours:
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-primary: #fbfbfd;
+  --bg-secondary: #f1f2f5;
+  --bg-tertiary: #e7e9ee;
+  --border-primary: #d4d8e0;
+  --border-secondary: rgba(20, 30, 60, 0.12);
+  --text-primary: #1a1d24;
+  --text-secondary: #555b66;
+  --text-tertiary: #7b828d;
+}
+*/
+
+</style>
+    <style>
+:root {
+  /* Local aliases mapped onto the shared tokens in tokens.css (inlined first),
+     so the devlog and the gallery share one palette, radius and spacing scale. */
+  --bg: var(--bg-primary);
+  --bg-soft: var(--bg-secondary);
+  --panel: var(--bg-tertiary);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--border-secondary);
+  --radius: var(--radius-md);
+  /* --accent comes straight from tokens.css */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.65 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.site-header,
+.site-footer {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem;
+}
+
+.site-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.brand span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.content {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- post typography ---- */
+.content h1 {
+  font-size: 1.9rem;
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+}
+
+.content h2 {
+  font-size: 1.35rem;
+  margin: 2rem 0 0.6rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3rem;
+}
+
+.content h3 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.4rem;
+}
+
+.content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  display: block;
+  margin: 1.25rem 0;
+}
+
+.content audio {
+  width: 100%;
+  margin: 1rem 0;
+}
+
+.content blockquote {
+  margin: 1.25rem 0;
+  padding: 0.5rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-soft);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--muted);
+}
+
+.content pre {
+  background: #12151b;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  overflow: auto;
+  font-size: 0.88rem;
+}
+
+.content code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: rgba(150, 170, 210, 0.14);
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+}
+
+.content pre code {
+  background: none;
+  padding: 0;
+}
+
+.post-banner {
+  width: 100%;
+  max-height: 22rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+  display: block;
+  margin: 0 0 1.5rem;
+}
+
+/* Click-to-cycle: slide 0 (current) sits in normal flow and sizes the box; every other
+   slide overlays it absolutely at opacity 0. web/blog.html's script sets each slide's
+   opacity directly (not CSS classes) so this scales to any number of legacy versions. */
+.banner-compare {
+  position: relative;
+  cursor: pointer;
+}
+
+.banner-compare .banner-slide {
+  margin: 0;
+  transition: opacity 0.25s ease;
+}
+
+.banner-compare .banner-slide:not([data-slide='0']) {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.banner-compare-hint {
+  position: absolute;
+  right: 0.7rem;
+  bottom: calc(1.5rem + 0.7rem);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 0.4rem 0.65rem;
+  border-radius: 999px;
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+}
+
+.banner-compare:hover .banner-compare-hint {
+  opacity: 1;
+}
+
+/* ---- per-post header (date + tags) ---- */
+.post-meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0 0 1.5rem;
+}
+
+.tag {
+  display: inline-block;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.1em 0.7em;
+  font-size: 0.78rem;
+  margin-right: 0.35rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* ---- prev/next post nav (baked at build time, see postNav in src/blog.ts) ---- */
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 2rem 0 0;
+}
+
+.post-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  color: var(--text);
+  min-width: 0;
+}
+
+.post-nav-link:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.post-nav-empty {
+  border-color: transparent;
+  background: none;
+}
+
+.post-nav-next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.post-nav-arrow {
+  color: var(--muted);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.post-nav-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.post-nav-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.post-nav-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .post-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .post-nav-next {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+/* ---- index listing ---- */
+.index-intro {
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+.post-group-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 2rem 0 0.75rem;
+}
+
+.post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.post-list li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.post-list li.has-thumb {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.post-thumb-link {
+  flex-shrink: 0;
+  display: block;
+  width: 160px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.post-thumb-link:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.post-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.post-row-text {
+  min-width: 0;
+  flex: 1;
+}
+
+@media (max-width: 520px) {
+  .post-list li.has-thumb {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .post-thumb-link {
+    width: 100%;
+  }
+}
+
+.post-list a.post-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.post-list .post-row-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.2rem;
+}
+
+.post-body video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.post-body figure {
+  margin: 1.5rem 0;
+}
+
+.post-body figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.post-time {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.5rem;
+  cursor: help;
+}
+
+</style>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html">localimagegen <span>· devlog</span></a>
+      <nav class="site-nav"><a class="cross-link" href="../index.html">gallery →</a></nav>
+    </header>
+    <main class="content"><a class="back-link" href="./index.html">&larr; all posts</a>
+<article class="post">
+<img class="post-banner" src="https://assets.brook.dev/localimagegen/blog/banners/a3a8e98d2e/one-small-brain-to-drive-them-all.png" alt="One small brain to drive them all" />
+<h1>One small brain to drive them all</h1>
+<p class="post-meta">2026-11-29 · <span class="tag">platos-key</span> <span class="tag">minimax-h3</span> <span class="tag">moss</span> <span class="tag">krea2</span> <span class="tag">z-image</span> <span class="tag">abot-world</span> <span class="tag">m5-max</span> <span class="tag">predictions</span></p>
+<p>Forty-eight gigabytes of unified memory sounds generous right up until you try to park two lorries in a single garage.</p>
+<p>On MiniMax-H3-Image, the pruned <code>int8_convrot</code> diffusion model weighs 20.98 GB and its native <code>Qwen3-VL-32B</code> text encoder weighs 27.14 GB. Add those two numbers together. Go on. 48.12 GB before a single latent, VAE tensor, or macOS window has even pulled up a chair. On MiniMax-H3 video, every <code>int8</code> form tripped the memory guard on this M5 Max, and two-stage 2K refinement hit the same wall.</p>
+<!-- claim-check: LIG-058 research packet (20.98 GB DiT + 27.14 GB encoder); LVG-012 and LVG-019 Arm D entries on local video generation map --><p>Then, four days ago, Stanford&#39;s Hazy Research published <em>Plato&#39;s Key</em> (25 November 2026), showing that a closed-form linear rotation and global scale can translate hidden states between completely separate frozen LLMs with zero gradient descent. Within 96 hours, two ComfyUI developers (<code>alisson-anjos</code> and <code>Nynxz</code>) turned that paper into drop-in <code>.safetensors</code> projection keys for MiniMax-H3, MOSS-Image, Krea 2 and Z-Image.</p>
+<!-- claim-check: hazyresearch.stanford.edu/blog/2026-11-25-platos-key; ComfyUI-H3-Text-Encoders commit a9b7a0d9 and ComfyUI-PlatoKeys commit e1934bfe, both read in full 2026-11-29 --><p>No renders have run yet tonight. This is the pre-flight manifesto: every prediction, every wild concept, and the 16-cell test suite we have queued up for tomorrow morning so we can put our excitement on the record BEFORE the numbers humble us.</p>
+<h2>The numbers that made us drop everything</h2>
+<p>Here is the swap we are about to test on the M5 Max (48 GB), using only MPS-safe weights (no CUDA-only <code>fp8_scaled</code>, <code>w3a8</code>, <code>w4a8</code> or <code>nvfp4</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Target model</th>
+<th>Native text encoder</th>
+<th>Planned donor arm(s)</th>
+<th>Key size</th>
+<th>Upstream reported fit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MiniMax-H3 Video &amp; Image</td>
+<td><code>Qwen3-VL-32B</code> (<code>27.14 GB</code> int8 / <code>14.6 GB</code> Q4)</td>
+<td><code>Qwen3.5-4B</code> (<code>9.32 GB</code> bf16), <code>Qwen3.5-2B</code> (<code>4.55 GB</code> bf16), <code>Gemma 4 E2B</code> (<code>5.20 GB</code> int8), plus <code>Qwen3.5-2B</code> GGUF down to <code>0.77 GB</code></td>
+<td><code>~20 to 157 MB</code></td>
+<td><code>pk_lora</code> cos <code>96.8 to 97.6%</code>, <code>H3 R^2 0.864 to 0.899</code></td>
+</tr>
+<tr>
+<td>MOSS-Image SFT</td>
+<td><code>Qwen3.5-9B</code> (<code>7.34 to 19.31 GB</code>)</td>
+<td><code>Qwen3.5-2B</code> (<code>4.55 GB</code> bf16)</td>
+<td><code>16.8 MB</code></td>
+<td><code>TokCos 0.8859</code>, <code>R^2 0.7371</code></td>
+</tr>
+<tr>
+<td>Krea 2 Turbo</td>
+<td>12-layer <code>Qwen3-VL-4B</code></td>
+<td><code>Qwen3.5-2B</code> (<code>4.55 GB</code>, shrink) AND <code>Qwen3.5-9B</code> (<code>9.75 GB</code> int8, upgrade!)</td>
+<td><code>121 MB</code> / <code>241 MB</code></td>
+<td><code>TokCos 0.9352 / 0.9432</code>, <code>R^2 0.7412 / 0.7723</code></td>
+</tr>
+<tr>
+<td>Z-Image Turbo</td>
+<td><code>Qwen3-4B</code> (text-only)</td>
+<td><code>Qwen3-VL-4B</code> (already on disk!)</td>
+<td><code>13.1 MB</code></td>
+<td><code>TokCos 0.9565</code>, <code>R^2 0.9964</code></td>
+</tr>
+</tbody></table>
+<!-- claim-check: encoder sizes from HF API Comfy-Org/Qwen3.5, Comfy-Org/gemma-4, unsloth/Qwen3.5-2B-GGUF and LIG-058/LVG-012 packets; key sizes and fit metrics are vendor-reported figures from Alissonerdx/TE-PK-Minimax-H3 and nynxz/PlatoKeys READMEs, not local measurements --><p>We audited both Python repositories line-by-line tonight. Zero <code>bitsandbytes</code>, zero <code>triton</code>, zero <code>xformers</code>, zero <code>flash_attn</code> at inference. Both keep <code>float64</code> calibration math safely on CPU (avoiding PyTorch MPS <code>float64</code> crashes) and run inference projections on the active tensor device.</p>
+<!-- claim-check: source audit of ComfyUI-H3-Text-Encoders (platos_key_core.py, nodes.py, pyproject.toml) and ComfyUI-PlatoKeys (plato_keys/apply.py, math.py, pyproject.toml) recorded in LAL-049 research packet 2026-11-29 --><h2>Why pure Procrustes broke and how Ridge saved the day</h2>
+<p>The Stanford paper found that rigid orthogonal Procrustes beat unscaled Ridge on LLM-to-LLM single-fact swaps. MiniMax-H3 immediately disagreed. Its 5,120-dim <code>Qwen3-VL-32B</code> layer-50 space has spiky anisotropic outlier channels where rigid Procrustes collapses to <code>R^2 = 0.04</code>. Switching to closed-form Ridge scales each channel independently and jumps straight to <code>R^2 = 0.990 to 0.992</code> (147x lower MSE).</p>
+<!-- claim-check: ComfyUI-H3-Text-Encoders/docs/ENGINEERING_NOTES.md and Stanford Plato's Key blog, both read in full 2026-11-29 --><p>Even better, when people tried cross-family donors like Gemma 4 on spoken video, pure linear projections blurred syllables and clipped opening words. Two fixes landed in <code>v0.3.3</code> to <code>v0.6.0</code>: bundling a tiny Rank-32 Text Encoder LoRA (<code>*_pk_lora_*.safetensors</code>, applied via temporary forward hooks with zero DiT changes) and injecting a 20 KB Token-0 Attention Sink vector (<code>rms ~ 224</code>) in under 0.01 ms so the first word of a clip stops getting swallowed.</p>
+<!-- claim-check: ComfyUI-H3-Text-Encoders/docs/PK_LORA.md, read in full 2026-11-29 --><h2>Five bold predictions we are putting on the line tomorrow</h2>
+<p>All five below are pre-test predictions, not measured results. Tomorrow&#39;s <code>review.html</code> will grade every single one in public.</p>
+<ol>
+<li><strong>The 48 GB <code>int8_convrot</code> unlock:</strong> Replacing <code>Qwen3-VL-32B</code> with <code>Qwen3.5-2B</code> (<code>4.55 GB</code>) will reclaim 22.5 GB and let <code>minimax_h3_fl2va_pruned_int8_convrot.safetensors</code> finish a video render on 48 GB where <code>LVG-012</code> previously watched every <code>int8</code> arm hit the memory wall.</li>
+<li><strong>One resident brain for the whole gallery:</strong> A single <code>Qwen3.5-2B</code> encoder can drive MiniMax-H3, MOSS-Image and Krea 2 back-to-back via 17 to 121 MB key swaps, cutting out repeated 10 to 27 GB encoder evictions between jobs.</li>
+<li><strong>The Tagalog trap:</strong> Reading <code>CALIBRATE_ANY_CLIP.md</code> caught a gem. <code>Alissonerdx/PlatosKey-H3-Calibration-Dataset</code> covers 25 languages and leaves out Tagalog (<code>tl</code>/<code>fil</code>). Our <em>Ang Sanggol mula sa Dagat</em> dialogue test (<code>LVG-020</code>) is therefore a genuine out-of-distribution stress test. If Tagalog slips, we already have the DIY calibration recipe (<code>1,000 to 1,500</code> prompts, which cut upstream Gemma 4 speech WER from 38% to 23% on T2VA and 50% to 17% on Ref2VA).</li>
+</ol>
+<!-- claim-check: language list and prompt-count WER numbers from ComfyUI-H3-Text-Encoders/docs/CALIBRATE_ANY_CLIP.md lines 74 to 76, read in full 2026-11-29 -->
+<ol start="4">
+<li><strong>Cross-family and the sub-1 GB quant cliff:</strong> We are pitting <code>Gemma 4 E2B</code> (<code>5.20 GB</code>, SentencePiece) and a three-rung <code>Qwen3.5-2B</code> GGUF ladder (<code>Q4_K_M</code> <code>1.28 GB</code>, <code>UD-Q2_K_XL</code> <code>0.97 GB</code>, and <code>UD-IQ2_XXS</code> at <code>0.77 GB</code>, THIRTY-FIVE TIMES smaller than native 32B!) against the same dense Swiss typography poster. Prediction: <code>Q4_K_M</code> holds up surprisingly well, and <code>IQ2_XXS</code> turns the subtitle into avant-garde soup.</li>
+<li><strong>The weirder toys:</strong> We are testing the reverse move too, upgrading Krea 2 with <code>Qwen3.5-9B</code> (<code>241 MB</code> key), and giving text-only <code>Z-Image-Turbo</code> zero-training vision conditioning via <code>Qwen3-VL-4B</code> (<code>13.1 MB</code>, <code>R^2 0.9964</code>). If Matrices 1 to 3 pass, Phase 2 opens DIY calibration for Qwen-Image 2.1 (<code>Qwen3-VL-8B</code>), Ming-Image-0.2-Design, FLUX.3 klein, LTX-2.5 (if we reopen its encoder boundary), and even a standalone Python experiment on <code>ABot-World 0.5</code>&#39;s ~10 GB <code>umt5-xxl</code> text encoder (<code>LAL-048</code>) to cut RAM during live <code>Prompt Switch</code> steering.</li>
+</ol>
+<!-- claim-check: LAL-048 ticket confirms ABot-World-0-5-5B-Iris bundles models_t5_umt5-xxl-enc-bf16.pth; Phase 2 targets are uncalibrated hypotheses recorded in LAL-049 --><h2>What this will NOT do (Next!)</h2>
+<ul>
+<li><strong>Shrink Occamy-1.0, Qwen 3.8-27B or Gemma 4 31B for coding and chat.</strong> Plato&#39;s Key swaps isolated factual keys at 41% median accuracy against a 55% self-swap ceiling; it does not make a 2B model reason like a 27B model. Next!</li>
+<li><strong>Fit MAGI-2&#39;s 400B DiT on a 48 GB Mac.</strong> A tiny text encoder cannot rescue a transformer eight times larger than your RAM. Next!</li>
+<li><strong>Use CUDA <code>W3A8</code> / <code>W5A8</code> / <code>fp8_scaled</code> quants on MPS.</strong> YouTube walkthroughs love them; Apple Silicon rejects them. Stick to <code>bf16</code>, <code>int8_convrot</code> and GGUF. Next!</li>
+</ul>
+<!-- claim-check: Stanford Plato's Key blog (41% vs 55%); LAL-043 MAGI-2 triage; LIG-058 and LVG-012 MPS quant notes --><h2>What still hurts before we hit run</h2>
+<p>Everything is staged and dry-run verified (15 workflow JSONs, 16 cells, and a live-updating <code>review.html</code> matrix page), and ZERO pixels have rendered yet. <code>PlatoKeyCompare</code> has to pass our Stage 0 MPS parity check first, <code>pk_lora_vision</code> for RefPacks (<code>LAL-021</code>) is still marked experimental upstream, and <code>PlatosKeyHFTextEncoderLoader</code> still falls back to CPU on macOS unless patched. Tomorrow morning we pull the trigger, let the M5 Max chew through all 16 cells, and publish Part 2 with the real clips, Whisper WERs and side-by-side contact sheets.</p>
+<!-- claim-check: dry-run verification of localvideogen/tools/platos_key/ (15 workflows, 16 cells, review.html generated) and LAL-049 source audit, 2026-11-29 --><hr>
+<h2>Draft media &amp; banner manifest (for final polish)</h2>
+<ul>
+<li><strong>Status:</strong> Pre-test draft (no public publish until Brook-triggered polish; Part 2 will link live clips and contact sheets from tomorrow&#39;s run).</li>
+<li><strong>Banner concept (<code>banners/one-small-brain-to-drive-them-all.png</code>):</strong> Warm editorial concept-art illustration of a single tiny, intricately machined glowing brass skeleton key resting on a workbench in front of four towering, mismatched steel vault doors of different styles and eras, all popping open slightly with warm cinematic light spilling out. No text or letters anywhere in the frame.</li>
+<li><strong>Owning ticket:</strong> <code>Project tracking/local ai lab/LAL-049 Intake Plato&#39;s Key cross-encoder adapters (ComfyUI-H3-Text-Encoders and ComfyUI-PlatoKeys).md</code></li>
+<li><strong>Suite &amp; review page:</strong> <code>localvideogen/tools/platos_key/review.html</code> (local working artefact; approved outputs to be copied to public asset host at polish).</li>
+</ul>
+
+</article>
+<nav class="post-nav" aria-label="Post navigation">
+<a class="post-nav-link post-nav-prev" href="2026-11-29-local-multimodal-search-omnievie.html"><span class="post-nav-arrow">&larr;</span><span class="post-nav-text"><span class="post-nav-label">Previous</span><span class="post-nav-title">A local search AI that actually runs on a Mac: OmniEVIE-4B</span></span></a>
+<a class="post-nav-link post-nav-next" href="2026-11-29-six-local-models-one-afternoon.html"><span class="post-nav-text"><span class="post-nav-label">Next</span><span class="post-nav-title">Six local models in one afternoon on an M5 Max</span></span><span class="post-nav-arrow">&rarr;</span></a>
+</nav></main>
+    <footer class="site-footer">
+      <p>The engineering devlog for <strong>localimagegen</strong> — built from <code>history/</code>.</p>
+    </footer>
+    <script>
+      // Localise all post times to the reader's timezone.
+      // Each <time class="post-time" data-ts="..."> carries a Unix epoch (ms);
+      // we replace the static server-rendered HH:MM with the local equivalent.
+      document.querySelectorAll('time.post-time[data-ts]').forEach(function (el) {
+        var d = new Date(+el.dataset.ts);
+        el.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        el.title = d.toLocaleString(); // full local datetime on hover
+      });
+
+      // Click (or Enter/Space) a .banner-compare to cycle: current -> most recent earlier
+      // version -> ... -> oldest/original -> back to current. Each click advances one slide;
+      // opacity is set directly (not via CSS classes) so this works for any slide count.
+      document.querySelectorAll('.banner-compare').forEach(function (el) {
+        var slides = el.querySelectorAll('.banner-slide');
+        var hint = el.querySelector('.banner-compare-hint');
+        var count = slides.length;
+        var active = 0;
+        function render() {
+          slides.forEach(function (s, i) {
+            s.style.opacity = i === active ? '1' : '0';
+          });
+          if (!hint) return;
+          if (active === 0) {
+            hint.textContent =
+              'click to see ' + (count === 2 ? 'the earlier version' : count - 1 + ' earlier versions');
+          } else if (active === count - 1) {
+            hint.textContent = 'original banner · click for current';
+          } else {
+            hint.textContent = 'earlier version ' + active + ' of ' + (count - 1) + ' · click to continue';
+          }
+        }
+        function advance() {
+          active = (active + 1) % count;
+          render();
+        }
+        el.addEventListener('click', advance);
+        el.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            advance();
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
