@@ -1,0 +1,11 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.6; }
+main { max-inline-size: 48rem; margin: 2rem auto 4rem; padding-inline: 1rem; }
+nav { margin-block-end: 2rem; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.1; margin-block: .3em .75em; }
+img { display: block; max-inline-size: 100%; block-size: auto; border-radius: .5rem; }
+time { font-size: .875rem; }
+.posts { display: grid; gap: 1rem; padding-inline-start: 1.25rem; }
+.posts time { display: block; }
+.table-wrap { overflow-x: auto; }
+table { inline-size: 100%; border-collapse: collapse; text-align: start; }
+th, td { padding: .35rem .5rem; text-align: start; vertical-align: top; border-block-end: 1px solid GrayText; }

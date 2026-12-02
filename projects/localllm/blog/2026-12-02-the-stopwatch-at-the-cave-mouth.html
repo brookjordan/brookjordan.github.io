@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The stopwatch at the cave mouth · Local LLM</title>
+<link rel="canonical" href="https://brook.dev/projects/localllm/blog/2026-12-02-the-stopwatch-at-the-cave-mouth.html">
+<link rel="stylesheet" href="/projects/localllm/blog/style.css">
+<meta property="og:image" content="https://assets.brook.dev/localllm/blog/banners/the-stopwatch-at-the-cave-mouth.7e8f1f0f3213.webp">
+</head>
+<body><main><nav><a href="./">Local LLM devlog</a></nav>
+<article><header><time datetime="2026-12-02">2026-12-02</time><h1>The stopwatch at the cave mouth</h1>
+<img src="https://assets.brook.dev/localllm/blog/banners/the-stopwatch-at-the-cave-mouth.7e8f1f0f3213.webp" width="1280" height="512" alt="A brass stopwatch at a cave entrance"></header>
+<p>The stopwatch has a job already. It has to wait until Caveling has finished the answer. A quick first token is lovely, but I still have the whole answer to wait for.</p>
+<h2>The entry ticket weighs 18.4 GB</h2>
+<!-- claim-check: the publisher's Hugging Face artefact API records the exact Q4_K_M file size -->
+<p>The publisher&#39;s Q4_K_M file is 18,398,579,616 bytes. The first test is a text-only load at 8K context on the M5 Max. Then Caveling and stock Inkling get the same small set of tasks. <a href="https://huggingface.co/caveman-so/caveling-2-mini-GGUF/tree/main">Publisher&#39;s GGUF file listing</a>.</p>
+<div class="table-wrap" role="region" aria-label="Comparison table" tabindex="0">
+<table><thead><tr><th scope="col">Task</th><th scope="col">What counts as done</th></tr></thead>
+<tbody><tr><th scope="row">Extract fields from a short document</th><td>Every required field matches the fixture</td></tr><tr><th scope="row">Repair a small function</th><td>The supplied tests pass</td></tr><tr><th scope="row">Make a tool call</th><td>Tool name and arguments match the fixture</td></tr></tbody></table></div><h2>Two runners, one stopwatch</h2>
+<p>Use the same engine build, prompt, effort, context and generation limit for both models. Log task passes, reasoning tokens, total output tokens and the time to finish each answer. Keep the cold-load time in a separate column. If the stock Inkling quant differs, put that in the result table where nobody can miss it.</p>
+<p>The figures we have today are the publisher&#39;s. The local timing table is for the run that actually happens. <a href="2026-12-02-the-cave-with-a-shortcut.html">The intake and its source figures</a>.</p>
+</article></main></body>
+</html>

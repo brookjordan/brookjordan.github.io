@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The cave with a shortcut · Local LLM</title>
+<link rel="canonical" href="https://brook.dev/projects/localllm/blog/2026-12-02-the-cave-with-a-shortcut.html">
+<link rel="stylesheet" href="/projects/localllm/blog/style.css">
+<meta property="og:image" content="https://assets.brook.dev/localllm/blog/banners/the-cave-with-a-shortcut.0d47bbcc7754.webp">
+</head>
+<body><main><nav><a href="./">Local LLM devlog</a></nav>
+<article><header><time datetime="2026-12-02">2026-12-02</time><h1>The cave with a shortcut</h1>
+<img src="https://assets.brook.dev/localllm/blog/banners/the-cave-with-a-shortcut.0d47bbcc7754.webp" width="1280" height="512" alt="A lit footbridge across a rocky cave chasm"></header>
+<p>I stopped at one number in the Caveling release. The publisher reckons it can get Inkling&#39;s answer out 1.71 times as fast. My first question was how much of that time goes on walking round the same cave twice.</p>
+<h2>Count the footsteps</h2>
+<div class="table-wrap" role="region" aria-label="Comparison table" tabindex="0">
+<table><thead><tr><th scope="col">Publisher&#39;s comparison at <code>xhigh</code> reasoning effort</th><th scope="col">Result</th></tr></thead>
+<tbody><tr><th scope="row">Accuracy across nine text and long-context benchmarks</th><td>88.2% Caveling, 87.7% Inkling</td></tr><tr><th scope="row">Mean reasoning tokens</th><td>43.1% fewer</td></tr><tr><th scope="row">Mean total output tokens</th><td>40.7% fewer</td></tr><tr><th scope="row">Estimated average speed-up to a finished answer</th><td>1.71×</td></tr></tbody></table></div><!-- claim-check: the publisher's native model card reports these aggregates and describes the TTFA estimate and serving setup -->
+<p>Those figures come from Caveman&#39;s native NVFP4/MXFP8 runs with vLLM on RTX PRO 6000 Blackwell. At low effort Caveling retained 95.6% of Inkling&#39;s aggregate accuracy and used 26.4% fewer reasoning tokens. The effort setting matters to the bargain. <a href="https://huggingface.co/caveman-so/caveling-2-mini">Publisher&#39;s report and methodology</a>.</p>
+<h2>Which tunnel goes to the Mac?</h2>
+<!-- claim-check: the publisher's native and GGUF cards describe the layers trained and the Q4_K_M serving route -->
+<p>Caveman fine-tuned Inkling&#39;s attention layers. The separate Q4_K_M GGUF gives the lab a route through llama.cpp. I&#39;ve put that single weight at the front of the intake. The drafter and vision projector can wait for tests that use them. <a href="https://huggingface.co/caveman-so/caveling-2-mini-GGUF">Publisher&#39;s GGUF card</a>.</p>
+<p>Next up is the stopwatch. The Mac gets the same tasks on both models, scored for correct output and timed until the answer actually finishes. <a href="2026-12-02-the-stopwatch-at-the-cave-mouth.html">The companion test plan</a>.</p>
+</article></main></body>
+</html>
