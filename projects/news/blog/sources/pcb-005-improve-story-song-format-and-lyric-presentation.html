@@ -15,11 +15,11 @@ version lives in the author's Obsidian vault.</p>
 <h1>PCB-005 · Improve story-song format and lyric presentation</h1>
 <h2>Scope</h2>
 <p>Revise the song-generation stage in the six-frame PodCast Builder workflow (<code>PodCast Builder - for cursor - up to 6-frame FLF test</code>, <code>S9v0UpCVYcrtVJH4</code>) so the musical segment better serves the episode rather than forcing stories into a rigid short-form lyric template.</p>
-<p>Keep the core concept: turn 2–4 of the episode’s top stories into a song. Relax the generation format so the model can use natural phrasing, varied line lengths, verses, refrains, or short narrative passages when that sounds better. Do not require every selected story to receive an identical fixed block of lines.</p>
+<p>Keep the core concept: turn 2 to 4 of the episode&#39;s top stories into a song. Relax the generation format so the model can use natural phrasing, varied line lengths, verses, refrains, or short narrative passages when that sounds better. Do not require every selected story to receive an identical fixed block of lines.</p>
 <h2>Requirements</h2>
 <ul>
 <li>Allow songs to run longer than the current roughly 18-second target when that produces a more enjoyable, coherent result.</li>
-<li>Preserve 2–4 top stories as the source material, but let the generator decide how tightly each story is represented in the lyrics.</li>
+<li>Preserve 2 to 4 top stories as the source material, but let the generator decide how tightly each story is represented in the lyrics.</li>
 <li>Remove emoji from lyric output.</li>
 <li>Format rendered lyrics with real Markdown line breaks and paragraphs, not slash-separated pseudo-lines.</li>
 <li>Improve the prompt/output contract so structure supports musicality rather than dictating a repetitive, awkward format.</li>
@@ -40,13 +40,13 @@ version lives in the author's Obsidian vault.</p>
 <li>Produce the complete 50-song matrix: five article sets × five writing ideas × two generations each.</li>
 <li>Every result is available for listening alongside clean lyric text and its recorded test metadata.</li>
 <li>Several representative episode runs produce readable lyric text without emoji or slash-delimited lines.</li>
-<li>Lyrics can vary in length and structure while still clearly referring to 2–4 selected stories.</li>
+<li>Lyrics can vary in length and structure while still clearly referring to 2 to 4 selected stories.</li>
 <li>The audio duration is not artificially capped at 18 seconds; longer songs are accepted when the result warrants it.</li>
 <li>Select a preferred writing approach from the listening review, then validate the modified workflow, inspect connections, and test the six-frame workflow before any production publish.</li>
 </ol>
 <h2>Notes</h2>
 <p>This is a content-quality and presentation change. Keep the existing production workflow as rollback until the six-frame test workflow is validated and reviewed.</p>
-<h2>Current status — 2026-09-09</h2>
+<h2>Current status, 2026-09-09</h2>
 <p><strong>In progress.</strong> Add a focused investigation before changing the production prompt: the music generator currently sings instruction text, including the intro concept, <code>[Intro]</code> section label, parenthesised production direction, and initial word intro. Research the exact music model and its style-versus-lyrics prompt contract, then run the smallest controlled comparison that separates style guidance from singable lyric text. Preserve the current workflow as rollback until the result is reviewed.</p>
 <h3>New to-dos</h3>
 <ul>
@@ -56,19 +56,19 @@ version lives in the author's Obsidian vault.</p>
 <li>Test representative prompts containing an intro concept and initial word intro; verify those instructions are not sung.</li>
 <li>Record the tested prompt, model/version, output audio, rendered lyrics, and outcome before promoting a change.</li>
 </ul>
-<h2>Research finding — 2026-09-09</h2>
+<h2>Research finding, 2026-09-09</h2>
 <p>The workflow uses <strong>MiniMax Music 3</strong> through ComfyUI&#39;s <code>MiniMaxMusic3TextEncode</code> node. It supplies separate <code>caption</code> and <code>lyrics</code> inputs. The caption is already structured as the model&#39;s documented <code>Global Metadata</code>, <code>Vocal Details</code>, and <code>Arrangement</code> sections. The immediate investigation is therefore the lyric boundary: <code>lyrics</code> must contain only intended singable words plus minimal supported section tags, not the intro concept, production directions, or initial word-intro instructions. The next step is a controlled comparison using the exact local model and workflow, with the current production workflow retained as rollback.</p>
-<h2>Failure-alert diagnosis and fix — 2026-09-09</h2>
+<h2>Failure-alert diagnosis and fix, 2026-09-09</h2>
 <p>The published-state question is resolved: the error workflow was active before this incident, so publication was not the cause. The root cause was payload loss: the SSH lock-release node replaced the Error Trigger item, and the formatter read <code>$input.first().json</code> from that replacement output. The formatter now reads the original Error Trigger item directly via <code>$(&#39;Error Trigger&#39;).first().json</code> and has been republished.</p>
 <p>Execution <code>2415</code> provides the concrete test case: workflow <code>S9v0UpCVYcrtVJH4</code> failed at <code>Assert normal ComfyUI ready</code> because ComfyUI was locked by run <code>2414</code>. The remaining completion criterion is a subsequent real failure alert containing the actual workflow name/ID, execution ID, node name, workflow error, and node error.</p>
-<h2>Resolution — failure-alert payload preservation</h2>
+<h2>Resolution, failure-alert payload preservation</h2>
 <p>Verified with production execution <code>2417</code>. The alert contained the actual workflow name and ID, run ID, failed node, and full error message. The formatter fix is therefore end-to-end verified; the previous <code>unknown</code>-field failure was resolved.</p>
-<h2>Progress — 2026-09-16: the intro song had no vocals at all</h2>
+<h2>Progress, 2026-09-16: the intro song had no vocals at all</h2>
 <p>Episode <code>v2026.38.4-01.01</code> opened with a wordless intro. The cause was in the lyric channel, not the music model.</p>
 <p>YuE&#39;s documented input contract is narrow: the lyrics must contain verse and chorus sections and the tags it understands are <code>[verse]</code> and <code>[chorus]</code>. Style and lyrics otherwise reach the model verbatim, with no caption cleaning or lyric normalisation. The generated lyrics had <strong>three</strong> sections, the first being:</p>
 <pre><code>[Intro - Pulsing synth bass and a clean electric guitar hook]
 </code></pre>
-<p>That is a production direction wearing a section tag, so the model performed it — spending the song&#39;s opening on an instrumental intro — and the 40-second duration target then expired before the <code>[Verse]</code> arrived. The same class of problem was already recorded for this ticket: intro concepts and production directions leaking into the lyrics channel.</p>
+<p>That is a production direction wearing a section tag, so the model performed it, spending the song&#39;s opening on an instrumental intro, and the 40-second duration target then expired before the <code>[Verse]</code> arrived. The same class of problem was already recorded for this ticket: intro concepts and production directions leaking into the lyrics channel.</p>
 <p>The fix, in <code>Parse song spec</code>:</p>
 <ul>
 <li><strong>Enforce the contract.</strong> The lyric sent to YuE is rebuilt to contain at most two sections, <code>[verse]</code> and <code>[chorus]</code>, with inline bracketed and parenthesised stage directions stripped and each section capped at four lines. Unrecognised sections (<code>[Intro]</code>, <code>[Bridge]</code>, and anything else) are dropped rather than passed through.</li>
@@ -77,5 +77,7 @@ version lives in the author's Obsidian vault.</p>
 </ul>
 <p>Verified by executing the real node code against the real run-2560 data: the intro tag is gone, exactly two canonical sections remain, and no stage directions survive.</p>
 <p><strong>Still worth watching:</strong> whether a shorter two-section lyric reliably yields a short sung intro in practice, since that depends on the model choosing to sing early. The <code>[Intro]</code> direction is gone, which was the main cause, but this has not yet been confirmed on a fresh generation.</p>
+<h2>Claim released, 2026-11-09</h2>
+<p>Released by <code>claim-sweep.py</code> (ERL-013): claimed by Hermes Agent, and the note had not changed for 15.9 days (file modification time, read 2026-11-09T08:35Z). The ticket returns to the frontier with its progress above intact. A claimant still working on it can re-claim it.</p>
 
 </body></html>

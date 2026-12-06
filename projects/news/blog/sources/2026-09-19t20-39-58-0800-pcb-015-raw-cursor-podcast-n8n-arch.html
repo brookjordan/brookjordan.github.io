@@ -41,32 +41,32 @@ version lives in the author's Obsidian vault.</p>
 <p>There&#39;s <code>list_workflows</code> and <code>health_check</code>. Let me read their schemas, then call them.</p>
 </li>
 <li><p><code>2026-06-25T09:45:21.296Z</code> · bubble <code>000c2dbe-d5bc-49f2-ba11-53e423d62d8f</code> · type <code>2</code></p>
-<p>Nothing new to act on — this corroborates the earlier Flux-family build: same 7–8 graphs, validated and render-proven (Flux.2-9b ~81s, schnell ~58s, Chroma ~560s, and the Flux9b→RealVisXL SDXL-polish combo ~141s all wrote real PNGs). The combo polish was correctly kept on SDXL/custom-sampler path, so no black-image trap.</p>
-<p>One genuinely useful datapoint: this agent saw the queue at <strong>~121 pending</strong> (down from ~590 earlier) — so the M3 is churning through the backlog steadily overnight, exactly as hoped. No pruning needed; it&#39;s draining on its own.</p>
-<p>I remain on hold — no new waves. We pick winners from the gallery in the morning.</p>
+<p>Nothing new to act on, this corroborates the earlier Flux-family build: same 7 to 8 graphs, validated and render-proven (Flux.2-9b ~81s, schnell ~58s, Chroma ~560s, and the Flux9b→RealVisXL SDXL-polish combo ~141s all wrote real PNGs). The combo polish was correctly kept on SDXL/custom-sampler path, so no black-image trap.</p>
+<p>One genuinely useful datapoint: this agent saw the queue at <strong>~121 pending</strong> (down from ~590 earlier), so the M3 is churning through the backlog steadily overnight, exactly as hoped. No pruning needed; it&#39;s draining on its own.</p>
+<p>I remain on hold, no new waves. We pick winners from the gallery in the morning.</p>
 <p><a href="176370f0-9765-44a3-bc87-620fd72a6cd4">Flux-family workflow build</a> completed successfully; no other subagents are running.</p>
 </li>
 <li><p><code>2026-06-24T11:01:52.806Z</code> · bubble <code>000f0626-0487-44d5-a5bf-469d5519a90e</code> · type <code>2</code></p>
-<p>Confirmed — that <code>9216</code> is one of my four benchmark configs, not Ollama doing anything weird:</p>
+<p>Confirmed, that <code>9216</code> is one of my four benchmark configs, not Ollama doing anything weird:</p>
 <pre><code class="language-15:18:/tmp/bench/bench_real.mjs">  { label: &#39;e4b_8k&#39;, model: &#39;gemma4:e4b&#39;, num_ctx: 8192 },
   { label: &#39;e4b_4k&#39;, model: &#39;gemma4:e4b&#39;, num_ctx: 4096 },
   { label: &#39;e2b_9k&#39;, model: &#39;gemma4:e2b&#39;, num_ctx: 9216 },
   { label: &#39;e2b_4k&#39;, model: &#39;gemma4:e2b&#39;, num_ctx: 4096 },
 </code></pre>
 <p>So what you caught with <code>api/ps</code> is the <strong>live benchmark</strong> currently on its <code>e2b_9k</code> run (e2b loaded, <code>context_length: 9216</code>).</p>
-<p><strong>Why 9216 and not 4/8k?</strong> Deliberate. <code>e2b</code> is tiny (~1.6 GB vs e4b&#39;s ~3.1 GB), so on the 8 GB mini there&#39;s spare room. 9216 (= 8192 + 1024) is a probe to see whether the smaller model can afford a slightly roomier window <em>and still be fast/fit the full 22-story prompt</em> — vs e4b which I cap at 8192. It&#39;s only used inside the benchmark; your n8n workflow is unaffected and the model unloads when the run finishes.</p>
-<p><strong>Does it reserve 16k? No.</strong> Ollama allocates KV cache for <em>exactly</em> <code>num_ctx</code> tokens — the <code>context_length: 9216</code> in <code>api/ps</code> <strong>is</strong> the reservation. It doesn&#39;t round up to 16k. (It only nudges to a multiple of the batch size, 256/512; 9216 is already a clean multiple, so it&#39;s honor …[excerpt truncated]</p>
+<p><strong>Why 9216 and not 4/8k?</strong> Deliberate. <code>e2b</code> is tiny (~1.6 GB vs e4b&#39;s ~3.1 GB), so on the 8 GB mini there&#39;s spare room. 9216 (= 8192 + 1024) is a probe to see whether the smaller model can afford a slightly roomier window <em>and still be fast/fit the full 22-story prompt</em>, vs e4b which I cap at 8192. It&#39;s only used inside the benchmark; your n8n workflow is unaffected and the model unloads when the run finishes.</p>
+<p><strong>Does it reserve 16k? No.</strong> Ollama allocates KV cache for <em>exactly</em> <code>num_ctx</code> tokens, the <code>context_length: 9216</code> in <code>api/ps</code> <strong>is</strong> the reservation. It doesn&#39;t round up to 16k. (It only nudges to a multiple of the batch size, 256/512; 9216 is already a clean multiple, so it&#39;s honor …[excerpt truncated]</p>
 </li>
 <li><p><code>2026-06-24T11:02:05.785Z</code> · bubble <code>000f8924-9737-4368-90d0-ebbed29f6097</code> · type <code>2</code></p>
-<p>Nothing new to act on — this corroborates the earlier Flux-family build: same 7–8 graphs, validated and render-proven (Flux.2-9b ~81s, schnell ~58s, Chroma ~560s, and the Flux9b→RealVisXL SDXL-polish combo ~141s all wrote real PNGs). The combo polish was correctly kept on SDXL/custom-sampler path, so no black-image trap.</p>
-<p>One genuinely useful datapoint: this agent saw the queue at <strong>~121 pending</strong> (down from ~590 earlier) — so the M3 is churning through the backlog steadily overnight, exactly as hoped. No pruning needed; it&#39;s draining on its own.</p>
-<p>I remain on hold — no new waves. We pick winners from the gallery in the morning.</p>
+<p>Nothing new to act on, this corroborates the earlier Flux-family build: same 7 to 8 graphs, validated and render-proven (Flux.2-9b ~81s, schnell ~58s, Chroma ~560s, and the Flux9b→RealVisXL SDXL-polish combo ~141s all wrote real PNGs). The combo polish was correctly kept on SDXL/custom-sampler path, so no black-image trap.</p>
+<p>One genuinely useful datapoint: this agent saw the queue at <strong>~121 pending</strong> (down from ~590 earlier), so the M3 is churning through the backlog steadily overnight, exactly as hoped. No pruning needed; it&#39;s draining on its own.</p>
+<p>I remain on hold, no new waves. We pick winners from the gallery in the morning.</p>
 <p><a href="176370f0-9765-44a3-bc87-620fd72a6cd4">Flux-family workflow build</a> completed successfully; no other subagents are running.</p>
 </li>
 <li><p><code>2026-06-24T10:13:56.392Z</code> · bubble <code>00123ca7-1699-402a-9228-b8390e8a9127</code> · type <code>2</code></p>
-<p>Validated — <code>docker compose config</code> parses cleanly with the new service and <code>.env</code> values resolved.</p>
+<p>Validated, <code>docker compose config</code> parses cleanly with the new service and <code>.env</code> values resolved.</p>
 <p>Here&#39;s what I added (the &quot;same server as n8n&quot; pattern, all on your existing <code>app-network</code> so traffic stays internal):</p>
-<p><strong><code>docker-compose.yaml</code></strong> — new <code>n8n-mcp</code> service:</p>
+<p><strong><code>docker-compose.yaml</code></strong>, new <code>n8n-mcp</code> service:</p>
 <pre><code class="language-40:73:docker-n8n/docker-compose.yaml">  n8n-mcp:
     container_name: n8n-mcp
     image: ghcr.io/czlonkowski/n8n-mcp:${N8N_MCP_VERSION:-latest}
@@ -84,19 +84,19 @@ version lives in the author's Obsidian vault.</p>
 </code></pre>
 <p>Key design choices:</p>
 <ul>
-<li>**`AUTH_TOKEN=[REDACTED] — both required vars source from one value so they can never drift out of sync (the #1 troubleshooting item in the guide).</li>
-<li><strong><code>N8N_API_URL=http://n8n:5678</code></strong> — internal Docker DNS, plain http (n8n&#39;s <code>https</code> is just URL-generation; its listener is plain on 5678).</li>
-<li><strong><code>WEBHOOK_SECURITY_MODE=moderate</code></strong> — correct for n8n being an internal/RFC1918 host.</li>
+<li>**`AUTH_TOKEN=[REDACTED], both required vars source from one value so they can never drift out of sync (the #1 troubleshooting item in the guide).</li>
+<li><strong><code>N8N_API_URL=http://n8n:5678</code></strong>, internal Docker DNS, plain http (n8n&#39;s <code>https</code> is just URL-generation; its listener is plain on 5678).</li>
+<li><strong><code>WEBHOOK_SECURITY_MODE=moderate</code></strong>, correct for n8n being an internal/RFC1918 host.</li>
 <li><strong>Version pinned via <code>${N8N_MCP_VERSION:-latest}</code></strong> per you …[excerpt truncated]</li>
 </ul>
 </li>
 <li><p><code>2026-06-22T12:40:28.254Z</code> · bubble <code>0018ea18-d212-4b8e-b817-c0f00595db08</code> · type <code>2</code></p>
-<p>I have the full node. Two things to note: you already toggled <strong><code>Always Output Data</code> on</strong> <code>Generate intro music</code> (good) — so I just need to flip <code>generate_audio_codes</code> to <code>true</code> there. And I can detect the intro in <code>Build podcast webpage</code> by its <code>voice === &#39;intro&#39;</code> marker (segments use numeric voices), so no extra field needed.</p>
-<p>Here&#39;s my plan for <code>Build podcast webpage</code> (surgical — leaving the giant HTML/JS template 100% untouched):</p>
+<p>I have the full node. Two things to note: you already toggled <strong><code>Always Output Data</code> on</strong> <code>Generate intro music</code> (good), so I just need to flip <code>generate_audio_codes</code> to <code>true</code> there. And I can detect the intro in <code>Build podcast webpage</code> by its <code>voice === &#39;intro&#39;</code> marker (segments use numeric voices), so no extra field needed.</p>
+<p>Here&#39;s my plan for <code>Build podcast webpage</code> (surgical, leaving the giant HTML/JS template 100% untouched):</p>
 <ul>
 <li><strong>Classify by role</strong>: intro = audio item with <code>voice === &#39;intro&#39;</code>; segments = other audio items; cover = <code>cover_image</code> item.</li>
 <li><strong>Playlist</strong> = <code>[intro→intro.mp3]?</code> then segments <code>audio_0…N</code> (segments keep their numbering, intro never renumbers them).</li>
-<li><strong>Write files</strong> by role (intro→<code>intro.mp3</code>, segment→<code>audio_&lt;segIdx&gt;</code>, cover→<code>cover.png</code>) — cover is <strong>no longer</strong> a playlist entry, killing the phantom <code>audio_21</code>.</li>
+<li><strong>Write files</strong> by role (intro→<code>intro.mp3</code>, segment→<code>audio_&lt;segIdx&gt;</code>, cover→<code>cover.png</code>), cover is <strong>no longer</strong> a playlist entry, killing the phantom <code>audio_21</code>.</li>
 <li><code>lastScript</code> derives from segments only.</li>
 </ul>
 <p>Let me validate the patches (intro-music <code>generate_audio_codes</code> + the three Build-webpage edits).</p>
@@ -105,9 +105,9 @@ version lives in the author's Obsidian vault.</p>
 <p>Config is faithful. One correction: the generated config includes <code>embrace2</code> (a stray duplicate of <code>embrace</code> that was never part of the rendered matrix and has no masters). Including it would make the first <code>run</code> render ~218 unwanted cells. Let me look at that block and the scene tail to remove it.</p>
 </li>
 <li><p><code>2026-06-24T11:02:52.098Z</code> · bubble <code>0020f1a0-813e-48b9-988a-d2eed33dce0c</code> · type <code>2</code></p>
-<p>Good news — you don&#39;t have to build anything for the <strong>total</strong>: n8n already times every run. But there&#39;s an even better option for <em>your</em> goal (finding what to optimize), so here are three tiers:</p>
-<p><strong>1. Built-in total (zero work).</strong> Open the workflow&#39;s <strong>Executions</strong> tab (or the global <strong>Executions</strong> list in the sidebar). Every run shows its <strong>duration</strong> (e.g. <code>1m 10s</code>, <code>70m</code>), plus start/stop times. That&#39;s your &quot;real check&quot; — already recorded for the runs you&#39;ve done.</p>
-<p><strong>2. Per-node breakdown (I pull it — most useful).</strong> The execution data stores <code>executionTime</code> for <em>each node</em>. After your next run, give me the execution and I&#39;ll pull the timing breakdown so you see exactly where the minutes go:</p>
+<p>Good news, you don&#39;t have to build anything for the <strong>total</strong>: n8n already times every run. But there&#39;s an even better option for <em>your</em> goal (finding what to optimize), so here are three tiers:</p>
+<p><strong>1. Built-in total (zero work).</strong> Open the workflow&#39;s <strong>Executions</strong> tab (or the global <strong>Executions</strong> list in the sidebar). Every run shows its <strong>duration</strong> (e.g. <code>1m 10s</code>, <code>70m</code>), plus start/stop times. That&#39;s your &quot;real check&quot;, already recorded for the runs you&#39;ve done.</p>
+<p><strong>2. Per-node breakdown (I pull it, most useful).</strong> The execution data stores <code>executionTime</code> for <em>each node</em>. After your next run, give me the execution and I&#39;ll pull the timing breakdown so you see exactly where the minutes go:</p>
 <ul>
 <li><code>Generate script</code> (the LLM on the mini),</li>
 <li>the 41× <code>Generate audio</code> (VibeVoice on the MacBook),</li>
@@ -120,8 +120,8 @@ version lives in the author's Obsidian vault.</p>
 </li>
 <li><p><code>2026-06-24T21:13:23.212Z</code> · bubble <code>00219947-20da-474e-8171-75bede7d761a</code> · type <code>2</code></p>
 <p>While that renders (Turbo 12), here&#39;s the strategic gold from the research:</p>
-<p><strong>Ideogram 4 reads structured JSON</strong> — <code>high_level_description</code> + <code>style_description</code> + <code>compositional_deconstruction.elements[]</code>, where each element has a <strong><code>bbox: [y_min, x_min, y_max, x_max]</code> (0–1000)</strong>, a type (<code>obj</code>/<code>text</code>), a description, and a color palette. It anchors things to those boxes. You already have the <strong>Ideogram 4 Prompt Builder KJ</strong> node (it&#39;s in comfyui-kjnodes, installed), and there&#39;s a <strong>ComfyUI-IdeogramHelper</strong> pack with a programmatic <em>&quot;Element Override&quot;</em> node — the exact hook for automation.</p>
-<p><strong>Your &quot;hidden spider&quot; instinct is spot-on and very automatable:</strong> every episode, the LLM writes the day&#39;s scene as the <code>high_level_description</code>, and we <strong>append one constant signature element</strong> — a fixed bbox (say bottom-right <code>[800,750,980,980]</code>) with a desc like <em>&quot;a tiny [mascot], subtly tucked into the scene.&quot;</em> Ideogram pins it to that spot every time → instant &quot;that&#39;s <em>our</em> cover&quot; recognition, plus a fun &quot;spot-the-mascot&quot; hook. None of Flux/Z-Image can place a consistent element reliably; this is genuinely Ideogram-only. (Bonus: Ideogram&#39;s legible text rendering could also stamp a consist …[excerpt truncated]</p>
+<p><strong>Ideogram 4 reads structured JSON</strong>, <code>high_level_description</code> + <code>style_description</code> + <code>compositional_deconstruction.elements[]</code>, where each element has a <strong><code>bbox: [y_min, x_min, y_max, x_max]</code> (0 to 1000)</strong>, a type (<code>obj</code>/<code>text</code>), a description, and a color palette. It anchors things to those boxes. You already have the <strong>Ideogram 4 Prompt Builder KJ</strong> node (it&#39;s in comfyui-kjnodes, installed), and there&#39;s a <strong>ComfyUI-IdeogramHelper</strong> pack with a programmatic <em>&quot;Element Override&quot;</em> node, the exact hook for automation.</p>
+<p><strong>Your &quot;hidden spider&quot; instinct is spot-on and very automatable:</strong> every episode, the LLM writes the day&#39;s scene as the <code>high_level_description</code>, and we <strong>append one constant signature element</strong>, a fixed bbox (say bottom-right <code>[800,750,980,980]</code>) with a desc like <em>&quot;a tiny [mascot], subtly tucked into the scene.&quot;</em> Ideogram pins it to that spot every time → instant &quot;that&#39;s <em>our</em> cover&quot; recognition, plus a fun &quot;spot-the-mascot&quot; hook. None of Flux/Z-Image can place a consistent element reliably; this is genuinely Ideogram-only. (Bonus: Ideogram&#39;s legible text rendering could also stamp a consist …[excerpt truncated]</p>
 </li>
 <li><p><code>2026-06-22T12:36:00.502Z</code> · bubble <code>00262623-8505-49a1-8e72-9c11e48d3d40</code> · type <code>2</code></p>
 <p>Now fetching the workflow topology to locate the relevant nodes.</p>
@@ -130,13 +130,13 @@ version lives in the author's Obsidian vault.</p>
 <p>The main job finished. Let me grab the full results, then immediately fire the re-run of the failed datapoint as planned.</p>
 </li>
 <li><p><code>2026-06-24T19:24:50.191Z</code> · bubble <code>002cd4a4-bb56-4283-97fe-b271365d668a</code> · type <code>2</code></p>
-<p>All 28 landed, none missing, none black. Let me look at the key ones — especially whether longcat/ovis/wan finally resolve at 6–8, and whether chroma 10 sharpens up.</p>
+<p>All 28 landed, none missing, none black. Let me look at the key ones, especially whether longcat/ovis/wan finally resolve at 6 to 8, and whether chroma 10 sharpens up.</p>
 </li>
 <li><p><code>2026-06-25T07:19:36.465Z</code> · bubble <code>002effc8-021b-440d-bff3-010888a0e5b8</code> · type <code>2</code></p>
-<p>Love it — the transitional &quot;magic hour&quot; is the strongest possible lighting choice for this, and skies are one thing even the small CLIP models render <em>beautifully</em>, so it&#39;s worth prime real estate in every tier.</p>
+<p>Love it, the transitional &quot;magic hour&quot; is the strongest possible lighting choice for this, and skies are one thing even the small CLIP models render <em>beautifully</em>, so it&#39;s worth prime real estate in every tier.</p>
 <p>Craft notes on the sky:</p>
 <ul>
-<li><strong>&quot;Just got bright / about to get dark&quot; = golden hour at the horizon.</strong> The purple-and-orange you want is the twilight gradient: hot orange/amber low at the horizon, shading up through pink to violet overhead. I committed the prompts to <strong>just before dusk</strong> (it pairs naturally with a visible moon + planets) — swap &quot;dusk&quot; → &quot;dawn&quot; for sunrise; the palette is identical.</li>
+<li><strong>&quot;Just got bright / about to get dark&quot; = golden hour at the horizon.</strong> The purple-and-orange you want is the twilight gradient: hot orange/amber low at the horizon, shading up through pink to violet overhead. I committed the prompts to <strong>just before dusk</strong> (it pairs naturally with a visible moon + planets), swap &quot;dusk&quot; → &quot;dawn&quot; for sunrise; the palette is identical.</li>
 <li><strong>Two distinct cloud layers</strong> now, so I name them separately or models merge them: high <strong>wispy cirrus</strong> in the sky vs the <strong>low &quot;sea of cloud&quot;</strong> in the valleys.</li>
 <li><strong>Huge-but-not-too-huge sun:</strong> &quot;a large low sun, prominent near the horizon but not oversized.&quot; Calling it <em>low</em> keeps it near the horizon; &quot;not oversized&quot; stops the cartoon-planet look.</li>
 <li><strong>Moon + planets</strong> read best as &quot;a pale moon and a couple of bright planets like points of light&quot; high in the darker part of the sky.</li>
@@ -144,7 +144,7 @@ version lives in the author's Obsidian vault.</p>
 <p><strong>Distillation priority ladder</strong> (how I decided what survives into the smaller tiers): subject → ter …[excerpt truncated]</p>
 </li>
 <li><p><code>2026-06-24T11:02:05.832Z</code> · bubble <code>0030e3e1-4764-4f00-aff4-1586dbcfd939</code> · type <code>2</code></p>
-<p>Here&#39;s the full image-diffusion inventory. Note the REST API only reports <code>.safetensors</code>, but you also have <strong>GGUF</strong> image models (loaded via <code>UnetLoaderGGUF</code>) that we&#39;ve definitely rendered with — they don&#39;t show in the REST list and my filesystem globs of both ComfyUI dirs came up empty (they&#39;re likely behind a symlink or in the Comfy Desktop bundle), but their existence is confirmed by your working workflows.</p>
+<p>Here&#39;s the full image-diffusion inventory. Note the REST API only reports <code>.safetensors</code>, but you also have <strong>GGUF</strong> image models (loaded via <code>UnetLoaderGGUF</code>) that we&#39;ve definitely rendered with, they don&#39;t show in the REST list and my filesystem globs of both ComfyUI dirs came up empty (they&#39;re likely behind a symlink or in the Comfy Desktop bundle), but their existence is confirmed by your working workflows.</p>
 <h2>Image models you have</h2>
 <table>
 <thead>
@@ -157,32 +157,32 @@ version lives in the author's Obsidian vault.</p>
 <tbody><tr>
 <td><strong>flux-2-klein-4b.safetensors</strong></td>
 <td>Flux.2 Klein 4B (distilled)</td>
-<td>✅ <strong>Yes</strong> — base + Detail Daemon</td>
+<td>✅ <strong>Yes</strong>, base + Detail Daemon</td>
 </tr>
 <tr>
 <td><strong>flux-2-klein-9b.safetensors</strong></td>
 <td>Flux.2 Klein 9B, full bf16 (~18 GB)</td>
-<td>❌ No — we used the Q4 GGUF instead</td>
+<td>❌ No, we used the Q4 GGUF instead</td>
 </tr>
 <tr>
 <td><strong>Flux-2-Klein-9B-KV-Q4_K_M.gguf</strong></td>
 <td>Flux.2 Klein 9B (Q4 quant)</td>
-<td>✅ <strong>Yes</strong> — 9B base + Detail Daemon</td>
+<td>✅ <strong>Yes</strong>, 9B base + Detail Daemon</td>
 </tr>
 <tr>
 <td><strong>z_image_turbo_bf16.safetensors</strong></td>
 <td>Z-Image Turbo</td>
-<td>✅ <strong>Yes</strong> — Z-Image test</td>
+<td>✅ <strong>Yes</strong>. Z-Image test</td>
 </tr>
 <tr>
 <td><strong>z_image_turbo-Q3_K_M.gguf</strong></td>
 <td>Z-Image Turbo (Q3 quant)</td>
-<td>❌ No — we used the bf16</td>
+<td>❌ No, we used the bf16</td>
 </tr>
 <tr>
 <td><strong>ideogram4-Q4_0.gguf</strong> + <strong>ideogram4_uncond-Q4_0.gguf</strong></td>
 <td>Ideogram 4 (cond + uncond, Q4)</td>
-<td>✅ <strong>Yes</strong> — all the Patch Notes tests</td>
+<td>✅ <strong>Yes</strong>, all the Patch Notes tests</td>
 </tr>
 </tbody></table>
 <h2>Not image (so out of scope for covers)</h2>
@@ -194,34 +194,34 @@ version lives in the author's Obsidian vault.</p>
 <p>Now let me add the <code>n8n-mcp</code> service to the compose, after the worker.</p>
 </li>
 <li><p><code>2026-06-22T12:40:28.376Z</code> · bubble <code>003cefe1-dd74-4de4-908c-e5488d7bfcec</code> · type <code>2</code></p>
-<p>Now the n8n-mcp service — its container port, the host mapping, and the internal n8n API URL.</p>
+<p>Now the n8n-mcp service, its container port, the host mapping, and the internal n8n API URL.</p>
 </li>
 <li><p><code>2026-06-25T07:19:36.998Z</code> · bubble <code>003ddb2b-47db-480e-b6e7-4496bd31098c</code> · type <code>2</code></p>
 <p>Stamper syntax is good. The stdin import is being stripped by safe-path; let me drop a tiny smoke script that re-inserts its own dir, run it, then remove it.</p>
 </li>
 <li><p><code>2026-06-24T20:18:43.156Z</code> · bubble <code>00430b9e-ac72-43a1-a8d7-d94663a0ce37</code> · type <code>2</code></p>
-<p>Good call — let me read both actual scripts and compare them head-to-head. I&#39;ll use the <code>no_prev</code> method for both (our chosen truncation), with <code>e2b_9k</code> standing in for <code>e2b_8k</code> (it only used ~3.5k tokens, so 8k is identical).</p>
+<p>Good call, let me read both actual scripts and compare them head-to-head. I&#39;ll use the <code>no_prev</code> method for both (our chosen truncation), with <code>e2b_9k</code> standing in for <code>e2b_8k</code> (it only used ~3.5k tokens, so 8k is identical).</p>
 </li>
 <li><p><code>2026-06-22T12:40:28.353Z</code> · bubble <code>00434230-184c-442b-98e9-9eec15b0343f</code> · type <code>2</code></p>
-<p>Running (pid 34162) — first call (<code>e4b_8k recency</code>) is generating. Let me do a quick sanity check that it&#39;s reaching the mini (not erroring on network), then I&#39;ll let it run.</p>
+<p>Running (pid 34162), first call (<code>e4b_8k recency</code>) is generating. Let me do a quick sanity check that it&#39;s reaching the mini (not erroring on network), then I&#39;ll let it run.</p>
 </li>
 <li><p><code>2026-06-24T21:35:03.294Z</code> · bubble <code>004a13de-330e-4acd-a997-b9fdc88ff304</code> · type <code>2</code></p>
 <p>It&#39;s now registered as <strong><code>user-n8n</code></strong>. Let me use that and pull the Ollama nodes to start the fixes.</p>
 </li>
 <li><p><code>2026-06-24T21:13:23.179Z</code> · bubble <code>004c351a-9b7c-4b54-a9f9-70a08006090d</code> · type <code>2</code></p>
-<p>Latest is <strong>execution 312</strong> (status: success, ~2m15s — the run that made <code>intro_312</code>). Let me read what its commit step (<code>HTTP Request1</code>) actually returned.</p>
+<p>Latest is <strong>execution 312</strong> (status: success, ~2m15s, the run that made <code>intro_312</code>). Let me read what its commit step (<code>HTTP Request1</code>) actually returned.</p>
 </li>
 <li><p><code>2026-06-25T09:50:14.057Z</code> · bubble <code>0053e01b-a1a4-4221-9523-6d9a14fec31b</code> · type <code>2</code></p>
-<p>Good question — there are two standard idioms, and which one you want depends on whether you prize portability or visibility of the data.</p>
+<p>Good question, there are two standard idioms, and which one you want depends on whether you prize portability or visibility of the data.</p>
 <h2>Your current setup</h2>
 <p>Right now your mounts use <strong>absolute NAS paths</strong> from <code>.env</code>:</p>
 <pre><code class="language-6:13:docker-n8n/.env.example">N8N_HOST_DIR=/volume1/docker/n8n/data
 DB_HOST_DIR=/volume1/docker/n8n/db
 REDIS_HOST_DIR=/volume1/docker/n8n/redis
 </code></pre>
-<p>Because the data lives <em>outside</em> the repo folder (<code>/volume1/docker/n8n/...</code> vs the repo at <code>.../docker-n8n</code>), nothing the container writes ever lands in the repo. So today there&#39;s actually nothing to gitignore — it&#39;s already self-contained by virtue of the paths pointing elsewhere. The trade-off is it&#39;s NAS-specific: clone it on another box and those paths won&#39;t exist.</p>
+<p>Because the data lives <em>outside</em> the repo folder (<code>/volume1/docker/n8n/...</code> vs the repo at <code>.../docker-n8n</code>), nothing the container writes ever lands in the repo. So today there&#39;s actually nothing to gitignore, it&#39;s already self-contained by virtue of the paths pointing elsewhere. The trade-off is it&#39;s NAS-specific: clone it on another box and those paths won&#39;t exist.</p>
 <h2>The two reusable patterns</h2>
-<p><strong>Option A — relative bind mounts (data lives in the repo folder, gitignored)</strong></p>
+<p><strong>Option A, relative bind mounts (data lives in the repo folder, gitignored)</strong></p>
 <p>Point the mounts at <code>./data</code>, <code>./db</code>, <code>./redis</code> inside the stack dir, then ignore them. This is exactly what you described:</p>
 <pre><code class="language-bash"># .gitignore
 .env
@@ -242,58 +242,58 @@ REDIS_HOST_DIR=./redis
 </li>
 <li><p><code>2026-06-24T11:02:05.860Z</code> · bubble <code>005b612c-f568-46f5-b955-c9eaee4192fb</code> · type <code>2</code></p>
 <p>While that renders (Turbo 12), here&#39;s the strategic gold from the research:</p>
-<p><strong>Ideogram 4 reads structured JSON</strong> — <code>high_level_description</code> + <code>style_description</code> + <code>compositional_deconstruction.elements[]</code>, where each element has a <strong><code>bbox: [y_min, x_min, y_max, x_max]</code> (0–1000)</strong>, a type (<code>obj</code>/<code>text</code>), a description, and a color palette. It anchors things to those boxes. You already have the <strong>Ideogram 4 Prompt Builder KJ</strong> node (it&#39;s in comfyui-kjnodes, installed), and there&#39;s a <strong>ComfyUI-IdeogramHelper</strong> pack with a programmatic <em>&quot;Element Override&quot;</em> node — the exact hook for automation.</p>
-<p><strong>Your &quot;hidden spider&quot; instinct is spot-on and very automatable:</strong> every episode, the LLM writes the day&#39;s scene as the <code>high_level_description</code>, and we <strong>append one constant signature element</strong> — a fixed bbox (say bottom-right <code>[800,750,980,980]</code>) with a desc like <em>&quot;a tiny [mascot], subtly tucked into the scene.&quot;</em> Ideogram pins it to that spot every time → instant &quot;that&#39;s <em>our</em> cover&quot; recognition, plus a fun &quot;spot-the-mascot&quot; hook. None of Flux/Z-Image can place a consistent element reliably; this is genuinely Ideogram-only. (Bonus: Ideogram&#39;s legible text rendering could also stamp a consist …[excerpt truncated]</p>
+<p><strong>Ideogram 4 reads structured JSON</strong>, <code>high_level_description</code> + <code>style_description</code> + <code>compositional_deconstruction.elements[]</code>, where each element has a <strong><code>bbox: [y_min, x_min, y_max, x_max]</code> (0 to 1000)</strong>, a type (<code>obj</code>/<code>text</code>), a description, and a color palette. It anchors things to those boxes. You already have the <strong>Ideogram 4 Prompt Builder KJ</strong> node (it&#39;s in comfyui-kjnodes, installed), and there&#39;s a <strong>ComfyUI-IdeogramHelper</strong> pack with a programmatic <em>&quot;Element Override&quot;</em> node, the exact hook for automation.</p>
+<p><strong>Your &quot;hidden spider&quot; instinct is spot-on and very automatable:</strong> every episode, the LLM writes the day&#39;s scene as the <code>high_level_description</code>, and we <strong>append one constant signature element</strong>, a fixed bbox (say bottom-right <code>[800,750,980,980]</code>) with a desc like <em>&quot;a tiny [mascot], subtly tucked into the scene.&quot;</em> Ideogram pins it to that spot every time → instant &quot;that&#39;s <em>our</em> cover&quot; recognition, plus a fun &quot;spot-the-mascot&quot; hook. None of Flux/Z-Image can place a consistent element reliably; this is genuinely Ideogram-only. (Bonus: Ideogram&#39;s legible text rendering could also stamp a consist …[excerpt truncated]</p>
 </li>
 <li><p><code>2026-06-24T11:02:24.143Z</code> · bubble <code>00642107-eecd-4214-9674-a59d4b413e8b</code> · type <code>2</code></p>
-<p>That log is gold — it tells us <em>exactly</em> why 4k failed, and it&#39;s not what we assumed. Look at the final line:</p>
+<p>That log is gold, it tells us <em>exactly</em> why 4k failed, and it&#39;s not what we assumed. Look at the final line:</p>
 <pre><code>done_reason: &quot;length&quot;
 prompt_eval_count: 2948      ← input was fine (~2948, matches my trim estimate)
 eval_count: 1148             ← generated 1148 tokens... but ALL in &quot;thinking&quot;, content stayed &quot;&quot;
 </code></pre>
-<p><strong><code>gemma4:e4b</code> is a <em>thinking</em> model.</strong> It spent <strong>1148 tokens reasoning</strong> (<code>&quot;thinking&quot;: &quot;...&quot;</code>, <code>&quot;content&quot;: &quot;&quot;</code> the whole way) and <strong>2948 + 1148 = 4096</strong> → it hit the ceiling <strong>mid-thought and never wrote a single line of script</strong>. <code>done_reason: &quot;length&quot;</code>. So 4k didn&#39;t truncate the script — it died before the script even started.</p>
+<p><strong><code>gemma4:e4b</code> is a <em>thinking</em> model.</strong> It spent <strong>1148 tokens reasoning</strong> (<code>&quot;thinking&quot;: &quot;...&quot;</code>, <code>&quot;content&quot;: &quot;&quot;</code> the whole way) and <strong>2948 + 1148 = 4096</strong> → it hit the ceiling <strong>mid-thought and never wrote a single line of script</strong>. <code>done_reason: &quot;length&quot;</code>. So 4k didn&#39;t truncate the script, it died before the script even started.</p>
 <p>Two consequences:</p>
 <ol>
 <li><strong>4k is genuinely infeasible</strong>, even ignoring thinking: input 2948 + a ~3k script ≈ <strong>6k</strong>, already past 4096. Confirmed dead end.</li>
 <li><strong>8k should work</strong> (your run-in-progress): 2948 + ~1.5k thinking + ~3k script ≈ <strong>7.4k</strong> &lt; 8192. 👍</li>
 </ol>
-<p>But the real prize here: <strong>disable the thinking pass.</strong> It&#39;s pure waste for this task — it burned ~1148 tokens <em>and</em> ~72 seconds (the mini runs ~16 tok/s), producing zero usable output. Turning it off:</p>
+<p>But the real prize here: <strong>disable the thinking pass.</strong> It&#39;s pure waste for this task, it burned ~1148 tokens <em>and</em> ~72 seconds (the mini runs ~16 tok/s), producing zero usable output. Turning it off:</p>
 <ul>
 <li>frees ~1.5k+ of context (makes 8k roomy, prefill lighter),</li>
-<li>**cuts ~60–90s off every ru …[excerpt truncated]</li>
+<li>**cuts ~60 to 90s off every ru …[excerpt truncated]</li>
 </ul>
 </li>
 <li><p><code>2026-06-24T21:13:23.133Z</code> · bubble <code>00644400-adcd-4f75-bfe3-29cd10b92446</code> · type <code>2</code></p>
-<p>Lots of progress. The earlier stamping pass finished (<strong>60 files stamped</strong>), the high-step sweep drained, and the <strong>doll rebuild is now running</strong> — a few models are already done. Let me check where it&#39;s up to and eyeball the first doll results to confirm the new prompt is landing (brightness, placement, doll-ness).</p>
+<p>Lots of progress. The earlier stamping pass finished (<strong>60 files stamped</strong>), the high-step sweep drained, and the <strong>doll rebuild is now running</strong>, a few models are already done. Let me check where it&#39;s up to and eyeball the first doll results to confirm the new prompt is landing (brightness, placement, doll-ness).</p>
 </li>
 <li><p><code>2026-06-22T12:38:40.884Z</code> · bubble <code>0069ae14-1108-4e72-952f-463acae2e969</code> · type <code>2</code></p>
-<p>The notification matched on <code>&quot;error&quot;</code> — let me check whether that&#39;s a single failed run or the whole job dying.</p>
+<p>The notification matched on <code>&quot;error&quot;</code>, let me check whether that&#39;s a single failed run or the whole job dying.</p>
 </li>
 <li><p><code>2026-06-24T11:01:52.807Z</code> · bubble <code>006e925b-6122-4c3d-b886-c8c8b63c3fa6</code> · type <code>2</code></p>
-<p>Not a git checkout — so this is likely the <strong>ComfyUI Desktop</strong> app (which keeps models/output in <code>~/Documents/ComfyUI</code> but the actual code elsewhere). Let me find the real install and how it runs.</p>
+<p>Not a git checkout, so this is likely the <strong>ComfyUI Desktop</strong> app (which keeps models/output in <code>~/Documents/ComfyUI</code> but the actual code elsewhere). Let me find the real install and how it runs.</p>
 </li>
 <li><p><code>2026-06-25T09:48:45.394Z</code> · bubble <code>0075e773-9017-4293-9e80-405b1af269a3</code> · type <code>2</code></p>
 <p>Now let me run it to generate <code>index.html</code> and verify the baked data injected correctly.</p>
 </li>
 <li><p><code>2026-06-24T20:18:43.190Z</code> · bubble <code>0079e097-ae93-4b3b-ae7e-af4a71d77547</code> · type <code>2</code></p>
-<p>Not <em>quite</em> — but more than halfway! The Q8_0 GGUF is at <strong>7.0 GB of ~13 GB (~54%)</strong>, downloading steadily. Runner&#39;s still parked, waiting for it.</p>
-<p>Roughly <strong>8–10 more minutes</strong> of download, then the probe fires instantly. I know the suspense is killing you — the moment a real <code>krea2_van_s04.png</code> appears I&#39;ll show it to you. Hang in there. 🙂</p>
+<p>Not <em>quite</em>, but more than halfway! The Q8_0 GGUF is at <strong>7.0 GB of ~13 GB (~54%)</strong>, downloading steadily. Runner&#39;s still parked, waiting for it.</p>
+<p>Roughly <strong>8 to 10 more minutes</strong> of download, then the probe fires instantly. I know the suspense is killing you, the moment a real <code>krea2_van_s04.png</code> appears I&#39;ll show it to you. Hang in there. 🙂</p>
 </li>
 <li><p><code>2026-06-25T10:38:24.204Z</code> · bubble <code>007fef02-819a-4ff2-8019-b3648614d945</code> · type <code>2</code></p>
-<p>Great direction — that&#39;s a much better concept than a generic hook. Answering your questions first:</p>
-<p><strong>How many lines fit in ~12s sung?</strong> Singing is slower than speech (~1.5–2.5 words/sec vs ~3), so:</p>
+<p>Great direction, that&#39;s a much better concept than a generic hook. Answering your questions first:</p>
+<p><strong>How many lines fit in ~12s sung?</strong> Singing is slower than speech (~1.5 to 2.5 words/sec vs ~3), so:</p>
 <ul>
-<li><strong>2 short lines</strong> (~6–8 words each, ~14 words total) fit <em>tidily</em> in ~12s.</li>
-<li><strong>3 short lines</strong> fit if you give it ~15–18s — which we already do (the vocal path renders an 18s canvas, then <code>Trim intro silence</code> chops the tail). So <strong>2–3 short lines</strong> is the sweet spot, ending on the weird one as the punchline.</li>
+<li><strong>2 short lines</strong> (~6 to 8 words each, ~14 words total) fit <em>tidily</em> in ~12s.</li>
+<li><strong>3 short lines</strong> fit if you give it ~15 to 18s, which we already do (the vocal path renders an 18s canvas, then <code>Trim intro silence</code> chops the tail). So <strong>2 to 3 short lines</strong> is the sweet spot, ending on the weird one as the punchline.</li>
 </ul>
-<p><strong>Is it currently theming the style to the lyrics?</strong> No — right now it just says &quot;matching today&#39;s mood&quot; generically, and the <code>tags</code> are the heavy-handed forced trio you flagged. Your instinct is right: have it <strong>write the witty summary first, then design a style that tightly fits those specific lyrics + the episode tone</strong>, and drop the over-prescriptive vocal tags (keeping just a light &quot;clear lead vocals, start early&quot; so ACE actually sings promptly — that was the fix for vocals-coming-in-late).</p>
+<p><strong>Is it currently theming the style to the lyrics?</strong> No, right now it just says &quot;matching today&#39;s mood&quot; generically, and the <code>tags</code> are the heavy-handed forced trio you flagged. Your instinct is right: have it <strong>write the witty summary first, then design a style that tightly fits those specific lyrics + the episode tone</strong>, and drop the over-prescriptive vocal tags (keeping just a light &quot;clear lead vocals, start early&quot; so ACE actually sings promptly, that was the fix for vocals-coming-in-late).</p>
 <p>Here&#39;s the reworked <strong>sung</strong> prompt I&#39;ll set (instrumental branch unchanged):</p>
 <blockquote>
 <p>You are the music director AND lyricist for a daily tech-news podcast intro. Read today&#39;s story summarie …[excerpt truncated]</p>
 </blockquote>
 </li>
 <li><p><code>2026-06-22T12:37:36.338Z</code> · bubble <code>008276fc-a830-4cfa-b6cc-404feaf6eb39</code> · type <code>2</code></p>
-<p>Honest answer: I <strong>didn&#39;t</strong> modify that node — and by design I shouldn&#39;t need to. My approach was to make the intro song <strong>arrive as item index 0</strong> so the node&#39;s existing index-based logic treats it as <code>audio_0</code> automatically. Let me walk through <em>why</em> that works, based on the version I read earlier (when it was still called <code>Code</code>):</p>
+<p>Honest answer: I <strong>didn&#39;t</strong> modify that node, and by design I shouldn&#39;t need to. My approach was to make the intro song <strong>arrive as item index 0</strong> so the node&#39;s existing index-based logic treats it as <code>audio_0</code> automatically. Let me walk through <em>why</em> that works, based on the version I read earlier (when it was still called <code>Code</code>):</p>
 <pre><code class="language-js">const items = $input.all();
 let playlist = items.map((item, index) =&gt; {
   const script = item.json.script || item.json;
@@ -309,54 +309,54 @@ for (let i = 0; i &lt; items.length; i++) {
   }
 }
 </code></pre>
-<p>It&#39;s <strong>purely positional</strong> — no sorting, no filtering. So if the items arriving are <code>[song, seg1…segN, image]</code>:</p>
+<p>It&#39;s <strong>purely positional</strong>, no sorting, no filtering. So if the items arriving are <code>[song, seg1…segN, image]</code>:</p>
 <ul>
 <li><code>playlist[0]</code> = the song → <code>file: &#39;audio_0.mp3&#39;</code>, and the loop writes <code>audio_0.mp3</code> from <code>items[0].binary.file</code>.</li>
 <li>Th …[excerpt truncated]</li>
 </ul>
 </li>
 <li><p><code>2026-06-22T12:39:51.300Z</code> · bubble <code>009068ca-dda9-4389-8a56-e0348779beea</code> · type <code>2</code></p>
-<p>Only <strong>docker-n8n</strong> is outstanding (the other three show no &quot;ahead&quot; marker — already pushed and current). n8n is on branch <code>master</code> with no remote. I&#39;ll create the private repo and push, matching your <code>git@github.com:brookjordan/docker-&lt;stack&gt;.git</code> convention.</p>
+<p>Only <strong>docker-n8n</strong> is outstanding (the other three show no &quot;ahead&quot; marker, already pushed and current). n8n is on branch <code>master</code> with no remote. I&#39;ll create the private repo and push, matching your <code>git@github.com:brookjordan/docker-&lt;stack&gt;.git</code> convention.</p>
 </li>
 <li><p><code>2026-06-25T07:19:36.523Z</code> · bubble <code>00985e98-85f6-4735-96e7-9e32e5f41cc2</code> · type <code>2</code></p>
 <p>Everything&#39;s in place for your from-scratch run. Summary of what&#39;s now live in <strong>PodCast Builder - for cursor</strong> (49 nodes):</p>
 <p><strong>This batch (just applied):</strong></p>
 <ul>
-<li><strong><code>Trim intro silence</code></strong> SSH node inserted <code>Generate intro music → Trim intro silence → Collate intro song</code> — runs ffmpeg to strip ACE&#39;s trailing dead air (proven 12s→7.6s). So the bumper is exactly as long as the music.</li>
-<li><strong><code>Delete MP3s via SSH</code></strong> now also removes <code>intro_&lt;execId&gt;_00001_.mp3</code> (with <code>-f</code>) — no more accumulating intro files.</li>
-<li><strong>Meatier song spec</strong> — <code>Generate song spec</code> now returns <code>{ tags, bpm, key, timesignature }</code> (rich descriptors + mood-matched), <code>Parse song spec</code> validates each (key against ACE&#39;s allowed list, time-sig ∈ {4,3,6}, bpm clamped), and <code>Generate intro music</code> now feeds <code>keyscale ← {{ $json.key }}</code> and <code>timesignature ← {{ $json.timesignature }}</code> (no longer hardcoded <code>C major</code>/<code>4</code>).</li>
+<li><strong><code>Trim intro silence</code></strong> SSH node inserted <code>Generate intro music → Trim intro silence → Collate intro song</code>, runs ffmpeg to strip ACE&#39;s trailing dead air (proven 12s→7.6s). So the bumper is exactly as long as the music.</li>
+<li><strong><code>Delete MP3s via SSH</code></strong> now also removes <code>intro_&lt;execId&gt;_00001_.mp3</code> (with <code>-f</code>), no more accumulating intro files.</li>
+<li><strong>Meatier song spec</strong>, <code>Generate song spec</code> now returns <code>{ tags, bpm, key, timesignature }</code> (rich descriptors + mood-matched), <code>Parse song spec</code> validates each (key against ACE&#39;s allowed list, time-sig ∈ {4,3,6}, bpm clamped), and <code>Generate intro music</code> now feeds <code>keyscale ← {{ $json.key }}</code> and <code>timesignature ← {{ $json.timesignature }}</code> (no longer hardcoded <code>C major</code>/<code>4</code>).</li>
 </ul>
 <p><strong>Earlier this session:</strong> single-source <code>llmHost</code> (4-way local/tail × mb/mini), <code>generate_audio_codes: true</code> (audible), and the role-based <code>Build podcast webpage</code> (intro→<code>intro.mp3</code> first, segments keep <code>audio_0…N</code>, cover excluded → no phantom <code>audio_21</code>).</p>
-<p><strong>Your turn — the clean run:</strong></p>
+<p><strong>Your turn, the clean run:</strong></p>
 <ol>
 <li><strong>Unpin</strong> the badged nodes …[excerpt truncated]</li>
 </ol>
 </li>
 <li><p><code>2026-06-22T15:27:26.577Z</code> · bubble <code>0098a0c6-3d8f-4c54-9487-809b557db98a</code> · type <code>2</code></p>
-<p>Reverted — the main <code>Generate script</code> call is back to its lean single-key <code>script</code> output (4 fields/line), and labels currently fall back to the <strong>full article title</strong> (so: reliable, but potentially long).</p>
-<p>Now, how to get <em>short</em> labels without re-introducing the risk you flagged. The key insight from your point: the big script call is exactly where JSON breaks (huge output) — so the safe way to still get LLM quips is to <strong>isolate</strong> them in their own tiny call where a simple <code>{id,label}</code> schema is easy to get right, and where a failure can&#39;t touch the script. Since n8n runs serially, there&#39;s no race, and we keep the title as a fallback if that mini-call ever flops.</p>
+<p>Reverted, the main <code>Generate script</code> call is back to its lean single-key <code>script</code> output (4 fields/line), and labels currently fall back to the <strong>full article title</strong> (so: reliable, but potentially long).</p>
+<p>Now, how to get <em>short</em> labels without re-introducing the risk you flagged. The key insight from your point: the big script call is exactly where JSON breaks (huge output), so the safe way to still get LLM quips is to <strong>isolate</strong> them in their own tiny call where a simple <code>{id,label}</code> schema is easy to get right, and where a failure can&#39;t touch the script. Since n8n runs serially, there&#39;s no race, and we keep the title as a fallback if that mini-call ever flops.</p>
 <p>Your call on which way to go:</p>
 </li>
 <li><p><code>2026-06-22T12:36:10.863Z</code> · bubble <code>009986fe-eeb3-4f2f-bbc2-2b6e0ce3219e</code> · type <code>2</code></p>
-<p>Reconnected as <code>user-n8n</code> — and this immediately answers your IP question. Here&#39;s what the three nodes actually contain:</p>
+<p>Reconnected as <code>user-n8n</code>, and this immediately answers your IP question. Here&#39;s what the three nodes actually contain:</p>
 <ul>
-<li><strong><code>Generate script</code></strong> (your fixed one) — whole-IP ternary: <code>tail → http://100.98.203.89</code>, <code>local → http://192.168.0.25</code>, else <code>→ http://192.168.0.198</code>.</li>
-<li><strong><code>Generate song spec</code></strong> (you&#39;ve since edited it) — a cleaner <strong>lookup map</strong>: <code>{ local: &#39;192.168.0.25&#39;, tail: &#39;100.109.206.17&#39;, macMini: &#39;192.168.0.198&#39; }</code>.</li>
-<li><strong><code>Generate image prompt</code></strong> — still on the <strong>old broken octet form</strong> (<code>192.168.0.{25:198}</code>), so on <code>tail</code> it wrongly hits <code>192.168.0.198</code>.</li>
+<li><strong><code>Generate script</code></strong> (your fixed one), whole-IP ternary: <code>tail → http://100.98.203.89</code>, <code>local → http://192.168.0.25</code>, else <code>→ http://192.168.0.198</code>.</li>
+<li><strong><code>Generate song spec</code></strong> (you&#39;ve since edited it), a cleaner <strong>lookup map</strong>: <code>{ local: &#39;192.168.0.25&#39;, tail: &#39;100.109.206.17&#39;, macMini: &#39;192.168.0.198&#39; }</code>.</li>
+<li><strong><code>Generate image prompt</code></strong>, still on the <strong>old broken octet form</strong> (<code>192.168.0.{25:198}</code>), so on <code>tail</code> it wrongly hits <code>192.168.0.198</code>.</li>
 </ul>
-<p>So you fixed two of three, in two <em>different</em> styles — and there&#39;s a real discrepancy I shouldn&#39;t guess past:</p>
+<p>So you fixed two of three, in two <em>different</em> styles, and there&#39;s a real discrepancy I shouldn&#39;t guess past:</p>
 <p>⚠️ <strong>The <code>tail</code> IP doesn&#39;t match between nodes:</strong> <code>Generate script</code> uses <strong><code>100.98.203.89</code></strong>, but <code>Generate song spec</code> uses <strong><code>100.109.206.17</code></strong> (which is the Ollama host from your karakeep <code>.env</code>). Only one can be the real Ollama-over-Tailscale address.</p>
 </li>
 <li><p><code>2026-06-24T15:56:30.297Z</code> · bubble <code>009b1bed-5fcd-44c0-848a-78e315ea63ad</code> · type <code>2</code></p>
-<p>Found the real culprit — and it&#39;s a known Apple-Silicon limitation, not our wiring:</p>
+<p>Found the real culprit, and it&#39;s a known Apple-Silicon limitation, not our wiring:</p>
 <pre><code>KSampler: Trying to convert Float8_e4m3fn to the MPS backend
 but it does not have support for that dtype.
 </code></pre>
-<p>The <code>fp8_scaled</code> <strong>diffusion model can&#39;t run on MPS at all</strong> — Apple&#39;s Metal backend has no fp8 dtype support, so it errors the moment sampling touches those weights. (The fp8 <em>text encoder</em> loaded fine — it&#39;s just the diffusion transformer.) So <code>EmptyLatentImage</code> was a red herring; the probe-guard just saved us 20 wasted renders.</p>
+<p>The <code>fp8_scaled</code> <strong>diffusion model can&#39;t run on MPS at all</strong>. Apple&#39;s Metal backend has no fp8 dtype support, so it errors the moment sampling touches those weights. (The fp8 <em>text encoder</em> loaded fine, it&#39;s just the diffusion transformer.) So <code>EmptyLatentImage</code> was a red herring; the probe-guard just saved us 20 wasted renders.</p>
 <p>The fix is a non-fp8 diffusion model. Let me quickly check whether a Mac-friendly <strong>GGUF</strong> exists (lighter, like your <code>qwen2512</code>) before falling back to the big <strong>bf16</strong> (~25 GB).</p>
 </li>
 <li><p><code>2026-06-24T15:56:30.597Z</code> · bubble <code>00a105c4-9702-4981-b72e-2c6594c6e323</code> · type <code>2</code></p>
-<p>Done — ripped all the clever stuff out. Dragging is now dead simple:</p>
+<p>Done, ripped all the clever stuff out. Dragging is now dead simple:</p>
 <pre><code class="language-1262:1270:the">        // Dead simple: the dragged column&#39;s width = its start width + however
         // many pixels the mouse has moved. syncLayoutFromAnchor reconciles the
         // shared height + the other columns and applies it live on every move.
@@ -370,18 +370,18 @@ but it does not have support for that dtype.
 <p>Removed entirely: the transform preview, the FLIP settle (<code>animateLayoutSettle</code>), the 100 ms throttle + interval commit, <code>liveResizeDragged</code>/<code>commitLiveLayout</code>/<code>clearResizeDragOverrides</code>/<code>resizePreviewError</code>, the <code>RESIZE_COMMIT_MS</code> constant, and all the <code>layout-live</code> / <code>flip-play</code> / <code>layout-settling</code> / <code>resize-preview</code> CSS. <code>body.resizing</code> is back to just cursor + no-select + overflow. No dangling …[excerpt truncated]</p>
 </li>
 <li><p><code>2026-06-25T11:41:45.813Z</code> · bubble <code>00a257f4-bb4a-4b7e-963e-0a4f0e92d985</code> · type <code>1</code></p>
-<p>KEEP GOING! I HAVE ALL NIGHT! If I’m messaging you, you have time to find more ideas. Make more workflows, then give me 3, 6, 9, 12 (or reasonable equivilents) steps of each! LET’S GOOOOO!</p>
+<p>KEEP GOING! I HAVE ALL NIGHT! If I&#39;m messaging you, you have time to find more ideas. Make more workflows, then give me 3, 6, 9, 12 (or reasonable equivilents) steps of each! LET&#39;S GOOOOO!</p>
 </li>
 <li><p><code>2026-06-24T19:24:50.150Z</code> · bubble <code>00a91430-bcf7-4129-9a20-4867ec0f59eb</code> · type <code>2</code></p>
-<p>Love it — good to hear ACE&#39;s been landing the words better than I&#39;d expect.</p>
+<p>Love it, good to hear ACE&#39;s been landing the words better than I&#39;d expect.</p>
 <p>Go for it. When this run finishes, ping me and I&#39;ll pull execution details to check the good stuff:</p>
 <ul>
-<li>the <strong><code>Parse song spec</code></strong> output — the actual <strong>lyrics</strong> (the witty 2–3 line teaser) + the <strong>style/key/bpm</strong> the LLM chose,</li>
+<li>the <strong><code>Parse song spec</code></strong> output, the actual <strong>lyrics</strong> (the witty 2 to 3 line teaser) + the <strong>style/key/bpm</strong> the LLM chose,</li>
 <li>that <strong><code>Trim intro silence</code></strong> ran (so no tail),</li>
 <li><code>intro.mp3</code> committed first + a real (non-empty) commit → site updates.</li>
 </ul>
-<p>That&#39;ll tell us how well the &quot;summary ending on the weird item&quot; concept translates once sung — and from there it&#39;s easy dials (line count, bpm, enunciation tags) if you want to tweak.</p>
-<p>I&#39;ll leave the <code>SESSION_TIMEOUT_MINUTES=120</code> MCP fix on the back burner — just say the word whenever you want it added to the <code>docker-n8n</code> repo so the connection stops dropping mid-session. Good luck — excited to hear the first themed sung intro. �ьmusic</p>
+<p>That&#39;ll tell us how well the &quot;summary ending on the weird item&quot; concept translates once sung, and from there it&#39;s easy dials (line count, bpm, enunciation tags) if you want to tweak.</p>
+<p>I&#39;ll leave the <code>SESSION_TIMEOUT_MINUTES=120</code> MCP fix on the back burner, just say the word whenever you want it added to the <code>docker-n8n</code> repo so the connection stops dropping mid-session. Good luck, excited to hear the first themed sung intro. �ьmusic</p>
 </li>
 </ul>
 <h3>2. Map image-generation project</h3>
@@ -444,7 +444,7 @@ but it does not have support for that dtype.
 <li><strong>Completed:</strong> Core config-driven ComfyUI renderer, validation/quarantine, compression, static/flexible gallery, devlog build, deployment, autopilot/watch mode, dynamic step ladders, resilience/notifications, timestamps, and image-notes phase 1.</li>
 <li><strong>Recent completed work:</strong> Pony workflow migrated from Lightning LoRA to native CFG-7 rendering; Illustrious CFG updated; prompt-hash preservation and compression pruning fixed; gallery eager image preloading removed.</li>
 <li><strong>Current state:</strong> Git working tree is clean on <code>master</code>, tracking <code>origin/master</code>. HEAD is <code>3f18ae0</code>, dated 2026-07-09.</li>
-<li><strong>Likely next work:</strong> Image-notes phase 2 model profiles, then phase 3 model recommendation/router. Other documented deferred triggers include Yarn workspaces, EJS templating, and Git LFS when masters reach roughly 3–4 GB.</li>
+<li><strong>Likely next work:</strong> Image-notes phase 2 model profiles, then phase 3 model recommendation/router. Other documented deferred triggers include Yarn workspaces, EJS templating, and Git LFS when masters reach roughly 3 to 4 GB.</li>
 </ul>
 <h2>2. Evidence and references</h2>
 <ul>
@@ -548,17 +548,17 @@ Repository research completed: localimagegen is a shipped, config-driven ComfyUI
 <h4>Message excerpts</h4>
 <ul>
 <li><p><code>2026-08-12T00:14:31.475Z</code> · bubble <code>0ad134b4-b77a-437b-9e5e-c742215f4570</code> · type <code>2</code></p>
-<p>It failed on purpose at <strong>Validate escalated plan</strong> — not from an n8n crash.</p>
-<p><strong>What happened:</strong> In <code>Plan verified animation endpoints</code> (exec <code>#1948</code>), Gemma’s plan failed the gates twice (<code>Baseline passes</code> and <code>Repair passes</code> both empty), so it escalated to <strong>Qwen 27B</strong>. Qwen’s plan still had two <code>NON_STATIC_STATE</code> violations, and that node <strong>throws</strong> when anything is left (“fail closed” — no more retries).</p>
-<p><strong>Why those two failed:</strong> Each track’s <code>frameStates</code> must be a static still description. The gate rejects temporal/process wording (<code>begins</code>, <code>pulses</code>, <code>moves</code>, <code>continues</code>, …). Qwen still wrote:</p>
+<p>It failed on purpose at <strong>Validate escalated plan</strong>, not from an n8n crash.</p>
+<p><strong>What happened:</strong> In <code>Plan verified animation endpoints</code> (exec <code>#1948</code>), Gemma&#39;s plan failed the gates twice (<code>Baseline passes</code> and <code>Repair passes</code> both empty), so it escalated to <strong>Qwen 27B</strong>. Qwen&#39;s plan still had two <code>NON_STATIC_STATE</code> violations, and that node <strong>throws</strong> when anything is left (&quot;fail closed&quot;, no more retries).</p>
+<p><strong>Why those two failed:</strong> Each track&#39;s <code>frameStates</code> must be a static still description. The gate rejects temporal/process wording (<code>begins</code>, <code>pulses</code>, <code>moves</code>, <code>continues</code>, …). Qwen still wrote:</p>
 <ol>
-<li><code>foreground_resonance_track</code> — <em>“At frame 15, subtle jitter <strong>begins</strong> on the lettuce cradle.”</em></li>
-<li><code>screen_pulse_track</code> — <em>“At frame 120, screen completes multiple <strong>pulse</strong> cycles.”</em></li>
+<li><code>foreground_resonance_track</code>, <em>&quot;At frame 15, subtle jitter <strong>begins</strong> on the lettuce cradle.&quot;</em></li>
+<li><code>screen_pulse_track</code>, <em>&quot;At frame 120, screen completes multiple <strong>pulse</strong> cycles.&quot;</em></li>
 </ol>
 <p><strong>Bottom line:</strong> The motion plan never cleared the static-state contract after three attempts (Gemma → Gemma repair → Qwen). Fix is to rewrite those states as pose/appearance at that still (e.g. cradle offset by N px; screen at brightness X), not as time-evolving actions.</p>
 </li>
 <li><p><code>2026-08-12T00:14:18.497Z</code> · bubble <code>12f6e257-b1e7-43f9-bf9d-f47be1c2215d</code> · type <code>2</code></p>
-<p>The failure is a deliberate fail-closed from your planner after Qwen escalation retries — I&#39;ll pull the workflow and that validate node to pinpoint what tripped <code>NON_STATIC_STATE</code>.</p>
+<p>The failure is a deliberate fail-closed from your planner after Qwen escalation retries. I&#39;ll pull the workflow and that validate node to pinpoint what tripped <code>NON_STATIC_STATE</code>.</p>
 </li>
 <li><p><code>2026-08-12T00:14:13.849Z</code> · bubble <code>4d2a315d-22e8-4a23-8613-4f7bd6dee2d0</code> · type <code>1</code></p>
 <p>Why did my n8n workflow fail?</p>
@@ -577,12 +577,12 @@ n8n version</p>
 <p>Error: Planner failed closed after Qwen escalation: [{&quot;severity&quot;:&quot;blocking&quot;,&quot;code&quot;:&quot;NON_STATIC_STATE&quot;,&quot;message&quot;:&quot;State is abstract or temporal: At frame 15, subtle jitter begins on the lettuce cradle.&quot;,&quot;frame&quot;:1,&quot;track&quot;:&quot;foreground_resonance_track&quot;,&quot;repair&quot;:&quot;Escalation retry limit reached; fail closed.&quot;},{&quot;severity&quot;:&quot;blocking&quot;,&quot;code&quot;:&quot;NON_STATIC_STATE&quot;,&quot;message&quot;:&quot;State is abstract or temporal: At frame 120, screen completes multiple pulse cycles.&quot;,&quot;frame&quot;:2,&quot;track&quot;:&quot;screen_pulse_track&quot;,&quot;repair&quot;:&quot;Escalation retry limit reached; fail closed.&quot;}] at VmCodeWrapper (evalmachine.<anonymous>:1:3668) at evalmachine.<anonymous>:2:2 at Script.runInContext (node:vm:149:12) at runInContext (node:vm:301:6) at result (/usr/local/lib/node_modules/n8n/node_modules/.pnpm/@n8n+task-runner@file+packages+@n8n+task-runner_@<a href="mailto:opentelemetry+api@1.9">opentelemetry+api@1.9</a>.0_@opentelemetry_f4c4f0962cb44afa934cbd57e3eb …[excerpt truncated]</p>
 </li>
 <li><p><code>2026-08-12T00:14:22.883Z</code> · bubble <code>afef2f9e-6b1a-4399-9624-e775f20fbffb</code> · type <code>2</code></p>
-<p>I have the execution path — pulling the validator logic and Qwen’s review output next so we can see exactly which plan fields failed the static-state gate.</p>
+<p>I have the execution path, pulling the validator logic and Qwen&#39;s review output next so we can see exactly which plan fields failed the static-state gate.</p>
 </li>
 <li><p><code>2026-08-12T00:18:45.986Z</code> · bubble <code>b73ccb4f-e91a-4e57-a154-00c3624df741</code> · type <code>2</code></p>
 <p>Done. In <strong>Plan verified animation endpoints</strong>, a fourth path now runs when all three gate passes fail:</p>
 <ol>
-<li><strong>Validate escalated plan</strong> no longer throws — it sets <code>gate.pass</code> like the other assessors.</li>
+<li><strong>Validate escalated plan</strong> no longer throws, it sets <code>gate.pass</code> like the other assessors.</li>
 <li><strong>Escalation passes</strong> → compile if clean.</li>
 <li>Else <strong>Pick most static plan</strong> ranks baseline / repair / Qwen by:<ul>
 <li>compileable structure first</li>
@@ -595,7 +595,7 @@ n8n version</p>
 <p>It still fails closed only if none of the three plans are structurally compileable.</p>
 </li>
 <li><p><code>2026-08-12T00:18:03.085Z</code> · bubble <code>d7eba49b-36fd-42ba-88c8-1d6936a3445b</code> · type <code>2</code></p>
-<p>I&#39;ll inspect the planner workflow&#39;s three gate stages and how plans are stored, then wire a fourth “most static” judgment when all three fail.</p>
+<p>I&#39;ll inspect the planner workflow&#39;s three gate stages and how plans are stored, then wire a fourth &quot;most static&quot; judgment when all three fail.</p>
 </li>
 <li><p><code>2026-08-12T00:18:27.303Z</code> · bubble <code>db114779-fa72-48d4-867f-cfb06041d9f2</code> · type <code>2</code></p>
 <p>Wiring a fourth path: if escalation still fails, score the three attempts and compile the most static one instead of failing closed.</p>
@@ -619,7 +619,7 @@ n8n version</p>
 <ul>
 <li><p><code>2026-08-17T03:06:18.472Z</code> · bubble <code>00a40c97-af55-4893-a03c-45096b7a7910</code> · type <code>2</code></p>
 <p>Yes. With that existing setup, the NAS is a viable public media origin.</p>
-<p>I’d put a deliberately narrow, read-only media server behind Nginx Proxy Manager, such as <code>assets.brook.dev</code>, rather than exposing a general NAS share. Store each episode at a stable path like:</p>
+<p>I&#39;d put a deliberately narrow, read-only media server behind Nginx Proxy Manager, such as <code>assets.brook.dev</code>, rather than exposing a general NAS share. Store each episode at a stable path like:</p>
 <p><code>/volume2/podcast-assets/v2026.34.1-10.04/audio_0.mp3</code></p>
 <p>The published page would reference:</p>
 <p><code>https://assets.brook.dev/podcasts/v2026.34.1-10.04/audio_0.mp3</code></p>
@@ -627,9 +627,9 @@ n8n version</p>
 <p>A small nginx container with the asset directory mounted read-only is cleaner and safer than making an existing NAS share directly public.</p>
 </li>
 <li><p><code>2026-08-16T09:25:24.280Z</code> · bubble <code>00d162b7-f732-4aee-b21e-8b5aaefbd7e6</code> · type <code>2</code></p>
-<p>Don’t pause/resume it for MiniMax. A resumed n8n execution uses the workflow version captured when that execution started, so it would retain the ACE-Step graph.</p>
-<p>The latest execution visible to me is <code>2106</code>, and it already completed successfully at 15:42—there is no active or paused run to resume.</p>
-<p>To use MiniMax, start a new execution. If you want to avoid re-running the normal image/video work, we can instead create a controlled manual run beginning at the music hand-off with pinned video/song-spec data—but it should not be a resume of the old execution.</p>
+<p>Don&#39;t pause/resume it for MiniMax. A resumed n8n execution uses the workflow version captured when that execution started, so it would retain the ACE-Step graph.</p>
+<p>The latest execution visible to me is <code>2106</code>, and it already completed successfully at 15:42, there is no active or paused run to resume.</p>
+<p>To use MiniMax, start a new execution. If you want to avoid re-running the normal image/video work, we can instead create a controlled manual run beginning at the music hand-off with pinned video/song-spec data, but it should not be a resume of the old execution.</p>
 </li>
 <li><p><code>2026-08-14T12:21:26.204Z</code> · bubble <code>01513c44-c05e-41cd-8554-c73c97e26676</code> · type <code>2</code></p>
 <p>Webhook is live. Updating the runner for fire-and-forget, then kicking off the 10 cases and polling executions for results.</p>
@@ -646,22 +646,22 @@ n8n version</p>
 <li>the script metadata to attach to each downloaded MP3.</li>
 </ul>
 <p>The existing MP3s were never lost; that branch simply never ran again.</p>
-<p>The robust design is to move/add a “re-hydrate spoken media” step after <code>Combine scripts</code>, where it can always:</p>
+<p>The robust design is to move/add a &quot;re-hydrate spoken media&quot; step after <code>Combine scripts</code>, where it can always:</p>
 <ol>
 <li>use the 41 script entries to know exactly which filenames are expected;</li>
 <li>fetch <code>podcast_&lt;run-id&gt;_0…40_00001.mp3</code> from ComfyUI;</li>
-<li>attach each script’s transcript, speaker, and source URL;</li>
+<li>attach each script&#39;s transcript, speaker, and source URL;</li>
 <li>feed those items into final publishing.</li>
 </ol>
 <p>That makes the recovery path work for both normal runs and retries, without holding the full MP3s …[excerpt truncated]</p>
 </li>
 <li><p><code>2026-08-16T05:06:37.137Z</code> · bubble <code>02368c8c-6e43-4a56-bf7e-0a7535ef37ac</code> · type <code>2</code></p>
-<p>You’re right—the merge mode was not the root cause. The screenshot shows each feed input is already carrying about 93 items, so the multiplication happens before <code>Merge Feeds</code>. I’ll inspect the latest execution data to find the first node that turns one run into dozens of items.</p>
+<p>You&#39;re right, the merge mode was not the root cause. The screenshot shows each feed input is already carrying about 93 items, so the multiplication happens before <code>Merge Feeds</code>. I&#39;ll inspect the latest execution data to find the first node that turns one run into dozens of items.</p>
 </li>
 <li><p><code>2026-08-17T04:33:22.315Z</code> · bubble <code>0299f5e6-8797-4e9e-bc4e-f414e4932b7d</code> · type <code>2</code></p>
 <p>Do this in order.</p>
 <ol>
-<li>Future runs — redeploy n8n once<br>In UGOS Docker, open the <code>docker-n8n</code> project and redeploy it. This loads the new workflow capability that creates each episode directory automatically.</li>
+<li>Future runs, redeploy n8n once<br>In UGOS Docker, open the <code>docker-n8n</code> project and redeploy it. This loads the new workflow capability that creates each episode directory automatically.</li>
 </ol>
 <p>After restart, open PodCast Builder and confirm this node exists between <code>Prepare publication directory</code> and <code>Prepare final media manifest</code>:</p>
 <pre><code class="language-text">Create NAS episode directory
@@ -716,7 +716,7 @@ ulimit -n 8192
 <li><p><code>2026-08-16T22:29:43.767Z</code> · bubble <code>0426eac1-234a-4113-9528-a78176edef26</code> · type <code>2</code></p>
 <p>Fixed and made it observable.</p>
 <ul>
-<li>n8n’s <code>comfy-profile</code> now explicitly launches music with <code>PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.9</code>.</li>
+<li>n8n&#39;s <code>comfy-profile</code> now explicitly launches music with <code>PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.9</code>.</li>
 <li>Your interactive <code>comfy-music</code> now does the same, because it exports the per-profile value before Python starts.</li>
 <li>Future lifecycle logs will include the exact effective watermark, for example:</li>
 </ul>
@@ -752,7 +752,7 @@ ulimit -n 8192
 <p>Implemented and enabled the watchdog.</p>
 <ul>
 <li>The lock is now a 3-hour lease for n8n execution IDs.</li>
-<li>Every new run checks the lock owner’s live n8n execution state before refusing it.<ul>
+<li>Every new run checks the lock owner&#39;s live n8n execution state before refusing it.<ul>
 <li><code>error</code> or <code>success</code> → reclaimed immediately.</li>
 <li>active/waiting → retained.</li>
 <li>n8n unreachable → retained until the three-hour lease expires.</li>
@@ -762,7 +762,7 @@ ulimit -n 8192
 <li>Existing success/error/cancellation releases remain in place.</li>
 </ul>
 <p>It immediately detected and reclaimed the stale <code>2118</code> lock (<code>reason=n8n-error</code>). The watchdog is loaded and healthy.</p>
-<p>This addresses lock recovery only; MiniMax’s MPS memory limit still needs a separate adjustment.</p>
+<p>This addresses lock recovery only; MiniMax&#39;s MPS memory limit still needs a separate adjustment.</p>
 </li>
 <li><p><code>2026-08-16T22:23:11.381Z</code> · bubble <code>05c0fce0-b2b5-46c2-bd12-111780c58d38</code> · type <code>2</code></p>
 <p>Removed the redundant final-media aggregation nodes:</p>
@@ -783,10 +783,10 @@ ulimit -n 8192
 <p>Validation passes with zero errors.</p>
 </li>
 <li><p><code>2026-08-14T23:05:54.048Z</code> · bubble <code>063067f6-f7ce-4f74-af70-5ba7a0ba0adb</code> · type <code>2</code></p>
-<p>I’ll make it a self-contained roster editor seeded with the revised profiles now in the workflow, plus the five <code>+1</code> tag bonuses.</p>
+<p>I&#39;ll make it a self-contained roster editor seeded with the revised profiles now in the workflow, plus the five <code>+1</code> tag bonuses.</p>
 </li>
 <li><p><code>2026-08-14T11:10:13.027Z</code> · bubble <code>06b7096e-34a5-4827-890b-b7d58fe65aa0</code> · type <code>2</code></p>
-<p>Current path is locked to Flux 4B; next I’ll compare that to the older high-quality Comfy graphs and sketch a theme→workflow router.</p>
+<p>Current path is locked to Flux 4B; next I&#39;ll compare that to the older high-quality Comfy graphs and sketch a theme→workflow router.</p>
 </li>
 <li><p><code>2026-08-16T13:10:46.878Z</code> · bubble <code>076ba864-83f7-4c45-a134-04bf7b8026eb</code> · type <code>2</code></p>
 <p>Reset complete.</p>
@@ -799,11 +799,11 @@ ulimit -n 8192
 <p>You can start a fresh run now.</p>
 </li>
 <li><p><code>2026-08-14T13:25:58.680Z</code> · bubble <code>08b1561c-fba9-4d20-8f44-c288816be97f</code> · type <code>2</code></p>
-<p>Done — and much shorter.</p>
+<p>Done, and much shorter.</p>
 <p><strong>Fast path for <code>v2026.33.5-18.59</code>:</strong> published cover → canned edit prompts from the existing summary titles → Qwen-Edit only. <strong>~5 minutes</strong>, 3 frames, gallery now shows <strong>1/10</strong>.</p>
-<p>Skipped: Tag, Score, Prompt LLM, planner, and base-model cover gen. Still not cancelling the slow n8n run <strong>2013</strong> if it’s still going.</p>
+<p>Skipped: Tag, Score, Prompt LLM, planner, and base-model cover gen. Still not cancelling the slow n8n run <strong>2013</strong> if it&#39;s still going.</p>
 <p>Gallery: <a href="http://localhost:8765/gallery.html">http://localhost:8765/gallery.html</a></p>
-<p>Say the word and I’ll run the remaining nine the same way, one at a time.</p>
+<p>Say the word and I&#39;ll run the remaining nine the same way, one at a time.</p>
 </li>
 <li><p><code>2026-08-16T02:56:27.510Z</code> · bubble <code>08b7c5d9-142c-405b-ba68-588b7834d9b5</code> · type <code>1</code></p>
 <p>Can you help me make these aliases more modular?</p>
@@ -817,7 +817,7 @@ ulimit -n 8192
 <p>I think staticData.lastScript may not always exist, if n8n has restarted, or lost some kind of cache. The code needs to work without it. Or maybe I misundersrstood the issue?</p>
 </li>
 <li><p><code>2026-08-14T13:58:31.650Z</code> · bubble <code>09f7ec7b-11f3-4037-a899-d37fd40013b1</code> · type <code>2</code></p>
-<p>That tracks with the fast-reuse path — checking what the gallery is actually showing versus what n8n 2013 generated.</p>
+<p>That tracks with the fast-reuse path, checking what the gallery is actually showing versus what n8n 2013 generated.</p>
 </li>
 <li><p><code>2026-08-14T11:44:09.009Z</code> · bubble <code>0bac9dd7-d1af-4704-bbb6-46921096c56f</code> · type <code>2</code></p>
 <p>I&#39;ll pull ~10 past podcast covers plus the archived/older builder graphs, then isolate the cover → Qwen-edit frame path and how it behaves per base workflow.</p>
@@ -831,7 +831,7 @@ ulimit -n 8192
 <p>Do we need to make new image prompts? I thought we already had some from previous runs we could use</p>
 </li>
 <li><p><code>2026-08-16T22:08:10.049Z</code> · bubble <code>0bdbb948-7d6b-47e0-8ea0-df25305855a4</code> · type <code>2</code></p>
-<p>Yes—if you manually ran <code>comfy-music</code>, it successfully bound port <code>8189</code>, and then restarted <code>Generate intro music</code>, n8n used that instance. Its “music” credential points at <code>:8189</code>.</p>
+<p>Yes, if you manually ran <code>comfy-music</code>, it successfully bound port <code>8189</code>, and then restarted <code>Generate intro music</code>, n8n used that instance. Its &quot;music&quot; credential points at <code>:8189</code>.</p>
 <p>And nowhere in this code is <code>0.8</code> overridden. This:</p>
 <pre><code class="language-zsh">mps_high_watermark=0.9
 </code></pre>
@@ -1297,8 +1297,7 @@ output_path: the local vault/.cursor/projects/Users-brook-jordan-git-brookjordan
 <p>In your installed ComfyUI (<code>model_management.py</code>):</p>
 <pre><code class="language-562:579:the">elif args.highvram or args.gpu_only:
     vram_state = VRAMState.HIGH_VRAM
-...
-if cpu_state == CPUState.MPS:
+... if cpu_state == CPUState.MPS:
     vram_state = VRAMState.SHARED
 </code></pre>
 <p>On MPS, <strong><code>SHARED</code> always wins</strong>. That matches your log: <code>Set vram state to: SHARED</code> even with <code>--highvram</code>.</p>
@@ -1307,8 +1306,7 @@ if cpu_state == CPUState.MPS:
     if args.gpu_only:
         return get_torch_device()
     elif vram_state in (VRAMState.HIGH_VRAM, VRAMState.NORMAL_VRAM) or ...:
-        ...
-    else:
+        ... else:
         return torch.device(&quot;cpu&quot;)
 </code></pre>
 <p>With <code>SHARED</code>, you hit the <code>else</code> → <strong>CPU</strong>. Same ~1.9s/it AR as before.</p>
@@ -1403,7 +1401,7 @@ alias comfy-serve=&quot;ulimit -n 8192; ${DIR_COMFY_SHARED}/.venv/bin/python &qu
 <p>Found 15 intro jingles locally. Next I&#39;ll pull the song-spec prompts from n8n and match them to the published stories.</p>
 </li>
 <li><p><code>2026-08-15T10:48:48.349Z</code> · bubble <code>7b7040df-4600-4c15-9d78-71aacd3b5c73</code> · type <code>2</code></p>
-<p>Each MiniMax run is ~15–20 min on this Mac (AR sampling alone). Waiting for the first finish, then I&#39;ll keep collecting.</p>
+<p>Each MiniMax run is ~15 to 20 min on this Mac (AR sampling alone). Waiting for the first finish, then I&#39;ll keep collecting.</p>
 </li>
 <li><p><code>2026-08-15T10:57:57.951Z</code> · bubble <code>8182962e-a10e-4c22-9190-bf1b5b290c44</code> · type <code>1</code></p>
 <p>That&#39;s crazy… how can I reduce that time? Is there supported AR sampling (text encode / structure) models I can use that would run better on my 36gb m3 laptop?</p>
@@ -1441,7 +1439,7 @@ output_path: the local vault/.cursor/projects/Users-brook-jordan-git-brookjordan
 </ol>
 <p>Tried on <code>2072</code>: raw 18.0s → <strong>trimmed 13.3s</strong> (mostly trailing silence). Gallery file is the trimmed one; raw kept in <code>minimax_raw/</code>.</p>
 <p>That’s <strong>not</strong> true lyric ASR — it’s onset/energy. For “lyrics start” specifically you’d add vocal separation (e.g. Demucs) then energy on the vocal stem; usually overkill if the caption forces vocals on bar 1.</p>
-<p>If 18s still feels long as a bumper, lower <code>--max</code> to 12–15 after onset trim.</p>
+<p>If 18s still feels long as a bumper, lower <code>--max</code> to 12 to 15 after onset trim.</p>
 <p><strong>Note:</strong> even with <code>--highvram</code>, this CLI boot still logged <code>vram state: SHARED</code> on MPS — TE may still be on CPU until ASFP8. Watch AR it/s on this batch.</p>
 </li>
 <li><p><code>2026-08-15T10:45:12.480Z</code> · bubble <code>8ddf52dd-e347-403c-9fe9-5fa99e62491c</code> · type <code>2</code></p>
@@ -1534,12 +1532,12 @@ output_path: the local vault/.cursor/projects/Users-brook-jordan-git-brookjordan
 <tr>
 <td><strong>Total</strong></td>
 <td><strong>00:56:14</strong></td>
-<td>expect <strong>~18–22 min each</strong></td>
+<td>expect <strong>~18 to 22 min each</strong></td>
 </tr>
 </tbody></table>
 <p>So the “text encode” isn’t a quick CLIP pass — it’s the hierarchical AR LM walking music tokens frame-by-frame. On your Mac it’s also loading the TE on <strong>CPU</strong> (<code>CLIP/text encoder model load device: cpu</code>), which explains the ~2s/token crawl.</p>
-<p>Rough maths for the 10 queued jingles: <strong>~3–3.5 hours</strong> wall clock if nothing fails.</p>
-<p>Want me to leave them running overnight, or cancel down to 2–3 so you can A/B sooner?</p>
+<p>Rough maths for the 10 queued jingles: <strong>~3 to 3.5 hours</strong> wall clock if nothing fails.</p>
+<p>Want me to leave them running overnight, or cancel down to 2 to 3 so you can A/B sooner?</p>
 </li>
 <li><p><code>2026-08-15T11:19:05.343Z</code> · bubble <code>f496afb3-d1f9-45cd-b66a-9a3e3cefad0c</code> · type <code>1</code></p>
 <p>I wanna finish this one then I&#39;ll try with the new flag.</p>
@@ -1593,17 +1591,17 @@ Trucks are rolling and the gold is won
 PayPal&#39;s moving while the sprint is done
 Check your iPhone lens for safety fun
 </code></pre>
-<p>Drop the parenthetical Intro/Outro; keep “hard stop / start on beat one” in the <strong>caption</strong> only.</p>
+<p>Drop the parenthetical Intro/Outro; keep &quot;hard stop / start on beat one&quot; in the <strong>caption</strong> only.</p>
 <p>Want me to rebuild the workflows that way and re-queue the ones that came out lyric-light (or all 10)?</p>
 </li>
 <li><p><code>2026-08-15T12:01:35.659Z</code> · bubble <code>0b637906-f808-48d7-847b-d8b7c98e28fd</code> · type <code>2</code></p>
 <p>Keeping <code>1967</code>, switching the others to <code>[Verse]</code> lyrics, then clearing the queue and re-enqueueing.</p>
 </li>
 <li><p><code>2026-08-15T11:03:49.216Z</code> · bubble <code>1295dc8f-e751-4dc4-b417-e117203aab97</code> · type <code>2</code></p>
-<p>Updating the gallery for <code>2072</code>, then rebuilding the remaining nine at a longer <code>max_duration</code> so the lyrics have room — AR cost scales with length.</p>
+<p>Updating the gallery for <code>2072</code>, then rebuilding the remaining nine at a longer <code>max_duration</code> so the lyrics have room. AR cost scales with length.</p>
 </li>
 <li><p><code>2026-08-15T12:28:47.899Z</code> · bubble <code>ff41e43b-d69b-4bfb-bc7a-b03f15f22031</code> · type <code>2</code></p>
-<p><strong><code>1925</code></strong> and <strong><code>1926</code></strong> are in — gallery <strong>8/10</strong>. Just <code>1909</code> and <code>1895</code> left.</p>
+<p><strong><code>1925</code></strong> and <strong><code>1926</code></strong> are in, gallery <strong>8/10</strong>. Just <code>1909</code> and <code>1895</code> left.</p>
 </li>
 </ul>
 <h3>10. Podcast host personality update</h3>
@@ -1619,20 +1617,20 @@ Check your iPhone lens for safety fun
 <p>Updated the active podcast workflow prompt.</p>
 <p>Changes:</p>
 <ul>
-<li>Selects exactly two hosts based on the day’s news.</li>
+<li>Selects exactly two hosts based on the day&#39;s news.</li>
 <li>Varies the opening speaker; no Brett default.</li>
-<li>Opens with story-led banter, then host introductions and “Patch Notes”.</li>
+<li>Opens with story-led banter, then host introductions and &quot;Patch Notes&quot;.</li>
 <li>Makes Brett and Antony rounded contributors, not recurring stereotypes.</li>
 <li>Allows concise single-host coverage to reduce crowding.</li>
 <li>Passes the prepared previous-episode context into the prompt.</li>
 </ul>
-<p>Validation passes with no errors. I didn’t execute it because that would run the live media/publishing pipeline. Note: stored previous-script data is currently empty, so callbacks still need that storage populated.</p>
+<p>Validation passes with no errors. I didn&#39;t execute it because that would run the live media/publishing pipeline. Note: stored previous-script data is currently empty, so callbacks still need that storage populated.</p>
 </li>
 <li><p><code>2026-08-17T00:58:27.763Z</code> · bubble <code>da3134d9-d1ec-4576-9244-1ac1f81def11</code> · type <code>1</code></p>
 <p>Check /n8n-agents-official . Look into PodCast Builder - for cursor - up to 6-frame FLF test. Help me update the workflow to have the prompt look at the personalities of the hosts, pick 2 that best fit the summary of the news that day. Have it pick a random host that&#39;s best suited to the first story with some witty banter, rather than it always being Brett. Have the two hosts introduce themselves after the witty banter, I&#39;m Brett, I&#39;m Brook, and on today&#39;s episode of Patch Notes… kinda thing. Right now I think it&#39;s a bit crowded and some people talking feels forced. While the charactatures are good, righ tnow Brett and Anthony are a bit too stereotypical. Try and update the prompt to also make sure that we use the characters to better represent that type of person, not ONLY tell dad jokes, not ONLY link to theology. But use their knowledge on being a parent empathetically too. Use his deep book and religious knowledge to give his take on the stories. Etc.</p>
 </li>
 <li><p><code>2026-08-17T00:59:40.367Z</code> · bubble <code>172cf59c-fa28-437f-9904-0aedef3b3db7</code> · type <code>2</code></p>
-<p>I found the repetition source: the script prompt explicitly treats all four as hosts, requires all hosts on headline stories, and turns Antony/Brett’s traits into mandatory recurring bits. It also prepares the previous episode but then passes “none provided”, so the anti-repetition guidance has no history to work from. I’ll correct those prompt-level constraints without changing the media pipeline.</p>
+<p>I found the repetition source: the script prompt explicitly treats all four as hosts, requires all hosts on headline stories, and turns Antony/Brett&#39;s traits into mandatory recurring bits. It also prepares the previous episode but then passes &quot;none provided&quot;, so the anti-repetition guidance has no history to work from. I&#39;ll correct those prompt-level constraints without changing the media pipeline.</p>
 </li>
 </ul>
 <h2>Extraction notes</h2>

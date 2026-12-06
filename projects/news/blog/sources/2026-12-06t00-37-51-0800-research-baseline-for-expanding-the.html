@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Source: Baseline for expanding the story generator — PodCast Builder devlog</title>
+<style>
+body{max-width:760px;margin:2.5rem auto;padding:0 1.2rem;font-family:ui-sans-serif,system-ui,sans-serif;background:#16181f;color:#dfe2ea;line-height:1.65}
+a{color:#7aa2f7} h1,h2{line-height:1.25} code{background:#262a33;padding:.1em .35em;border-radius:4px;font-size:.9em}
+pre{background:#1d2027;padding:1rem;border-radius:8px;overflow-x:auto} .meta{color:#8b90a0;font-size:.85rem}
+.back{font-size:.85rem} .backnote{background:#262a33;border:1px solid #333;border-radius:8px;padding:.8rem 1rem;font-size:.85rem;color:#aeb3c2}
+</style></head><body>
+<p class="back"><a href="../index.html">← PodCast Builder devlog</a></p>
+<p class="backnote">This is a public snapshot of a private project-tracking note, sanitised for
+publication: internal links, status metadata and personal paths are removed. The live private
+version lives in the author's Obsidian vault.</p>
+<h1>Baseline for expanding the story generator</h1>
+<h1>Baseline for expanding the story generator</h1>
+<p>Captured at 00:37 Singapore time on 6 December 2026 for the overnight design interview. Status: baseline inspected, experiment scope under discussion.</p>
+<h2>Corpus and workflow</h2>
+<ul>
+<li><code>story-styles/tools/coordinator.py --status</code> and line counts in <code>data/candidates.ndjson</code> and <code>data/styles.ndjson</code> give 230 candidate entries and 168 merged forms. The survey grid has entries in 53 of 54 cells. South Asia crossed with audience is the sole empty cell, marked exhausted in the old survey.</li>
+<li>The [pilot harness](file://the local vault/git/brookjordan/story-styles/tools/style-trial.ts) appends style direction to the existing planner and storyteller prompts and runs their validators. Its budgeted oMLX trial ledger, <code>pilot/trials-qwen4-omlx-budget/trials.ndjson</code>, contains 21 cases across three episodes.</li>
+<li>n8n&#39;s <code>search_workflows</code> for Podcast returned eight workflows. The scheduled hands-off workflow <code>jIy9iBDVfXlxRYhp</code> reported <code>active: false</code>. The source path for the production concept stage is <code>podcastbuilder/src/stages/concept.ts</code>, with prompts and validators in <code>src/lib/concept.ts</code>.</li>
+</ul>
+<h2>Local inference baseline</h2>
+<p>Brook reported Qwen4 at six concurrent requests as the practical efficiency point for local story work. The recorded 5 December full batch used <code>lab/qwen4-omlx</code>&#39;s underlying Qwen4-35B-A3B checkpoint with MTP disabled and a 16,384-token thinking cap. At six concurrent requests it produced 20 stories from 21 trials at about 217 aggregate tokens per second. The short 2,000-token probe reached about 249 aggregate tokens per second at eight concurrent requests. The six-request production-like trial was chosen for memory headroom. The two workloads give different evidence, and the scope of each is recorded on the story styles research ticket.</p>
+<h2>Open for the interview</h2>
+<ul>
+<li>How far the experimental material can depart from podcast source events and the current prose and video pipeline.</li>
+<li>Which artefacts count as useful overnight output, and how to recognise an experiment that lands with a reader or listener.</li>
+<li>How search failure hands work back to the queue, when to redirect a tangent, and what the run should do at its cutoff.</li>
+</ul>
+
+</body></html>

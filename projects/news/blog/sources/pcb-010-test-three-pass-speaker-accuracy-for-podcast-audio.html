@@ -29,7 +29,7 @@ version lives in the author's Obsidian vault.</p>
 <p>The recovered production run <code>2659</code> published <code>v2026.39.5-22.57</code>. A local control check of the first two generated files found:</p>
 <ul>
 <li><code>audio_1.mp3</code> intended Conrad: both Parakeet TDT 0.6B v3 and Whisper large-v3-turbo produced the intended wording after punctuation normalisation; CAM++ similarity was <code>0.858130</code> to <code>conrad.wav</code> and <code>-0.022493</code> to <code>Brook 2.wav</code>, margin <code>0.880623</code>.</li>
-<li><code>audio_2.mp3</code> intended Brook: Parakeet produced “Exactly. It&#39;s like we&#39;ve glided past the point of no return and now we&#39;re just tumbling.”, agreeing with Whisper. The source line differs only by the expressive ellipsis before “tumbling”, so normalised lexical content matches. CAM++ similarity was <code>0.791612</code> to <code>Brook 2.wav</code> and <code>0.036683</code> to <code>conrad.wav</code>, margin <code>0.754929</code>.</li>
+<li><code>audio_2.mp3</code> intended Brook: Parakeet produced &quot;Exactly. It&#39;s like we&#39;ve glided past the point of no return and now we&#39;re just tumbling.&quot;, agreeing with Whisper. The source line differs only by the expressive ellipsis before &quot;tumbling&quot;, so normalised lexical content matches. CAM++ similarity was <code>0.791612</code> to <code>Brook 2.wav</code> and <code>0.036683</code> to <code>conrad.wav</code>, margin <code>0.754929</code>.</li>
 </ul>
 <p>This says segment 2 is recognisably Brook and lexically complete according to the current automatic checks. It does <strong>not</strong> prove that it is perceptually clean: the new health gate must also catch stutters, repeated phonemes, unnatural pauses, clipping, drop-outs and synthesis artefacts that a correct transcript and speaker embedding can miss.</p>
 <h2>Per-candidate evidence</h2>
@@ -136,7 +136,7 @@ version lives in the author's Obsidian vault.</p>
 <li>working adjudicator: system <code>python3</code> with <code>mlx-community/whisper-large-v3-turbo</code> through <code>mlx_whisper</code>;</li>
 <li>HEAR repo: <code>the local vault/git/motional/brook.jordan/hear</code>;</li>
 <li>fingerprint implementation: <code>worker/recognise.py</code>, environment <code>.venv</code>, system <code>wespeaker-campplus-lm</code>;</li>
-<li>CAM++ runtime configuration: <code>.venv/hear-runtime.json</code> — 16 kHz, 512-dimensional cosine embeddings, current HEAR defaults <code>score &gt;= 0.35</code>, <code>margin &gt;= 0.15</code>, minimum sample 3 seconds;</li>
+<li>CAM++ runtime configuration: <code>.venv/hear-runtime.json</code>, 16 kHz, 512-dimensional cosine embeddings, current HEAR defaults <code>score &gt;= 0.35</code>, <code>margin &gt;= 0.15</code>, minimum sample 3 seconds;</li>
 <li>clone references: <code>the local vault/ComfyUI-Shared/input/Brook 2.wav</code> and <code>the local vault/ComfyUI-Shared/input/conrad.wav</code>;</li>
 <li>calibration episode: published folder <code>v2026.39.5-22.57</code>; user-labelled suspect is <code>audio_2.mp3</code>.</li>
 </ul>
@@ -206,11 +206,11 @@ version lives in the author's Obsidian vault.</p>
 <h3>Main-workflow replacement</h3>
 <p>Replace the current audio branch with:</p>
 <ol>
-<li><code>Prepare speech qualification inputs</code> — preserve original and TTS-normalised text, stable segment index, speaker and exact reference path.</li>
-<li><code>Generate and qualify podcast speech segment</code> — one sub-workflow execution per item, wait for result.</li>
-<li><code>Assert all speech segments selected</code> — run once across all returned items; require every source index exactly once and every selected file/hash to exist.</li>
-<li><code>Review degraded speech</code> — initial rollout fails closed and sends a compact notification listing segment, attempts and rejection reasons. It does not continue automatically.</li>
-<li><code>Confirm voice generation complete</code> — return the complete ordered selected-segment collection rather than only proving that at least one generated item exists.</li>
+<li><code>Prepare speech qualification inputs</code>, preserve original and TTS-normalised text, stable segment index, speaker and exact reference path.</li>
+<li><code>Generate and qualify podcast speech segment</code>, one sub-workflow execution per item, wait for result.</li>
+<li><code>Assert all speech segments selected</code>, run once across all returned items; require every source index exactly once and every selected file/hash to exist.</li>
+<li><code>Review degraded speech</code>, initial rollout fails closed and sends a compact notification listing segment, attempts and rejection reasons. It does not continue automatically.</li>
+<li><code>Confirm voice generation complete</code>, return the complete ordered selected-segment collection rather than only proving that at least one generated item exists.</li>
 <li>Continue to the existing <code>Telegram: voice generation completed</code> and <code>Audio finish before imaging</code> boundary.</li>
 </ol>
 <p>Keep the current production error workflow. Network calls to the evaluator may use transport retries, but synthesis and evaluation decisions remain manifest-aware so node-level retry cannot create untracked candidates.</p>
@@ -240,7 +240,7 @@ AND defects.withinThreshold
 </code></pre>
 <p>Compare tuple fields from left to right. This prevents a very strong voice score from compensating for missing speech and prevents a perfect transcript in the wrong voice from winning. Store both the tuple and human-readable explanation in <code>selected.json</code>.</p>
 <h3>Delivery phases</h3>
-<h4>Phase A — offline evaluator</h4>
+<h4>Phase A, offline evaluator</h4>
 <ul>
 <li>Add the evaluator under <code>the local vault/git/brookjordan/localtranscription</code>, which owns the existing ASR benchmark and <code>.venv-asr</code>.</li>
 <li>Keep the existing environments isolated: a persistent Parakeet/Whisper worker runs under <code>localtranscription/.venv-asr</code>; a persistent fingerprint worker runs under <code>hear/.venv</code>. Do not install each project&#39;s packages into the other environment. A small localhost-only coordinator may communicate with both workers over JSON lines and expose the versioned evaluation contract to n8n.</li>
@@ -249,26 +249,26 @@ AND defects.withinThreshold
 <li>Add ffmpeg/signal checks and a versioned JSON result schema.</li>
 <li>Run it over every speech segment in <code>v2026.39.5-22.57</code>; label the known bad segment and the lowest-ranked controls by listening.</li>
 </ul>
-<h4>Phase B — candidate manifests and replay</h4>
+<h4>Phase B, candidate manifests and replay</h4>
 <ul>
 <li>Implement the per-segment directory and atomic manifests.</li>
 <li>Replay synthetic three-attempt sets, including wrong words, wrong voice, clipping, silence and malformed files.</li>
 <li>Prove deterministic fallback selection and resume without regeneration.</li>
 </ul>
-<h4>Phase C — n8n shadow mode</h4>
+<h4>Phase C, n8n shadow mode</h4>
 <ul>
 <li>Add the two sub-workflows.</li>
 <li>Keep production using its current selected files, but evaluate and record them without gating publication.</li>
 <li>Verify node connections, run with pinned side-effect boundaries, and inspect one complete shadow episode.</li>
 </ul>
-<h4>Phase D — fail-closed production gate</h4>
+<h4>Phase D, fail-closed production gate</h4>
 <ul>
 <li>Replace the current <code>Generate audio</code> branch.</li>
 <li>Stop before imaging/publication if any segment is degraded; send the review notification.</li>
 <li>Publish only after workflow validation, connection read-back and a no-publish end-to-end run.</li>
 </ul>
-<h4>Phase E — optional automatic fallback publication</h4>
-<p>Consider allowing a degraded best-of-three candidate to continue only after the calibration corpus shows no false accepts and the user explicitly chooses that policy. Until then, “fall back to best” means retain and present the best candidate for review, not silently publish it.</p>
+<h4>Phase E, optional automatic fallback publication</h4>
+<p>Consider allowing a degraded best-of-three candidate to continue only after the calibration corpus shows no false accepts and the user explicitly chooses that policy. Until then, &quot;fall back to best&quot; means retain and present the best candidate for review, not silently publish it.</p>
 <h2>Validation plan</h2>
 <ol>
 <li>Freeze the current Brook and Conrad reference clips and hashes.</li>
@@ -280,7 +280,7 @@ AND defects.withinThreshold
 <li>Run a shadow production episode, retaining all attempts and comparing automatic choices with listening judgements.</li>
 <li>Enable fail-closed production selection only after the shadow run has no false accepts.</li>
 </ol>
-<h2>Implementation evidence — 2026-09-26</h2>
+<h2>Implementation evidence, 2026-09-26</h2>
 <ul>
 <li>Added <code>scripts/speech_attempt_store.py</code> in <code>localtranscription</code>. It writes candidate audio, generation metadata, evaluation evidence and <code>selected.json</code> atomically under <code>~/ComfyUI-Shared/output/pcb010-runs/&lt;mediaRunId&gt;/speech/&lt;segmentId&gt;/</code>.</li>
 <li>Attempt writes are idempotent by content hash and immutable on conflict. Selection is likewise immutable; stale identity fields are rejected rather than overwritten.</li>
@@ -338,31 +338,31 @@ AND defects.withinThreshold
 </ul>
 <h2>Next action</h2>
 <p>Build the offline evaluator and calibration packet first: score all speech segments from <code>v2026.39.5-22.57</code> against their source lines and Brook/Conrad reference clips, then listen to the lowest-ranked and known-problem samples to label which defects the transcript and fingerprint scores miss.</p>
-<h2>PCB-022 evaluator-contract change v0.2.0 — 2026-09-28</h2>
-<p>Brook confirmed a real defect in the degraded-fallback selector, diagnosed against run <strong>3092</strong> segment 14 (&quot;Verba Legis / Ratio Legis&quot;): all three attempts failed, and the pipeline selected attempt <strong>2</strong> — by far the worst (WER 0.846, fluent nonsense) — over attempts 1 and 3 (WER 0.154 each).</p>
-<p>Root cause, in <code>localtranscription/scripts/speech_candidate_evaluator.py</code> (<code>build_rank_vector</code>, contract v0.1.5): the rank vector compared <code>missingWords</code>/<code>addedWords</code> (positions 4–5) <strong>before</strong> WER, and those fields were raw length deltas — <code>max(0, len diff)</code> — not alignment-derived S/D/I. A same-length garble (0 missing, 1 added) therefore outranked a near-correct attempt that dropped one word. <code>protectedTermFailures</code> was unimplemented (<code>None</code>), and the perceptual-defect dimension was a 0.0 placeholder.</p>
+<h2>PCB-022 evaluator-contract change v0.2.0, 2026-09-28</h2>
+<p>Brook confirmed a real defect in the degraded-fallback selector, diagnosed against run <strong>3092</strong> segment 14 (&quot;Verba Legis / Ratio Legis&quot;): all three attempts failed, and the pipeline selected attempt <strong>2</strong>, by far the worst (WER 0.846, fluent nonsense), over attempts 1 and 3 (WER 0.154 each).</p>
+<p>Root cause, in <code>localtranscription/scripts/speech_candidate_evaluator.py</code> (<code>build_rank_vector</code>, contract v0.1.5): the rank vector compared <code>missingWords</code>/<code>addedWords</code> (positions 4 to 5) <strong>before</strong> WER, and those fields were raw length deltas, <code>max(0, len diff)</code>, not alignment-derived S/D/I. A same-length garble (0 missing, 1 added) therefore outranked a near-correct attempt that dropped one word. <code>protectedTermFailures</code> was unimplemented (<code>None</code>), and the perceptual-defect dimension was a 0.0 placeholder.</p>
 <p>Fix, shipped as a versioned evaluator-contract change <strong><code>pcb-010-evaluator-v0.2.0</code></strong> (commit <code>2e9e7d4</code> in <code>localtranscription</code>, per PCB-022&#39;s &quot;no silent tweak&quot; rule):</p>
 <ul>
 <li>New <code>_word_confusion</code>: Levenshtein backtrace producing jiwer-compatible substitutions/deletions/insertions (Morris 2004 formulation); <code>missingWords = S + D</code>, <code>addedWords = I</code>.</li>
-<li>Rank vector rebalanced: <code>technical, voiceTop, -protectedTermFailures, -WER, -S, -D, -I, margin, targetScore, -defects, -attempt</code> — WER promoted above the counts, so the headline transcript-closeness measure can no longer be outranked by a length artefact.</li>
-<li><code>protected_terms</code> implemented per episode: <code>evaluate_candidate(..., protected_terms=[...])</code> counts protected terms absent from the observed transcript, recording both the count and the exact misses (<code>protectedTermMisses</code>); the bridge (<code>pcb010_evaluator_api.py</code>) accepts an optional <code>protectedTerms</code> list. Not yet passed by any workflow caller — wired but inert until the caller change.</li>
+<li>Rank vector rebalanced: <code>technical, voiceTop, -protectedTermFailures, -WER, -S, -D, -I, margin, targetScore, -defects, -attempt</code>. WER promoted above the counts, so the headline transcript-closeness measure can no longer be outranked by a length artefact.</li>
+<li><code>protected_terms</code> implemented per episode: <code>evaluate_candidate(..., protected_terms=[...])</code> counts protected terms absent from the observed transcript, recording both the count and the exact misses (<code>protectedTermMisses</code>); the bridge (<code>pcb010_evaluator_api.py</code>) accepts an optional <code>protectedTerms</code> list. Not yet passed by any workflow caller, wired but inert until the caller change.</li>
 </ul>
-<p>Re-selection over 3092&#39;s stored evidence (deterministic, no regeneration): segment 14 now selects attempt <strong>3</strong>; segments 0, 4, 16 and 24 select unchanged. Verified against real audio with a 10-check script: WER reproduction (0.154/0.846/0.154), S/D/I derivation (21/0/1 for attempt 2), protected-term counting, and the new selector picking attempt 3 while remaining degraded. The running evaluator service still reports v0.1.5 — it must be restarted to pick up v0.2.0 before the next live run.</p>
-<h2>Workflow wiring updated for evaluator v0.2.0 — 2026-09-28</h2>
+<p>Re-selection over 3092&#39;s stored evidence (deterministic, no regeneration): segment 14 now selects attempt <strong>3</strong>; segments 0, 4, 16 and 24 select unchanged. Verified against real audio with a 10-check script: WER reproduction (0.154/0.846/0.154), S/D/I derivation (21/0/1 for attempt 2), protected-term counting, and the new selector picking attempt 3 while remaining degraded. The running evaluator service still reports v0.1.5, it must be restarted to pick up v0.2.0 before the next live run.</p>
+<h2>Workflow wiring updated for evaluator v0.2.0, 2026-09-28</h2>
 <p>Both drafts updated and read back (parent <code>NZ55uYGj90xC5ZFq</code>, child <code>b9BQXHBKBQTa2scx</code>; both still unpublished, node-level validation clean):</p>
 <ul>
 <li>Child trigger and the parent&#39;s <code>Qualify each speech segment</code> caller now carry an optional <code>protectedTerms</code> (array of strings) input; the child&#39;s <code>Initialise qualification state</code> normalises it and <code>Build evaluator HTTP request</code> adds it to the <code>/evaluate</code> body. The parent does not supply a term list yet, so the field stays inert (<code>|| []</code>) until a protected-terms source exists.</li>
 <li><code>Build final selections</code> in the parent now defaults its fallback <code>selectionReason</code> to the bridge&#39;s actual reason string <code>deterministic_best_after_three_failures</code> (was the stale <code>best_after_three_passes</code>), and the final map no longer reintroduces the stale string.</li>
 </ul>
-<p>Selection now flows entirely from the bridge&#39;s v0.2.0 <code>rankVector</code> — no ranking logic lives in the workflow. Remaining before a live run: restart the evaluator service (it still reports v0.1.5) and bridge-level smoke-test <code>/evaluate</code> against a real candidate.</p>
-<h2>Evaluator service live on v0.2.0 — 2026-09-28</h2>
+<p>Selection now flows entirely from the bridge&#39;s v0.2.0 <code>rankVector</code>, no ranking logic lives in the workflow. Remaining before a live run: restart the evaluator service (it still reports v0.1.5) and bridge-level smoke-test <code>/evaluate</code> against a real candidate.</p>
+<h2>Evaluator service live on v0.2.0, 2026-09-28</h2>
 <ul>
-<li>Restarted the launchd job <code>com.brookjordan.podcast-evaluator</code> and found the health endpoint still reporting v0.1.5: the bridge (<code>pcb010_evaluator_api.py</code>) hardcoded the version string in three places instead of importing <code>EVALUATOR_VERSION</code>. Fixed (commit <code>892306e</code>), restarted again — <code>/healthz</code> now reports <code>pcb-010-evaluator-v0.2.0</code>.</li>
+<li>Restarted the launchd job <code>com.brookjordan.podcast-evaluator</code> and found the health endpoint still reporting v0.1.5: the bridge (<code>pcb010_evaluator_api.py</code>) hardcoded the version string in three places instead of importing <code>EVALUATOR_VERSION</code>. Fixed (commit <code>892306e</code>), restarted again, <code>/healthz</code> now reports <code>pcb-010-evaluator-v0.2.0</code>.</li>
 <li>Bridge-level smoke test passed: posted 3092 segment 14 attempt 2&#39;s real audio to <code>/evaluate</code> under shadow run <code>smoke-v020</code> with <code>protectedTerms: [&quot;verba legis&quot;,&quot;ratio legis&quot;]</code>. Response carried the full v0.2.0 contract: WER 0.846, S/D/I 21/0/1, missing 21 / added 1, <code>protectedTermFailures: 2</code> with both terms listed as misses, and the 11-position rank vector with WER at position 4 and protected terms at position 3. Smoke evidence removed afterwards.</li>
 <li>Both workflows remain aligned and unpublished. The pipeline is ready for the next live test run whenever Brook schedules it.</li>
 </ul>
-<h2>Production cutover — 2026-09-28</h2>
-<p>Execution <strong>3143</strong> (first run on evaluator v0.2.0) succeeded end to end: 25 spoken segments, 6 degraded fallbacks (0, 2, 4, 5, 10, 16), publication verified — folder <code>v2026.40.1-10.28</code>, commit <code>85ccefde</code>. On-disk evaluations carry the new contract (S/D/I alignment counts, protected-term evidence, 11-position rank vector with WER at position 4). Brook then authorised production promotion.</p>
+<h2>Production cutover, 2026-09-28</h2>
+<p>Execution <strong>3143</strong> (first run on evaluator v0.2.0) succeeded end to end: 25 spoken segments, 6 degraded fallbacks (0, 2, 4, 5, 10, 16), publication verified, folder <code>v2026.40.1-10.28</code>, commit <code>85ccefde</code>. On-disk evaluations carry the new contract (S/D/I alignment counts, protected-term evidence, 11-position rank vector with WER at position 4). Brook then authorised production promotion.</p>
 <p>Published both workflows after the live proof: child <code>b9BQXHBKBQTa2scx</code> first (publish requires referenced sub-workflows active), then parent <code>NZ55uYGj90xC5ZFq</code>. Verified: both <code>active: true</code> with <code>activeVersionId</code> equal to the exact drafts 3143 exercised (<code>41c74790…</code> / <code>72378aa5…</code>). Schedule trigger is live at 04:30, 12:10 and 18:00 Asia/Singapore. The old scheduled builder <code>S9v0UpCVYcrtVJH4</code> remains inactive (verified before cutover).</p>
 <p>Still open, recorded deliberately: Telegram publication message does not yet list degraded segments; public stats still lack per-attempt generation time/speed ratio and rich per-criterion evidence (PCB-020 remainder); protected terms are plumbed but no workflow caller supplies a term list yet; PCB-023 (expose all attempts with per-criterion scores) unstarted.</p>
 

@@ -86,16 +86,16 @@ version lives in the author's Obsidian vault.</p>
 <li>A real manual execution records the manifest before media generation begins.</li>
 </ul>
 <h2>Progress</h2>
-<p>Work is in the non-live workflow <code>2k7x4U8GgLeSFpRE</code> (&quot;TEMP TEST — Podcast — YuE2 + LTX-2.5&quot;), which Brook has handed over for direct editing. The preference order is <strong>wired Ethernet, then wireless LAN, then Tailscale</strong> — note this supersedes the ordering originally recorded in the handoff, which put Tailscale before WAN.</p>
+<p>Work is in the non-live workflow <code>2k7x4U8GgLeSFpRE</code> (&quot;TEMP TEST. Podcast. YuE2 + LTX-2.5&quot;), which Brook has handed over for direct editing. The preference order is <strong>wired Ethernet, then wireless LAN, then Tailscale</strong>, note this supersedes the ordering originally recorded in the handoff, which put Tailscale before WAN.</p>
 <p>Done and verified by read-back:</p>
 <ul>
 <li>Replaced the static <code>LLM config</code> Set node with a Code node of the same name that probes each route candidate from inside the n8n container and emits one manifest. It preserves the field names <code>comfyHost</code>, <code>comfyPort</code>, <code>llmHost</code> and <code>serviceHost</code>, so all twelve downstream <code>comfyHost</code> consumers and seven <code>llmHost</code> consumers needed no change.</li>
 <li>Probes the exact LTX GGUF through <code>UnetLoaderGGUF</code>&#39;s option list rather than a filesystem or <code>diffusion_models</code> listing, so &quot;file on disk&quot; and &quot;registered by the running profile&quot; stay distinct.</li>
 <li>Records per-candidate reachability, address-range route class, latency, and failure kind, and stops at the first route that answers. Measured cost is ~2.7 s while Ethernet is absent, ~12 ms once a preferred route answers.</li>
 <li>Fail-closed when no route answers, naming each checked address and its failure.</li>
-<li>Fixed <code>Collate intro song</code>, which fetched the intro WAV from port <code>8189</code> — the retired MiniMax music profile. It now uses the selected <code>comfyHost</code>/<code>comfyPort</code>. No node in the workflow references <code>8189</code> any more.</li>
+<li>Fixed <code>Collate intro song</code>, which fetched the intro WAV from port <code>8189</code>, the retired MiniMax music profile. It now uses the selected <code>comfyHost</code>/<code>comfyPort</code>. No node in the workflow references <code>8189</code> any more.</li>
 <li>Added <code>Start YuE2 server</code>, an SSH step running the new idempotent <code>the local vault/.local/bin/yue-server-up</code> on the MacBook. It leaves a healthy server alone and never stops or reconfigures anything, so none of the MiniMax-era kill/restart behaviour returns. It runs before the manifest so the YuE probe reflects a server that has had a chance to start.</li>
-<li>Replaced <code>TEST — YuE2 synth</code> — a MiniMax Music 3 ComfyUI graph with the &quot;ComfyUI - music&quot; credential — with an HTTP <code>POST</code> to the autodetected <code>yueHost</code>/<code>yuePort</code> <code>/synth</code>. The server answers <code>{&quot;id&quot;:&quot;...&quot;}</code> immediately, which is the shape <code>TEST — YuE2 materialise audio</code> already consumed, so that node&#39;s contract was unchanged.</li>
+<li>Replaced <code>TEST — YuE2 synth</code>, a MiniMax Music 3 ComfyUI graph with the &quot;ComfyUI - music&quot; credential, with an HTTP <code>POST</code> to the autodetected <code>yueHost</code>/<code>yuePort</code> <code>/synth</code>. The server answers <code>{&quot;id&quot;:&quot;...&quot;}</code> immediately, which is the shape <code>TEST — YuE2 materialise audio</code> already consumed, so that node&#39;s contract was unchanged.</li>
 <li>Extended <code>Parse song spec</code> to emit the YuE2 request fields (<code>yue_style</code>, <code>yue_lyrics</code>, <code>yue_duration</code>, <code>yue_steps</code>, <code>yue_output_format</code>) alongside the MiniMax ones, by surgical insertion into the existing code rather than a rewrite.</li>
 <li>Added a fail-closed gate for YuE2 and one for the exact LTX GGUF, both verified to fire and to pass.</li>
 </ul>
@@ -104,7 +104,7 @@ version lives in the author's Obsidian vault.</p>
 <h3>Verification</h3>
 <ul>
 <li>Route probing and both gates: executions <code>2536</code> (passes with YuE2 up) and <code>2539</code> (fails closed with &quot;YuE2 preflight failed. nothing is listening on 192.168.0.25 port 8087 via the wlan route. Run yue-server-up on the MacBook.&quot;). Gate messages deliberately contain no colon, because n8n splits an error on the first colon and otherwise tears <code>host:port</code> into message and description.</li>
-<li>Full audio path: execution <code>2541</code>, and again as a regression at <code>2542</code> — submit, SSH materialise, and ComfyUI <code>/api/view</code> fetch, producing <code>intro_&lt;runId&gt;_00001.wav</code>, <code>audio/x-wav</code>, 1.54 MB, ~31 s including first-request model load.</li>
+<li>Full audio path: execution <code>2541</code>, and again as a regression at <code>2542</code>, submit, SSH materialise, and ComfyUI <code>/api/view</code> fetch, producing <code>intro_&lt;runId&gt;_00001.wav</code>, <code>audio/x-wav</code>, 1.54 MB, ~31 s including first-request model load.</li>
 <li>Workflow read-back: 98 nodes, 118 edges, all seventeen structural checks pass.</li>
 <li>Reusable smoke test kept as <code>SMOKE TEST — YuE2 audio path</code> (<code>rTHvmguHV8KSoBqH</code>); the throwaway route probe was archived.</li>
 </ul>
@@ -115,14 +115,14 @@ version lives in the author's Obsidian vault.</p>
 <li>Consider applying the same <code>comfyHost</code> autodetection to production <code>S9v0UpCVYcrtVJH4</code>, which still hardcodes everything to a single <code>llmServer</code> name and still fetches final media from the retired port <code>8189</code>.</li>
 </ul>
 <h3>Decided: keep the ComfyUI profile lifecycle</h3>
-<p>The nine residual lifecycle nodes <strong>stay</strong>. They are not MiniMax-era cruft. The isolated LTX profile is deliberate and self-verifying: <code>Assert isolated LTX ComfyUI ready</code> pins ComfyUI <code>0.35.0</code>, asserts the running argv contains <code>--disable-all-custom-nodes</code>, <code>ComfyUI-GGUF</code> and the <code>/comfyui-ltx.db</code> database, and checks that <code>UnetLoaderGGUF</code>, <code>CLIPLoader</code> and <code>VAELoader</code> advertise the exact LTX GGUF, text encoder and VAE, plus the native <code>LTXVCropGuides</code> and <code>SaveVideo</code> nodes. That is a stronger capability gate than the manifest&#39;s own LTX check, and it is the mechanism that keeps the LTX profile isolated from every other custom node. The MiniMax-era <em>music</em> profile switch, which was the aggressive behaviour Brook objected to, is already gone — as is the port <code>8189</code> it depended on.</p>
+<p>The nine residual lifecycle nodes <strong>stay</strong>. They are not MiniMax-era cruft. The isolated LTX profile is deliberate and self-verifying: <code>Assert isolated LTX ComfyUI ready</code> pins ComfyUI <code>0.35.0</code>, asserts the running argv contains <code>--disable-all-custom-nodes</code>, <code>ComfyUI-GGUF</code> and the <code>/comfyui-ltx.db</code> database, and checks that <code>UnetLoaderGGUF</code>, <code>CLIPLoader</code> and <code>VAELoader</code> advertise the exact LTX GGUF, text encoder and VAE, plus the native <code>LTXVCropGuides</code> and <code>SaveVideo</code> nodes. That is a stronger capability gate than the manifest&#39;s own LTX check, and it is the mechanism that keeps the LTX profile isolated from every other custom node. The MiniMax-era <em>music</em> profile switch, which was the aggressive behaviour Brook objected to, is already gone, as is the port <code>8189</code> it depended on.</p>
 <h2>Blocker found 2026-09-16: container DNS, and it is breaking production</h2>
 <p>The test run of <code>2k7x4U8GgLeSFpRE</code> (execution <code>2543</code>) cleared ComfyUI restart, <code>Start YuE2 server</code> and the endpoint manifest, then failed at the first external call, <code>Fetch Repo Folders</code>, after 25 s with <code>The DNS server returned an error, perhaps the server is offline</code>.</p>
 <p>Diagnosis, using <code>Execute Command</code> inside the n8n container:</p>
 <ul>
 <li>The container&#39;s only resolver is Docker&#39;s <code>127.0.0.11</code>, which forwards to <code>100.100.100.100</code> (Tailscale MagicDNS), because that is the sole entry in the <code>dns:</code> list of both the <code>n8n</code> and <code>n8n-worker</code> services.</li>
 <li><code>nslookup api.github.com 100.100.100.100</code> returns <strong>SERVFAIL</strong> from inside the container, but the <strong>same query succeeds from the MacBook</strong> (<code>20.205.243.168</code>). The tailnet DNS configuration is therefore fine; the NAS Tailscale container&#39;s forwarding is broken.</li>
-<li><code>1.1.1.1</code>, <code>8.8.8.8</code> and the home gateway <code>192.168.0.1</code> all resolve public names <strong>from inside the container</strong>, so outbound DNS is not blocked — only the configured resolver is broken.</li>
+<li><code>1.1.1.1</code>, <code>8.8.8.8</code> and the home gateway <code>192.168.0.1</code> all resolve public names <strong>from inside the container</strong>, so outbound DNS is not blocked, only the configured resolver is broken.</li>
 <li>IP-based calls are unaffected, which is why the ComfyUI, Ollama and YuE2 path worked throughout and the fault looked selective.</li>
 </ul>
 <p>Consequences, verified from execution history:</p>
@@ -157,7 +157,7 @@ version lives in the author's Obsidian vault.</p>
 </tr>
 <tr>
 <td><code>194.242.2.3</code> (Mullvad)</td>
-<td>—</td>
+<td>n/a</td>
 <td>REFUSED</td>
 </tr>
 <tr>
@@ -173,7 +173,7 @@ version lives in the author's Obsidian vault.</p>
 <tr>
 <td><code>9.9.9.9</code> / <code>149.112.112.112</code> (Quad9)</td>
 <td>resolves</td>
-<td>—</td>
+<td>n/a</td>
 </tr>
 <tr>
 <td><code>100.100.100.100</code> (MagicDNS)</td>
@@ -182,11 +182,11 @@ version lives in the author's Obsidian vault.</p>
 </tr>
 </tbody></table>
 <p>The breakage window matches the shutdown: production <code>2529</code> (15 Sep 20:30) still got through every network call and failed on an unrelated Ollama timeout; by <code>2531</code> (16 Sep 04:10) both the run and its alert were DNS-failing.</p>
-<p>The tailnet&#39;s own DNS config is empty — <code>nameservers: {&quot;dns&quot;: []}</code>, <code>split-dns: {}</code>, <code>searchPaths: []</code>, <code>magicDNS: true</code> — so MagicDNS has no configured upstream and falls back to each host&#39;s own resolvers. The MacBook has working DHCP resolvers to catch it; the NAS has only the dead Mullvad addresses, so it SERVFAILs. <code>Executing Command</code> inside the n8n container confirmed all of the above from the NAS side.</p>
+<p>The tailnet&#39;s own DNS config is empty, <code>nameservers: {&quot;dns&quot;: []}</code>, <code>split-dns: {}</code>, <code>searchPaths: []</code>, <code>magicDNS: true</code>, so MagicDNS has no configured upstream and falls back to each host&#39;s own resolvers. The MacBook has working DHCP resolvers to catch it; the NAS has only the dead Mullvad addresses, so it SERVFAILs. <code>Executing Command</code> inside the n8n container confirmed all of the above from the NAS side.</p>
 <p>Changing the address shown under &quot;Local DNS settings&quot; in the Tailscale DNS console to <code>192.168.0.169</code> did <strong>not</strong> fix it: MagicDNS still SERVFAILs and the API still reports zero configured nameservers, so that field is not the upstream MagicDNS uses. The dead address must be configured in the <strong>NAS host&#39;s own network settings</strong> (UGOS network DNS), which is what MagicDNS forwards to.</p>
 <p>Fixes, in order of preference:</p>
 <ol>
-<li><strong>Replace the Mullvad addresses in the NAS&#39;s own DNS configuration</strong> with Quad9 (<code>9.9.9.9</code>, <code>149.112.112.112</code>) — Mullvad&#39;s own recommendation, and verified resolving from this network — or the LAN resolver <code>192.168.0.169</code>.</li>
+<li><strong>Replace the Mullvad addresses in the NAS&#39;s own DNS configuration</strong> with Quad9 (<code>9.9.9.9</code>, <code>149.112.112.112</code>). Mullvad&#39;s own recommendation, and verified resolving from this network, or the LAN resolver <code>192.168.0.169</code>.</li>
 <li><strong>Redeploy the n8n stack</strong> so it carries its own resolver (already written into the compose, see below) and stops depending on MagicDNS entirely.</li>
 <li><strong>Restart the NAS <code>tailscale</code> container</strong> if its daemon has stopped applying control-plane DNS updates.</li>
 </ol>
@@ -195,5 +195,7 @@ version lives in the author's Obsidian vault.</p>
 <ul>
 <li>2026-09-15 environment and NAS preflight conversation</li>
 </ul>
+<h2>Claim released, 2026-11-09</h2>
+<p>Released by <code>claim-sweep.py</code> (ERL-013): claimed by dsh-agent, and the note had not changed for 15.9 days (file modification time, read 2026-11-09T08:35Z). The ticket returns to the frontier with its progress above intact. A claimant still working on it can re-claim it.</p>
 
 </body></html>

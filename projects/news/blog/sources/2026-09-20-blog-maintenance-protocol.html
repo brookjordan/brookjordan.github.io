@@ -20,34 +20,34 @@ mirrors this content and is the copy most agents will read first.</p>
 <h2>Where things live</h2>
 <ul>
 <li><strong>Build workspace (canonical build source):</strong> <code>the local vault/Documents/hermes/podcast-blog-preview-20260920/</code><ul>
-<li><code>build.ts</code> — the build. <code>node build.ts</code> from that directory. Reads senior-accepted
+<li><code>build.ts</code>, the build. <code>node build.ts</code> from that directory. Reads senior-accepted
 drafts, renders posts + index, re-stages banner images, re-renders the sanitised
 <code>sources/</code> snapshots. Uses <code>marked</code>/<code>yaml</code> from the localimagegen <code>node_modules</code>
 (no local install needed).</li>
-<li><code>meta.ts</code> — editorial layer: display title, blurb, topic per post ID. Edit titles
+<li><code>meta.ts</code>, editorial layer: display title, blurb, topic per post ID. Edit titles
 and blurbs here, never in the drafts.</li>
-<li><code>image-plan.ts</code> — per-post banner: localimagegen master (scene, model rotation) →
+<li><code>image-plan.ts</code>, per-post banner: localimagegen master (scene, model rotation) →
 staged <code>img/&lt;id&gt;-banner.webp</code>.</li>
-<li><code>citations.ts</code> — per-post source list → public <code>sources/*.html</code> snapshot pages.</li>
-<li><code>render-sources.py</code> — renders cited vault/repo notes into sanitised public snapshots.
+<li><code>citations.ts</code>, per-post source list → public <code>sources/*.html</code> snapshot pages.</li>
+<li><code>render-sources.py</code>, renders cited vault/repo notes into sanitised public snapshots.
 Invoked by <code>build.ts</code>; can run alone.</li>
-<li><code>verify.py</code> — acceptance checks. Must be all-PASS after every build.</li>
+<li><code>verify.py</code>, acceptance checks. Must be all-PASS after every build.</li>
 </ul>
 </li>
 <li><strong>Drafts + dispositions (canonical post content):</strong>
 <code>the local vault/Documents/hermes/podcast-blog-drafts-20260919/senior/</code>
 (<code>accepted/*.md</code>, <code>dispositions.json</code>). Only <code>disposition: accepted-draft</code> rows build.</li>
 <li><strong>Deployment target:</strong> site repo <code>brookjordan.github.io</code>, path <code>projects/news/blog/</code>.
-Deployment target only — never edit posts there.</li>
+Deployment target only, never edit posts there.</li>
 <li><strong>Banner masters (read-only):</strong> <code>the local vault/git/brookjordan/localimagegen/masters/</code>
 (recompressed 1280w q82 WebP via <code>cwebp</code>, cached in <code>/tmp/blog-img</code>).</li>
 </ul>
 <h2>Standard update cycle</h2>
 <ol>
 <li>Edit the draft <code>.md</code> in <code>senior/accepted/</code> (prose) and/or <code>meta.ts</code> (title/blurb/topic).</li>
-<li><code>node build.ts</code> in the workspace — also re-renders <code>sources/</code> snapshots from the
+<li><code>node build.ts</code> in the workspace, also re-renders <code>sources/</code> snapshots from the
 vault, so vault edits flow through.</li>
-<li><code>python3 verify.py</code> — all-PASS required (post count, held-slot exclusion,
+<li><code>python3 verify.py</code>, all-PASS required (post count, held-slot exclusion,
 private-path leak scan for <code>/Users/…</code> and its citation links, link resolution, branding,
 clean tree).</li>
 <li>Deploy: <code>rsync -a --delete preview/ &lt;site-repo&gt;/projects/news/blog/</code>; in the site
@@ -73,8 +73,8 @@ preamble (the build parses the evidence window from it, then strips the line),
 The featured post on the index is always the newest evidence window.</p>
 <h2>Gates a new post must pass (inherited from the drafting swarm)</h2>
 <ul>
-<li>450–700 prose words (word floor enforced by the original intake gate; note it was
-applied inconsistently in the 2026-09-19 batch — 23 accepted drafts measure below it).</li>
+<li>450 to 700 prose words (word floor enforced by the original intake gate; note it was
+applied inconsistently in the 2026-09-19 batch, 23 accepted drafts measure below it).</li>
 <li>≥2 source notes citing real vault/repo evidence; no invented timestamps or quotes.</li>
 <li>Prescribed headings, no placeholders, no wikilinks, unslop checker exit 0.</li>
 <li>Bounded wording: no claim the evidence does not grant.</li>
@@ -84,14 +84,14 @@ applied inconsistently in the 2026-09-19 batch — 23 accepted drafts measure be
 wikilinks/obsidian links flattened, personal paths rewritten, internal plumbing
 mentions removed). Keep must-stay-private material out of cited notes, or in a
 separate uncited note. If a cited note becomes sensitive later, remove it from
-<code>citations.ts</code> and rebuild — the post just shows fewer sources.</p>
+<code>citations.ts</code> and rebuild, the post just shows fewer sources.</p>
 <h2>New banners</h2>
 <p>Each post has a <strong>bespoke</strong> banner, rendered through the localimagegen engine and served from the
-assets share — not taken from the masters corpus and not committed to git. The full design and
+assets share, not taken from the masters corpus and not committed to git. The full design and
 pipeline are in the bespoke banner render pass packet.</p>
 <p>Short version: add an entry to <code>render/render-plan.json</code> (concept from the post&#39;s title/quip, scene
-family per the topic mapping — music/workflow→<code>signage</code>, incidents→<code>dragon</code>, cutover/migration→<code>van</code>,
-models/video→<code>spirit</code>, origins→<code>kingdom</code> — a model, a step count, and a cinematic prompt carrying the
+family per the topic mapping, music/workflow→<code>signage</code>, incidents→<code>dragon</code>, cutover/migration→<code>van</code>,
+models/video→<code>spirit</code>, origins→<code>kingdom</code>, a model, a step count, and a cinematic prompt carrying the
 house patch motif), point <code>image-plan.ts</code> at
 <code>https://assets.brook.dev/podcast/blog-banners/&lt;id&gt;-banner.webp</code>, then run
 <code>render/tools/run-detached.sh</code> (resumable; <code>--only &lt;id&gt;</code> for one). Seed 42, 16:9 1280×720, <code>cwebp -q 82</code>

@@ -20,7 +20,7 @@ version lives in the author's Obsidian vault.</p>
 <p>The current GraphQL publisher failed reproducibly at an 8.8 MB base64 payload but reached GitHub normally with a single 2.05 MB asset, so this decision removes large binaries from that transport path rather than depending on batch sizing.</p>
 <h2>Evidence</h2>
 <ul>
-<li>The 2026-08-17 n8n diagnostic replay reproduced HTTP 499 for the complete GraphQL payload and received GitHub’s normal <code>STALE_DATA</code> response for the smaller control requests.</li>
+<li>The 2026-08-17 n8n diagnostic replay reproduced HTTP 499 for the complete GraphQL payload and received GitHub&#39;s normal <code>STALE_DATA</code> response for the smaller control requests.</li>
 <li>the PodCast Builder project map records the approved delivery split.</li>
 </ul>
 

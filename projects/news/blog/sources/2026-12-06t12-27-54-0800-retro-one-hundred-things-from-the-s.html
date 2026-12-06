@@ -1,0 +1,158 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Source: The 100-item PCB-083 retrospective — PodCast Builder devlog</title>
+<style>
+body{max-width:760px;margin:2.5rem auto;padding:0 1.2rem;font-family:ui-sans-serif,system-ui,sans-serif;background:#16181f;color:#dfe2ea;line-height:1.65}
+a{color:#7aa2f7} h1,h2{line-height:1.25} code{background:#262a33;padding:.1em .35em;border-radius:4px;font-size:.9em}
+pre{background:#1d2027;padding:1rem;border-radius:8px;overflow-x:auto} .meta{color:#8b90a0;font-size:.85rem}
+.back{font-size:.85rem} .backnote{background:#262a33;border:1px solid #333;border-radius:8px;padding:.8rem 1rem;font-size:.85rem;color:#aeb3c2}
+</style></head><body>
+<p class="back"><a href="../index.html">← PodCast Builder devlog</a></p>
+<p class="backnote">This is a public snapshot of a private project-tracking note, sanitised for
+publication: internal links, status metadata and personal paths are removed. The live private
+version lives in the author's Obsidian vault.</p>
+<h1>The 100-item PCB-083 retrospective</h1>
+<h1>One hundred things from the six-worker story night</h1>
+<p>Private working retrospective for PCB-083. All times are Singapore time. The six lanes saved 556 research notes. Their evidence packets contain search snippets, bibliographic records and abstracts. The supervisor made separate source checks. The blog comparisons at the end are editorial leads.</p>
+<h2>How the shift got built</h2>
+<ol>
+<li>At 00:48:32, six seats came up on one local Qwen4 server. Each got a different research question: materials, shadows, sound, feeling, belief or voice.</li>
+<li>Six came from an earlier long-output pilot that returned 20 of 21 stories at about 217 aggregate tokens a second. The faster eight-seat figure came from a short probe. This night&#39;s throughput measured research notes.</li>
+<li>The archive inventory found 85 old story files and 69 distinct texts. All 69 got a comparison note during the run.</li>
+<li>The team also had 168 merged forms from the previous survey. Each new case saw a rotating sample of three, so a branch could bump into an existing form without loading the whole library.</li>
+<li>The first note landed at 00:54:08, about five and a half minutes after launch. All six seed notes were in by 00:56:42.</li>
+<li>The runner saved the search packet before asking Qwen to write. A failed model request could still leave a useful record of what it had been given. <!-- claim-check: research-watch.py writes evidence.json before it calls read_answer --></li>
+<li>Every case started a fresh model request. A child received a query, the first 3,500 characters of its parent&#39;s note and a small corpus sample. That let the work branch without building a twelve-hour chat history.</li>
+<li>That same handover could cut off the bit a child needed. Case 550 explicitly found its inherited note truncated mid-entry.</li>
+<li>The normal recovery was one fresh request on a different search-engine set, then park the assignment and give the seat another. The later batch requeue was a deliberate exception for the shared server outage.</li>
+<li>The six seats stayed staffed at all 17 timed snapshots. The event tally in the worker ledger counted zero worker-thread exits. Most intervention happened at the assignment or shared-server level.</li>
+</ol>
+<p>[Runner source](the local vault/git/brookjordan/story-styles-research/tools/research-watch.py) · [Archive index](the local vault/git/brookjordan/story-styles-research/data/open-research/archive-index.ndjson) · <a href="the%20local%20vault/Documents/obsidian/Project%20tracking/podcast%20builder/Scratchpad/2026-12-06T00-37-51+0800%20-%20research%20-%20Baseline%20for%20expanding%20the%20story%20generator.md">Baseline</a> · [Worker ledger](the local vault/git/brookjordan/story-styles-research/data/open-research/events.ndjson)</p>
+<h2>The pace and the actual evidence</h2>
+<ol start="11">
+<li>The final count was 556 saved research notes. Material wrote 96, shadow 93, belief, feeling and voice 92 each, and sound 91.</li>
+<li>The median successful attempt took 7 minutes 5 seconds. Material&#39;s median was just under 7 minutes and feeling&#39;s just over 7 minutes. The counts are a pace measure.</li>
+<li>The first 11 timed intervals yielded 31–36 notes each. The next interval got 34, then the memory-abort interval got 17. Ordinary intervals resumed at 34, 34, 33 and 27.</li>
+<li>Of the 556 saved notes, 550 had a parent lead. That includes the archive comparisons, whose parent was an old-story reference.</li>
+<li>The notes proposed 1,631 searches. The queue takes at most the first three per note and ignores exact case-insensitive duplicates within a lane. Nineteen notes proposed none.</li>
+<li>Across all six seats, SearXNG started searches at least three seconds apart. Individual engines still reported rate limits and parsing trouble in otherwise successful replies.</li>
+<li>The saved packets contain 4,319 source slots and 3,505 distinct URL strings. A URL can be another copy of the same work, or a source with nothing to say about the question.</li>
+<li>Of those slots, 4,159 were search snippets and 160 were bibliographic records or abstracts. The evidence counts exclude the separate supervisor source checks.</li>
+<li>The unattended page-excerpt route produced three no-excerpt events and one unavailable-source event. I found zero <code>page excerpt</code> labels in the final saved case packets.</li>
+<li>Three saved notes had empty evidence packets, on Thai audio fiction, Khmer shadow theatre and a Persian narration lead. They preserve the questions and the search failures.</li>
+</ol>
+<p>[Worker ledger](the local vault/git/brookjordan/story-styles-research/data/open-research/events.ndjson) · [Queue snapshot](the local vault/git/brookjordan/story-styles-research/data/open-research/closeout/queue-at-close.sqlite) · [Case packets](the local vault/git/brookjordan/story-styles-research/data/open-research/cases)</p>
+<h2>Where search recovered, and where it fooled us</h2>
+<ol start="21">
+<li>SearXNG returned results on 698 requests, no results on 21, and 37 logged request errors. The individual engines inside SearXNG had their own failure counts.</li>
+<li>The direct Crossref fallback produced records on 52 calls. Five came back empty and one was rate-limited.</li>
+<li>At the first visible check, all 22 logged SearXNG request errors up to that point had a Crossref result and a saved case on the same lead. That verified continuity of the pipeline.</li>
+<li>Case 487 searched for Thai audio fiction involving a villain, a time reversal and a twist. SearXNG returned zero on the last attempt and Crossref returned 429. A separate search found a nearby recording. The exact combination stayed open.</li>
+<li>Three late SearXNG timeouts, cases 618, 625 and 629, each got five Crossref results. Only one of the five in case 618 had substantive text. That one was enough to start the Finnish plant-art trail.</li>
+<li>Case 550 asked about laughter and pathos in rakugo. The fallback handed it planning research and a paper about a chemical compound. The worker marked the rakugo-specific analysis as unverified.</li>
+<li>Case 155 asked about the narrator of Leskov&#39;s tale and got three domain-marketplace hits, a bare bibliography and an empty scholarly record. It identified the lack of evidence for the very term it had gone looking for, <em>skaz</em>.</li>
+<li>The worker who searched that marketplace again, case 387, got results about Singapore pension withdrawals among its first hits. The extra pass documents the search error without solving the Leskov question.</li>
+<li>Case 629 asked whether 呼揚 names a role in Noh. It got records that mentioned Noh or its texts, with no attestation of the queried term. It left a dictionary check as the next step.</li>
+<li>The first note saved after the model outage was about a UK company officer, downstream of an Icelandic Christmas-story query. The completion timestamp verified delivery. Its subject shows the limits of that signal.</li>
+</ol>
+<p>[Worker ledger](the local vault/git/brookjordan/story-styles-research/data/open-research/events.ndjson) · [Case 550](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000550-1/findings.md) · [Case 155](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000155-1/findings.md) · [Case 548](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000548-1/findings.md)</p>
+<h2>A detour that kept coming back</h2>
+<ol start="31">
+<li>The shadow worker first searched a stray ‘put color while bathing’ phrase at 03:03:27, after unrelated results entered a shadow-theatre comparison.</li>
+<li>It returned to variants at 03:44, 04:50, 05:37, 06:08 and 08:46. The starts span 5 hours 43 minutes. It did other work in between.</li>
+<li>The six passes occupied about 37 minutes 29 seconds of search-to-save time in total. The 08:46 archive pass that I initially described took 4 minutes 58 seconds.</li>
+<li>The archive pass changed the search route by adding a site restriction, then returned housing and dictionary pages among its hits. Its result count hid another topical miss.</li>
+<li>I parked queued continuation 484 and later literal repeat 1332. Both had zero attempts. The archive pass already under way finished and kept its receipts.</li>
+<li>One sibling detoured into a wedding headline through a result about a Hong Kong opera performer. It proposed a login interstitial and age-gap tabloids as follow-ups.</li>
+<li>I parked those two queued siblings, 1320 and 1322, and left the Cantonese opera playbill query 1321 available. The playbill question had a plausible connection to when a performance gives away its plot.</li>
+<li>Two earlier queued leads, 764 and 806, followed a stray password-list reference. Both were parked before dispatch. A new spelling and a different parent let near-duplicates survive the exact-text filter.</li>
+<li>Material ran a separate Orenburg takeaway detour in case 621 from 11:21:56 to 11:27:01. I parked its Instagram and Google business-listing follow-ups, 1657 and 1659.</li>
+<li>The mechanism is in the prompt and queue code. The worker is asked to follow its oddest hit, then any eligible <code>SEARCH:</code> line goes into the queue. A strange observation can become a new assignment without a separate relevance decision.</li>
+</ol>
+<p>[Worker ledger](the local vault/git/brookjordan/story-styles-research/data/open-research/events.ndjson) · [Case 483](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000483-1/findings.md) · [Case 621](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000621-1/findings.md) · [Queue snapshot](the local vault/git/brookjordan/story-styles-research/data/open-research/closeout/queue-at-close.sqlite)</p>
+<h2>The wake that stayed in the log</h2>
+<ol start="41">
+<li>At 01:28:38 the supervisor wrote its first checkpoint. It showed six active seats and 34 saved notes.</li>
+<li>At 08:09:46 the checkpoint showed 374 notes, but the first visible assistant check-in had still to arrive. Brook correctly called out the silence.</li>
+<li>I added a separate wake process that queued the check-in into this Codex thread and requested a resume. Its first queued receipt was 08:44:24. The first acknowledgement followed at 08:47:11.</li>
+<li>The first queue response warned that the thread already had an active writer. The acknowledgement is the evidence that the queued message still got through.</li>
+<li>The 08:50, 09:30, 10:10, 10:50 and 11:31 queue receipts also carried the active-writer warning. Each had a later acknowledgement.</li>
+<li>The checkpoint at 08:49:51 showed the shadow worker emitting 2,126 stream packets and zero answer characters. It saved case 483 at 08:51:37. Zero visible prose alone was a poor reason to cut it off.</li>
+<li>Across the stream-stage entries, 2,746 still had zero answer characters and 987 had some. Those are status observations, including repeated observations of the same attempts.</li>
+<li>The rejection rule for output repeated verbatim never fired in the ledger. The repeat I had to catch was in the branch searches, outside that check&#39;s scope.</li>
+<li>The wake process now looks for inference failures across at least four lanes since the latest saved note. On replay it flagged 09:08:55 and cleared at 09:30:45.</li>
+<li>The later guard alarms do not have a proven early-wake delivery. A regular 12:10 checkpoint was already pending, and the wake code suppresses a new delivery while an earlier one awaits acknowledgement.</li>
+</ol>
+<p>[Wake ledger](the local vault/git/brookjordan/story-styles-research/data/open-research/wakes.ndjson) · [Worker ledger](the local vault/git/brookjordan/story-styles-research/data/open-research/events.ndjson) · [Wake observer](the local vault/git/brookjordan/story-styles-research/tools/research-wake.py)</p>
+<h2>The shared machine went down, then came back</h2>
+<ol start="51">
+<li>At 09:07:15, oMLX aborted six requests on the shared Qwen4 model. It reported 25.4 GB of process usage against a 24.4 GB abort threshold.</li>
+<li>HTTP 507 said ‘Insufficient Storage’ on the worker side. The same-time oMLX log identifies the memory guard as the rejection mechanism. The upstream change in host headroom remains unexplained. <!-- claim-check: oMLX server.log at 09:07:15 and the worker ledger at 09:07:16 --></li>
+<li>The queue interpreted each failed request individually. Sixty-seven assignments ended up parked during the incident, including leads that had arrived after the original six requests.</li>
+<li>The server process stopped at 09:18:13. Its replacement reported ready at 09:18:49 and the model reported loaded at 09:20:24. These are separate recovery milestones.</li>
+<li>The gap between saved notes was 21 minutes 59 seconds, from 09:07:16 to 09:29:15. All six lanes had fresh activity by the 09:29 checkpoint.</li>
+<li>I requeued 53 in-scope leads after recovery with their prior attempts intact, leaving 14 lower-priority assignments parked from the incident.</li>
+<li>At 10:09, 27 of those 53 had saved notes. By the 10:50 check all 53 had finished. The final database shows 502 first-attempt completions, one second-attempt completion and 53 third-attempt completions.</li>
+<li>The raw run recorded 195 ended attempts, split between 99 fresh-session decisions and 96 park-and-refill decisions. These are attempts, including multiple attempts on one lead.</li>
+<li>At 12:11:23 and 12:12:58 the memory guard again aborted six requests at a time. The second of those logged an abort threshold of 22.7 GB. The last saved notes were stamped 12:11:23.</li>
+<li>At cleanup I stopped the producer and wake jobs, returned five active assignments to queued and made a SQLite backup that passed <code>quick_check</code>. The snapshot has 556 notes, 1,073 queued leads, 51 parked and 69 archive references.</li>
+</ol>
+<p>[Worker ledger](the local vault/git/brookjordan/story-styles-research/data/open-research/events.ndjson) · [oMLX log](the local vault/models/runtime/omlx-lab/logs/server.log) · [Runtime transitions](the local vault/.local/state/pi-models/runs.jsonl) · <a href="the%20local%20vault/Documents/obsidian/Project%20tracking/podcast%20builder/Scratchpad/2026-12-06T09-29-51+0800%20-%20research%20-%20oMLX%20memory%20pressure%20and%20research%20queue%20recovery.md">Incident packet</a> · [Queue snapshot](the local vault/git/brookjordan/story-styles-research/data/open-research/closeout/queue-at-close.sqlite)</p>
+<h2>Material and shadow found different ways to carry a scene</h2>
+<ol start="61">
+<li><strong>Material&#39;s strength was making objects carry distinctions.</strong> Case 8 followed Andean cord letters to Sabine Hyland&#39;s paper. Villagers described the two khipus as accounts of warfare, and Hyland proposes that cord endings encode lineage names. <a href="https://www.journals.uchicago.edu/doi/abs/10.1086/691682">Hyland&#39;s abstract</a></li>
+<li>The same case put fibre, ply direction and colour alongside knot position. The craft question is what an object could reveal about a sender without stating their name. <a href="https://www.journals.uchicago.edu/doi/abs/10.1086/691682">Hyland&#39;s abstract</a></li>
+<li>Case 472 noticed confusion in the search results about the Two Row Wampum. The Onondaga Nation&#39;s own account describes equal purple rows, a canoe and a ship travelling alongside one another. That checked the object before we borrowed a comparison from it. <a href="https://www.onondaganation.org/culture/wampum/two-row-wampum-belt-guswenta/">Onondaga Nation</a></li>
+<li>Material kept Su Hui&#39;s woven palindrome as a separate lead. The prompt it leaves behind is a story with many legitimate reading paths through one fixed object. How the colours govern those paths stayed open in the overnight evidence.</li>
+<li>Material also checked whether Brook&#39;s ‘fingernail weaving’ seed named an existing technique. Cases 184, 214 and 259 tried fingerweaving, Japanese hand-knitting terms and nålbinding. The phrase remains available as an invention, with its historical status open.</li>
+<li><strong>Shadow&#39;s strength was asking who does each job when the screen is dark.</strong> The Sbek Thom branch reached an account of rigid leather figures, dancing handlers, an orchestra and two narrators. The initial ‘wordless’ framing had conflated the image with the whole performance. <a href="https://ich.unesco.org/en/RL/sbek-thom-khmer-shadow-theatre-00108">UNESCO&#39;s Sbek Thom record</a></li>
+<li>The same Sbek Thom source describes Reamker episodes that can run across several nights. Cases 183 and 199 left a practical short-form question about what makes one scene recognisable without the rest of the epic. <a href="https://ich.unesco.org/en/RL/sbek-thom-khmer-shadow-theatre-00108">UNESCO&#39;s Sbek Thom record</a></li>
+<li>Karagöz supplied a precise opening device. An introductory figure sets expectations, then vanishes at a whistle so the play can begin. Case 284 went on to ask how speech and the main section take over. <a href="https://www.youtube.com/watch?v=b97PRbyc1-w">UNESCO&#39;s Karagöz recording</a></li>
+<li>Len Lye&#39;s <em>A Colour Box</em> paired hand-painted abstraction with Cuban dance music and put a postal advertisement at the end. It suggests a last frame can change what an audience thinks the previous four minutes were for. <a href="https://filmpreserve.org/restoration/a-colour-box/">Restoration notes</a></li>
+<li>Case 283 asked whether <em>A Colour Box</em> had a precise musical count-in. That timing claim stayed open. The restoration does supply a separate material constraint, a fragile print with a diagonal screen pattern that required high-resolution scanning. <a href="https://filmpreserve.org/restoration/a-colour-box/">Restoration notes</a></li>
+</ol>
+<p>[Case 1](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000001-1/findings.md) · [Case 8](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000008-1/findings.md) · [Case 472](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000472-1/findings.md) · [Case 283](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000283-1/findings.md)</p>
+<h2>Sound and voice found people outside the script</h2>
+<ol start="71">
+<li><strong>Sound&#39;s strength was asking what the ear has to track.</strong> Case 12&#39;s Henri Chopin lead reached an account of a live performer improvising against his own recorded voice. Acoustics can carry two moments in time simultaneously. <a href="https://www.cambridge.org/core/journals/organised-sound/issue/7037F6FFA7AA329B63894E9732FCFAEF"><em>Organised Sound</em></a></li>
+<li>The Chopin trail also reached <em>OU</em>, an object for looking, listening and handling. The publication itself can decide when the reader changes medium. The Yale exhibit includes recordings and material from the revue. <a href="https://www.postwarcultureatbeinecke.org/henri-chopin-and-ou">Beinecke exhibition</a></li>
+<li>Sound&#39;s case 536 began with thin metadata about Faroese ballads. A title search reached a scholarly abstract and two catalogued texts. An apparent retrieval dead end turned into a comparison of actual stanzas. <a href="https://ojs.setur.fo/index.php/frit/article/view/281">Fróðskaparrit abstract</a></li>
+<li>In one Faroese variant, stanzas 62–63 repeat a promise of safety, then stanza 78 invokes it in anger. The audience hears a line acquire the power to constrain what can happen. <a href="https://snar.fo/kvaedi/kappakvaedi/ccf-29-gongurolvs-kvaedi/ccf-29-da">CCF 29 Da</a></li>
+<li>Sound&#39;s pansori branches separated the singer, drummer and audience interjection. They also exposed the limit of the terminology search. Case 258 had one relevant drum paper among unrelated hits and left one proposed signal word unverified.</li>
+<li><strong>Voice&#39;s strength was asking who gets to speak when.</strong> Its Akan Anansesɛm thread led to a University of Ghana paper comparing Akan and Yorùbá tale structures through a Bakôngo cosmogram. The paper supplied the comparison. The exact Twi closing response still needed a transcript. <a href="https://ugspace.ug.edu.gh/items/39345b25-081e-4da6-8967-9754e818e640">University of Ghana paper</a></li>
+<li>The Mongolian long-song lead landed amid duplicates. A separate archive search kept the tradition and the question of how breath and ornament can give a short phrase more weight. The exact teaching method in case 481 stayed open. <a href="https://www.unesco.org/archives/multimedia/document-3755">UNESCO archival record</a></li>
+<li>Case 221&#39;s Faroese search also retrieved the online music game Sprunki. Voice pursued it in case 593 to ask what changing a vocal layer might do to an unchanged loop. The retrieved packet did not establish the game&#39;s mechanics.</li>
+<li>Case 618 set out to find Finnish folk-poetry scholarship and reached Elisa Vauhkonen&#39;s plant art instead. Her example of tulips growing in shackles gives a writer an event with no speaker. The constraint holds still while the subject changes. <a href="https://www.utupub.fi/server/api/core/bitstreams/94aecafd-b002-4cda-95de-bf64ebcfd61b/content#page=1">Vauhkonen&#39;s text</a></li>
+<li>Voice and sound both found audience participation, by different routes. The first asked who is entitled to answer the teller, and the second asked what the answer sounds like and where it enters. Their Akan and pansori trails give separate questions to bring back to a podcast.</li>
+</ol>
+<p>[Case 12](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000012-1/findings.md) · [Case 18](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000018-1/findings.md) · [Case 536](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000536-3/findings.md) · [Case 618](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000618-1/findings.md)</p>
+<h2>Feeling and belief put pressure on the ending</h2>
+<ol start="81">
+<li><strong>Feeling&#39;s strength was separating the scene from the response it invites.</strong> Case 14 found Matthew Hilborn&#39;s study of <em>El Jarama</em>, where sluggishness and comedy can occupy the same passage. Tedium itself became something to investigate. <a href="https://doi.org/10.1080/14753820.2021.2020004">Hilborn&#39;s article</a></li>
+<li>The Hilborn branch gave the team a specific mechanism to follow. A comic rhythm can keep setting up a payoff and deliberately let the payoff deflate. The application to 90-second audio remains a craft question. <a href="https://doi.org/10.1080/14753820.2021.2020004">Hilborn&#39;s article</a></li>
+<li>Case 348 proposed looking at how common the words in deadpan prose are, then identified what that statistic would miss, including how the same plain wording plays against the event. The metric was a proposal, with no trial run.</li>
+<li>Case 578&#39;s default search for <em>xiēhòuyǔ</em> returned unrelated services. A separate Cantonese-language paper located a specific mechanism. A listener can supply the unstated second half from the first. <a href="https://repository.eduhk.hk/en/publications/%E7%B2%B5%E8%AA%9E%E5%9B%9B%E5%AD%97%E6%AD%87%E5%BE%8C%E8%AA%9E%E7%9A%84%E4%BF%AE%E8%BE%AD%E5%8A%9F%E8%83%BD/">EdUHK research record</a></li>
+<li>Feeling&#39;s unfinished-serial branch, case 366, opened another distinction. A withheld answer can feel like a turn if the audience trusts the teller to return, or like abandonment if it stops expecting an answer. This is the worker&#39;s interpretation and a lead for reading serial audiences.</li>
+<li><strong>Belief&#39;s strength was separating access, liking and moral approval.</strong> The worker did investigate whether readers can root for someone before learning what they did. The line about that in <em>The First Knock</em> was my fictional rendering of the real research question.</li>
+<li>The subsequent evidence check found a short-fiction experiment with 140 undergraduates and two versions of the same roughly 1,850-word story. Moving the disclosure of insider trading later gave no reliable overall increase in identification with that character. <a href="https://www.tandfonline.com/doi/full/10.1080/15205436.2021.1968436">Frazer and Moyer-Gusé</a></li>
+<li>The exploratory result among 42 men gives a reason to ask another question. The experiment measured identification after the story, so the exact instant someone began rooting for the character remained unobserved. <a href="https://www.tandfonline.com/doi/full/10.1080/15205436.2021.1968436">Frazer and Moyer-Gusé</a></li>
+<li>Case 16&#39;s Shafer and Raney trail showed that existing franchise familiarity mattered in one comparison. Another experiment in the same paper did not find a reliable mean enjoyment gain from adding explicit justification cues. The two results leave different writing questions. <a href="https://doi.org/10.1111/j.1460-2466.2012.01682.x">Shafer and Raney</a></li>
+<li>Belief also sent case 209 towards Japanese villainess-reincarnation stories to ask whether prior knowledge lets the audience judge a role before it judges a person. The saved sources left the genre-specific claim open. The question connects back to what the reader knows before the first scene.</li>
+</ol>
+<p>[Case 14](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000014-1/findings.md) · [Case 16](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000016-1/findings.md) · [Case 578](the local vault/git/brookjordan/story-styles-research/data/open-research/cases/000578-1/findings.md) · <a href="the%20local%20vault/Documents/obsidian/Project%20tracking/podcast%20builder/Scratchpad/2026-12-06T11-47-44+0800%20-%20research%20-%20Rooting%20for%20someone%20before%20the%20reveal.md">Reveal research</a></p>
+<h2>What this changes in the existing devlog</h2>
+<ol start="91">
+<li><strong>The minions really had a shift this time.</strong> In P68, the research runners disappeared when their session ended. This time a detached job wrote checkpoints and kept working through the missing chat updates. ‘The runners clocked off’ can get a sequel from the person waiting for the wake. <a href="https://brook.dev/projects/news/blog/p68-the-runners-clocked-off.html">P68</a></li>
+<li><strong>Saved is still a weaker word than delivered.</strong> P25 found that an n8n draft save and a scheduled run observe different states. Here the local checkpoint, queued wake and visible acknowledgement were three different events. <a href="https://brook.dev/projects/news/blog/p25-saved-is-not-scheduled.html">P25</a></li>
+<li><strong>The dependency moved.</strong> P66&#39;s search failure left sixteen workers sleeping for 23 minutes. Here direct fallback kept many searches moving, then one local memory guard stopped six seats for a 22-minute gap in saved notes. <a href="https://brook.dev/projects/news/blog/p66-we-ran-out-of-internet.html">P66</a></li>
+<li><strong>Search found a more convincing way to fail.</strong> P60&#39;s empty result showed that honest extraction could answer only what it was given. This night sometimes handed a worker eight plausible-looking records with zero useful answers to the question. <a href="https://brook.dev/projects/news/blog/p60-the-empty-answer-was-correct.html">P60</a></li>
+<li><strong>There was a hidden search edit again.</strong> P69 made a modified query visible. The new wrinkle is inherited query wording that says ‘follows the oddest case’, with a section number folded into the query. The ledger preserves exactly what the engine got. <a href="https://brook.dev/projects/news/blog/p69-the-search-term-changed.html">P69</a></li>
+<li><strong>This time the repeats were in the questions too.</strong> P63 found the more important duplication in the answers. Here six searches for one phrase came from six different parent cases, with enough wording variation to pass the exact-string filter. <a href="https://brook.dev/projects/news/blog/p63-duplicates-live-in-the-answers.html">P63</a></li>
+<li><strong>The notes came back as inputs.</strong> P59 found workers spending time on their own notes. This time I explicitly put a bounded parent excerpt in every eligible request. It made a branch recoverable and also let a bad result propagate, as the shadow case demonstrates. <a href="https://brook.dev/projects/news/blog/p59-the-minions-were-reading-their-own-notes.html">P59</a></li>
+<li><strong>The planner took ‘oddest’ literally.</strong> P58 caught a planner doing exactly what the brief said while losing sight of the intended job. ‘Follow the oddest case’ took us to tulips worth keeping and a takeaway listing worth parking. <a href="https://brook.dev/projects/news/blog/p58-the-planner-took-us-at-our-word.html">P58</a></li>
+<li><strong>Qwen keeps finishing the work.</strong> P72&#39;s relay used four models to close a fixed 2,880-entry round. This run used one model across six seats on an expanding frontier. All six seats landed within five notes of one another, and all 53 selected recovery leads landed. <a href="https://brook.dev/projects/news/blog/p72-three-models-one-finish-line.html">P72</a></li>
+<li><strong>The dropdown question is back.</strong> P73 had to turn a huge video vocabulary into something Gemma could use. This run exposed a design choice for stories. A flat list of form names would hide distinctions like what the audience supplies, which sound gives permission and who can read the object. This is where tonight&#39;s research earns its place in the next design. <a href="https://brook.dev/projects/news/blog/p73-twelve-thousand-ideas-one-dropdown.html">P73</a></li>
+</ol>
+<p><a href="https://brook.dev/projects/news/blog/">Existing devlog</a></p>
+
+</body></html>

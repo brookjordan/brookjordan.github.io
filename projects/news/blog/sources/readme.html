@@ -12,6 +12,10 @@ pre{background:#1d2027;padding:1rem;border-radius:8px;overflow-x:auto} .meta{col
 publication: internal links, status metadata and personal paths are removed. The live private
 version lives in the author's Obsidian vault.</p>
 <h1>MAP evidence</h1>
+<blockquote>
+<p>[!note] Legacy vault path
+This note names <code>~/Documents/Obsidian Vault</code>, the vault&#39;s old location. It is now <code>~/Documents/obsidian</code>. See the vault path move.</p>
+</blockquote>
 <h1>Project Tracking</h1>
 <p>This folder is the backing store for the <code>obsidian-project-tracking</code> adapter. The portable planning and execution workflow belongs to <code>project-tracking</code>; this index records only how that state is represented through the Obsidian MCP.</p>
 <h2>Obsidian adapter contract</h2>
@@ -24,23 +28,27 @@ version lives in the author's Obsidian vault.</p>
 <li><code>blocked_by</code> is a list of wikilinks. A dependency is the source of truth: TaskNotes derives whether <code>todo</code> or <code>in-progress</code> work is actionable in its <code>Not Blocked</code> view.</li>
 <li><code>Not Blocked</code> is not quite the adapter&#39;s frontier. Its filter is <code>status != &quot;done&quot;</code> plus every blocker resolved, so an <code>out-of-scope</code> ticket stays in the view while the frontier excludes it as non-actionable. The two agree everywhere in the vault today, and the gap is worth re-checking if out-of-scope tickets become common.</li>
 <li>Verify a project&#39;s tickets, frontier, blockers and scratchpad metadata with <code>~/.bin/scripts/obsidian-frontier-audit.py &quot;Project tracking/&lt;project&gt;&quot; --packets</code>. It reproduces the <code>Not Blocked</code> filter from <code>TaskNotes/Views/tasks-default.base</code> rather than approximating it, and reports map-link, blocker, duplicate-title and packet-indexing defects.</li>
-<li><code>map</code> frontmatter uses a one-item list containing the full vault-relative map path, for example <code>README</code>, so TaskNotes can map it to Projects and Obsidian resolves backlinks to the canonical map.</li>
 <li>The assignee is the claim. Claim a ticket through the Obsidian MCP before working on it.</li>
 <li>Ticket bodies contain the question or executable scope. When resolved, append a <code>## Resolution</code> section, set <code>status: Done</code>, and add a one-line linked result to the map&#39;s <code>Decisions so far</code>.</li>
 <li>A Wayfinder project may explicitly carry approved execution through completion in its map Notes. Otherwise Wayfinder remains planning-only.</li>
-<li>Use the <strong>local</strong> vault for list, read, write, and edit operations — see <a href="#vault-architecture-and-the-mcp-trap">Vault architecture and the MCP trap</a> below before using any Obsidian tooling. Return the note deep link whenever creating or updating a map or ticket.</li>
-<li>Record every finding — positive, negative, or inconclusive — in the project&#39;s Scratchpad and index it with a semantic link and one-line gist. The Scratchpad index is the first place an agent checks found and tested outcomes, before searching elsewhere or re-running an experiment; a tested-and-rejected approach must be indexed exactly like a win.</li>
+<li>Use the <strong>local</strong> vault for list, read, write, and edit operations, see <a href="#vault-architecture-and-the-mcp-trap">Vault architecture and the MCP trap</a> below before using any Obsidian tooling. Return the note deep link whenever creating or updating a map or ticket.</li>
+<li>Record every finding, positive, negative, or inconclusive, in the project&#39;s Scratchpad and index it with a semantic link and one-line gist. The Scratchpad index is the first place an agent checks found and tested outcomes, before searching elsewhere or re-running an experiment; a tested-and-rejected approach must be indexed exactly like a win.</li>
 </ul>
-<h2>Vault architecture — local vault plus a synced NAS replica</h2>
+<h2>Vault architecture, local vault plus a synced NAS replica</h2>
 <p>Discovered 2026-09-20, <strong>resolved the same day</strong>. Read this before using any Obsidian tooling: two
 copies exist, and the MCP serves the replica, not the vault Obsidian has open.</p>
 <h3>The local vault is authoritative</h3>
 <ul>
-<li><strong>Path:</strong> <code>the local vault/Documents/Obsidian Vault</code></li>
+<li><strong>Path:</strong> <code>the local vault/Documents/obsidian</code></li>
 <li>It is the only vault registered in <code>~/Library/Application Support/obsidian/obsidian.json</code>, and
 Obsidian has it open. Confirmed by inspecting that file.</li>
 <li>It is where this project-tracking contract lives and where current work is written.</li>
 </ul>
+<p><strong>Corrected 2026-10-09.</strong> This section previously named <code>the local vault/Documents/Obsidian Vault</code>.
+That directory no longer exists, <strong>it was this vault&#39;s former name</strong>, and the path above is the same
+vault under its current name. Anything that still writes to the old path <em>recreates</em> it: see
+the vault&#39;s agent notes and
+the tooling-repair ticket.</p>
 <h3>The MCP serves a replica over the sync</h3>
 <ul>
 <li><code>mcp__obsidian__*</code> talks to <strong><code>obsidian-sync-mcp</code> running on the NAS</strong>, defined in
@@ -48,28 +56,28 @@ Obsidian has it open. Confirmed by inspecting that file.</li>
 (vault name <code>obsidian</code>).</li>
 <li>It is a <strong>replica</strong>, so it lags the local vault slightly. Usually harmless; do not reason over a
 replica you are mid-edit on.</li>
-<li>It was <strong>badly stale</strong> before the fix — it had drifted to PCB-001…PCB-008 with four Scratchpad
+<li>It was <strong>badly stale</strong> before the fix, it had drifted to PCB-001…PCB-008 with four Scratchpad
 notes, while the local vault held PCB-015 and thirteen.</li>
 </ul>
 <h3>Why it had diverged (historical)</h3>
 <p>The local vault&#39;s <code>obsidian-livesync</code> plugin was installed and enabled but had <strong>no remote
-configured</strong> — <code>remoteType</code>, <code>couchDB_URI</code>, <code>couchDB_USER</code> and <code>couchDB_DBNAME</code> were all empty in
+configured</strong>, <code>remoteType</code>, <code>couchDB_URI</code>, <code>couchDB_USER</code> and <code>couchDB_DBNAME</code> were all empty in
 <code>.obsidian/plugins/obsidian-livesync/data.json</code>. The local vault therefore never pushed. That was a
 <strong>configuration gap, not a version mismatch</strong>: the NAS image being current was irrelevant while no
-remote was set. Reconnecting the remote fixed it — see the bring-up section below.</p>
+remote was set. Reconnecting the remote fixed it, see the bring-up section below.</p>
 <h3>What to use instead</h3>
 <ol>
-<li><strong><code>~/.local/bin/obsidian-rest</code></strong> — talks to Obsidian&#39;s <strong>Local REST API</strong> on
+<li><strong><code>~/.local/bin/obsidian-rest</code></strong>, talks to Obsidian&#39;s <strong>Local REST API</strong> on
 <code>https://127.0.0.1:27124</code> (running; the insecure 27123 port is disabled). It reads the API key
 from the plugin&#39;s <code>data.json</code> and never prints it. Commands: <code>status</code>, <code>get &lt;path&gt;</code>,
-<code>list &lt;dir&gt;</code>, <code>put &lt;path&gt; --file &lt;local&gt;</code>. This is the correct interface — it goes through
+<code>list &lt;dir&gt;</code>, <code>put &lt;path&gt; --file &lt;local&gt;</code>. This is the correct interface, it goes through
 Obsidian rather than around it.</li>
 <li><strong>Direct filesystem access</strong> to the vault path above.</li>
 </ol>
 <p><code>mcp__obsidian__*</code> is <strong>usable again</strong> now that sync is live, but it reads a replica: prefer the two
 local routes above for anything you are about to act on, and remember a write through the MCP lands
 in CouchDB and reaches this vault a moment later.</p>
-<h3>LiveSync bring-up — DONE 2026-09-20</h3>
+<h3>LiveSync bring-up, DONE 2026-09-20</h3>
 <p>The fix was to give the local <code>obsidian-livesync</code> a remote again and let the plugin merge, rather
 than copying notes by hand. Recorded so it can be repeated or re-checked.</p>
 <table>
@@ -85,7 +93,7 @@ than copying notes by hand. Recorded so it can be repeated or re-checked.</p>
 </tr>
 <tr>
 <td>URI</td>
-<td><code>http://100.84.158.31:5984</code> (or <code>http://ug-nas-x4800.tail4148b0.ts.net:5984</code>, MagicDNS now works)</td>
+<td><code>https://ug-nas-x4800.tail4148b0.ts.net:5985</code>, the HTTPS name, <strong>not</strong> the IP (see the note below)</td>
 </tr>
 <tr>
 <td>Username / password</td>
@@ -97,7 +105,7 @@ than copying notes by hand. Recorded so it can be repeated or re-checked.</p>
 </tr>
 <tr>
 <td>Passphrase</td>
-<td><code>COUCHDB_PASSPHRASE</code> in the same file — it is the E2E key; a wrong value fetches undecryptable chunks</td>
+<td><code>COUCHDB_PASSPHRASE</code> in the same file, it is the E2E key; a wrong value fetches undecryptable chunks</td>
 </tr>
 </tbody></table>
 <p><strong>Result</strong> (measured before → after by <code>~/.local/bin/obsidian-vault-diff</code>):</p>
@@ -144,69 +152,144 @@ and &quot;Rebuild&quot; destroy one side. With sync now established this only ma
 <li><strong>LiveSync stores its settings encrypted.</strong> <code>isConfigured: true</code>, <code>encryptedPassphrase</code> set, and
 the plaintext <code>couchDB_*</code> fields all blank. Do <strong>not</strong> &quot;repair&quot; the blank fields.</li>
 </ul>
+<h3>The remote must stay on the name, not the IP</h3>
+<p>Corrected 2026-10-06. An earlier version of this table recorded the URI as
+<code>http://100.84.158.31:5984</code> and treated the <code>.ts.net</code> name as optional. That is wrong for the
+plug-in, and it matters because the IP looks like the obvious workaround when the name fails:</p>
+<ul>
+<li>The configured remote is <code>https://ug-nas-x4800.tail4148b0.ts.net:5985</code>, a TLS reverse proxy in
+front of CouchDB. Its certificate is issued for that name, so addressing it by IP fails TLS
+hostname verification.</li>
+<li>Switching to plain <code>http://100.84.158.31:5984</code> is no better. The plug-in warns &quot;We can use only
+Secure (HTTPS) connections on Obsidian Mobile&quot;, and a phone is in this vault&#39;s LiveSync set, so
+that change strands it.</li>
+</ul>
+<p>The consequence is that <strong>sync depends on MagicDNS</strong>, and the resolver fix is the only repair. See
+the tailnet section below.</p>
 <h3>Checking sync health</h3>
 <p><code>~/.local/bin/obsidian-vault-diff</code> reports the same table. A rising <code>only local</code> / <code>only remote</code>
-count means sync has stopped; <code>~/.local/bin/obsidian-sync-check</code> verifies the CouchDB target.</p>
+count means sync has stopped. Three tools answer three different questions, and none of them alone
+is enough:</p>
+<ul>
+<li><strong><code>obsidian-vault-diff</code></strong>, did notes actually move? The path counts are the evidence.</li>
+<li><strong><code>~/.local/bin/obsidian-livesync-target</code></strong>, what remote is the <strong>plug-in</strong> configured with, and
+is it reachable? This is the one that catches a transport fault. It decrypts the stored
+connection to read the URI and prints only the scheme, host and port.</li>
+<li><strong><code>~/.local/bin/obsidian-sync-check</code></strong>, is the CouchDB target reachable? It uses the IP, so it is
+independent of DNS, and it now runs <code>obsidian-livesync-target</code> first, because on 2026-10-06 it
+reported the target healthy throughout a sync outage caused by MagicDNS.</li>
+</ul>
 <p>Verified healthy before setup: CouchDB 3.5.1 reachable, database <code>obsidian</code> present with
 <code>doc_count=37473</code> (LiveSync chunks documents, so this far exceeds the ~1,205 note count).</p>
 <p><strong>The one choice that matters:</strong> in the LiveSync wizard pick the option that <strong>connects to the
-existing remote</strong> — <em>not</em> &quot;Overwrite remote&quot; and <em>not</em> &quot;Rebuild&quot;. The remote holds notes this vault
+existing remote</strong>, <em>not</em> &quot;Overwrite remote&quot; and <em>not</em> &quot;Rebuild&quot;. The remote holds notes this vault
 does not, so those options destroy data on one side.</p>
 <p>Scale of the merge, measured before starting: local 1,176 notes; remote 1,205; <strong>1,151 on both</strong>;
-<strong>25 only local</strong> (would push); <strong>54 only remote</strong> (would pull — these include the <code>karakeep</code>,
+<strong>25 only local</strong> (would push); <strong>54 only remote</strong> (would pull, these include the <code>karakeep</code>,
 <code>localllm</code> and most of <code>hear transcription app</code> projects, so they matter).</p>
-<p>Helper: <code>~/.local/bin/obsidian-sync-check</code> re-verifies the target and prints no secrets.</p>
+<p>Helper: <code>~/.local/bin/obsidian-livesync-target</code> reports the plug-in&#39;s real remote and whether it
+resolves and answers; <code>obsidian-sync-check</code> runs it and then verifies the target from the <code>.env</code>.</p>
 <h3>Unresolved</h3>
 <ul>
-<li>Whether the local vault or the NAS copy should be canonical after the merge — LiveSync will union
+<li>Whether the local vault or the NAS copy should be canonical after the merge. LiveSync will union
 them, but any note edited differently on both sides becomes a conflict to resolve by hand.</li>
 <li>The local REST API plugin&#39;s self-signed TLS keypair was exposed in an agent transcript on
 2026-09-20 and should be regenerated; note its <code>bindingHost</code> is <code>0.0.0.0</code>, not loopback-only.</li>
 </ul>
 <h3>Tailnet name resolution</h3>
 <p>If <code>ug-nas-x4800.tail4148b0.ts.net</code> resolves to public addresses (<code>103.84.155.x</code>) rather than
-<code>100.84.158.31</code>, MagicDNS is not installed in the Mac&#39;s resolver chain — the public answers are the
+<code>100.84.158.31</code>, MagicDNS is not installed in the Mac&#39;s resolver chain, the public answers are the
 Tailscale <strong>Funnel</strong> ingress, so services on 5984/8787 &quot;resolve but never answer&quot;. Fix and evidence
-are recorded in the vault&#39;s <code>AGENTS.md</code>. Workaround that always works: use the IP.</p>
+are recorded in the vault&#39;s <code>AGENTS.md</code>.</p>
+<p><strong>Treat this as a sync outage, not a convenience problem.</strong> It recurred by 2026-10-06 and went
+unnoticed for over a day: the LiveSync remote is the HTTPS name on port 5985, so with MagicDNS
+broken every connection timed out and sync stopped dead while nothing was watching the name. The IP
+workaround does <strong>not</strong> apply to the plug-in (see
+<a href="#the-remote-must-stay-on-the-name-not-the-ip">the note above</a>), so the resolver fix is the only
+repair. Check it with <code>~/.local/bin/obsidian-livesync-target</code>.</p>
 <h2>Current projects</h2>
 <ul>
-<li>Sovereign Inference Architecture: Qwen 3.8-27B + oMLX + Hermes on M3 Max</li>
-<li>Family sharing and mail project map</li>
-<li>Video continuity project map</li>
-<li>PodCast Builder project map</li>
-<li>inGUItiv shared-surface project map</li>
-<li>Tiny Agent Suite local multimodal gateway project map</li>
-<li>Field Recovery updates project map</li>
-<li>Commercial Bring-up project map</li>
-<li>Transparent general-purpose funding validation-to-launch project map</li>
-<li>Updated Dispatch project map</li>
-<li>Command Center scope-dumps project map</li>
-<li>Takeover information needs project map</li>
-<li>Mobile UX for SVO and field operations project map</li>
-<li>Command Center permissions architecture project map</li>
-<li>Command Center frontend split project map</li>
-<li>Firefox SVG compatibility project map</li>
-<li>localimagegen image-gallery project map</li>
-<li>pony flying car project map</li>
-<li>LTX-2.5 operating-envelope project map</li>
-<li>Image editing project map</li>
-<li>Local music-generation on M3 Mac project map</li>
-<li>Local video generation umbrella project map</li>
-<li>Transcription evaluation project map</li>
-<li>Local speech-generation project map</li>
-<li>brook pi bot Telegram-to-pi bridge project map</li>
-<li>Quinn song project map</li>
-<li>local3dmodelgen local image-to-3D project map</li>
-<li>Home Assistant and home infrastructure reliability project map</li>
-<li>HEAR local transcription app project map</li>
-<li>localllm local text-generation project map</li>
-<li>Karakeep bookmark server project map</li>
-<li>NAS AI store: back up every local AI model, workflow and node pack, and re-fetch it on demand</li>
-<li>Mac disk space and workspace hygiene project map</li>
-<li>DeepSeek Harness plugins and its Telegram channel project map, including Claude on Bedrock for Motional work</li>
-<li>Brew-log format project map</li>
-<li>Skill router: remote Jev vs local routing project map</li>
-<li>Song engine: song-content library and tonal-coupling project map</li>
+<li><p>Personal diary backfill project map</p>
+</li>
+<li><p>Independent Home project map</p>
+</li>
+<li><p>JC3636K718 knob panel project map</p>
+</li>
+<li><p>Family sharing and mail project map</p>
+</li>
+<li><p>Video continuity project map</p>
+</li>
+<li><p>PodCast Builder project map</p>
+</li>
+<li><p>Tiny Agent Suite local multimodal gateway project map</p>
+</li>
+<li><p>Transparent general-purpose funding validation-to-launch project map</p>
+</li>
+<li><p>Estate reliability: logs, alarms, scheduling and landing work across the local-generation projects map</p>
+</li>
+<li><p>localimagegen image-gallery project map</p>
+</li>
+<li><p>pony flying car project map</p>
+</li>
+<li><p>LTX-2.5 operating-envelope project map</p>
+</li>
+<li><p>Image editing project map</p>
+</li>
+<li><p>Local music-generation on M3 Mac project map</p>
+</li>
+<li><p>CD buying plan project map</p>
+</li>
+<li><p>Winter flights (Heathrow, Quinn and Mum) project map</p>
+</li>
+<li><p>Local video generation umbrella project map</p>
+</li>
+<li><p>Transcription evaluation project map</p>
+</li>
+<li><p>Local speech-generation project map</p>
+</li>
+<li><p>pi harness and its Telegram bridge project map</p>
+</li>
+<li><p>Quinn song project map</p>
+</li>
+<li><p>local3dmodelgen local image-to-3D project map</p>
+</li>
+<li><p>Home Assistant and home infrastructure reliability project map</p>
+</li>
+<li><p>HEAR local transcription app project map</p>
+</li>
+<li><p>localllm local text-generation project map</p>
+</li>
+<li><p>Karakeep bookmark server project map</p>
+</li>
+<li><p>NAS AI store: back up every local AI model, workflow and node pack, and re-fetch it on demand</p>
+</li>
+<li><p>Mac disk space and workspace hygiene project map</p>
+</li>
+<li><p>DeepSeek Harness plugins and its Telegram channel project map, including Claude on Bedrock for Motional work</p>
+</li>
+<li><p>Brew-log format project map</p>
+</li>
+<li><p>Skill router: remote Jev vs local routing project map</p>
+</li>
+<li><p>Skill corpus: audit, reduction and hygiene of the agent-skill tree at ~/.agents/skills</p>
+</li>
+<li><p>Decision Model Lab general-purpose local and cloud benchmark project map</p>
+</li>
+<li><p>Song engine: song-content library and tonal-coupling project map</p>
+</li>
+<li><p>Machine migration: get Brook&#39;s data off the old MacBook and back onto the new one</p>
+</li>
+<li><p>Shokz Auto-Fill: fill a USB music player from Navidrome on plug-in, and document it publicly</p>
+</li>
+<li><p>Personal agents: the estate map — site, agent-control changelog, skills provenance, retro and scratchnote intake</p>
+</li>
+<li><p>Obsidian vault improvements: audit and remediation of the personal vault itself</p>
+</li>
+<li><p>Sailors Coin: where in Singapore to buy or have made six 916 gold earrings, and at what price</p>
+</li>
+<li><p>Beer test brews: two 1-gallon kveik IPA brews that each A/B one process question, with a morning and evening calendar</p>
+</li>
 </ul>
+<p>Work material from this note moved to the work zone on 30 November 2026.</p>
 
 </body></html>

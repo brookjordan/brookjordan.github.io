@@ -57,14 +57,14 @@ the axes below are only distinguishable by which one carries them.</p>
 <tr>
 <td>Nothing</td>
 <td>No channel exists</td>
-<td>—</td>
+<td>n/a</td>
 </tr>
 </tbody></table>
 <p>The renderer&#39;s request schema is authoritative in <code>src/request.h</code> and <code>src/request.cpp</code>
 of the port, and documented in its architecture document. That document states the
 whole contract plainly: &quot;Every field has a default. Omitting a field is strictly
 equivalent to sending it with its default value. Only <code>style</code> or <code>lyrics</code> is
-required&quot; — see <a href="https://github.com/ServeurpersoCom/yue2.cpp">yue2.cpp <code>docs/ARCHITECTURE.md</code></a>.</p>
+required&quot;, see <a href="https://github.com/ServeurpersoCom/yue2.cpp">yue2.cpp <code>docs/ARCHITECTURE.md</code></a>.</p>
 <p>Two details of prompt assembly decide which axes are hard. First, style and lyrics
 reach the model verbatim: &quot;The style and lyrics text reaches the model verbatim: the
 protocol defines no caption cleaning and no lyrics normalization.&quot; Second, the score
@@ -138,7 +138,7 @@ prose the model may or may not act on. <strong>Unavailable</strong> means no cha
 <td>Language</td>
 <td>Style string</td>
 <td><code>style</code></td>
-<td>Soft–hard</td>
+<td>Soft, hard</td>
 <td>Prompt-side only; the checkpoint is trained on certain languages</td>
 </tr>
 <tr>
@@ -146,7 +146,7 @@ prose the model may or may not act on. <strong>Unavailable</strong> means no cha
 <td>Style string</td>
 <td><code>style</code></td>
 <td>Soft</td>
-<td>Planner rewrites it — see §4</td>
+<td>Planner rewrites it, see §4</td>
 </tr>
 <tr>
 <td>Tempo (score)</td>
@@ -248,15 +248,15 @@ prose the model may or may not act on. <strong>Unavailable</strong> means no cha
 </tr>
 <tr>
 <td>Tuning / microtonality</td>
-<td>—</td>
-<td>—</td>
+<td>n/a</td>
+<td>n/a</td>
 <td><strong>Unavailable</strong></td>
 <td>No field; ABC is 12-TET</td>
 </tr>
 <tr>
 <td>Sections beyond verse/chorus</td>
-<td>—</td>
-<td>—</td>
+<td>n/a</td>
+<td>n/a</td>
 <td><strong>Unavailable</strong> in this pipeline</td>
 <td>Clamped away, §4</td>
 </tr>
@@ -326,7 +326,7 @@ Key, metre, tempo and register become numbers only inside an ABC score.</p>
 </tr>
 <tr>
 <td>Send back</td>
-<td>Put the edited text in the <code>abc</code> field. A helper reads a base request, attaches the score, and reports the score&#39;s own <code>M:</code> and <code>Q:</code> — &quot;Keeps the score&#39;s tempo and meter, so only the audio stage is re-conditioned&quot;</td>
+<td>Put the edited text in the <code>abc</code> field. A helper reads a base request, attaches the score, and reports the score&#39;s own <code>M:</code> and <code>Q:</code>, &quot;Keeps the score&#39;s tempo and meter, so only the audio stage is re-conditioned&quot;</td>
 <td>port tooling header comment</td>
 </tr>
 </tbody></table>
@@ -347,7 +347,7 @@ the model consumes it as text. The score is also the <em>only</em> place where a
 mode can be written: ABC <code>K:</code> accepts a mode suffix, so <code>K:DDorian</code> names a scale
 rather than a key signature.</p>
 <p><strong>What is ignored.</strong> <code>X:</code>, <code>T:</code>, the <code>V:</code> voice declarations and <code>%</code> comments are
-decorative — they are carried but not parsed by the renderer, which has no ABC
+decorative, they are carried but not parsed by the renderer, which has no ABC
 grammar at all. It tokenizes. The port contains no tempo, meter or key handling
 anywhere in its source; those live entirely in the model&#39;s reading of the text.</p>
 <p><strong>Which fields the score can authoritatively set.</strong> <code>M:</code> sets metre and <code>Q:</code> sets
@@ -382,7 +382,7 @@ from its own codes, so the score&#39;s tempo is the code timing, not a request.<
 <td>Verse-and-chorus only</td>
 <td><code>if (name === &#39;verse&#39; || name === &#39;chorus&#39;)</code></td>
 <td><strong>Self-imposed, but built on a real narrowness</strong></td>
-<td>Upstream documents <code>[Verse]</code>/<code>[Chorus]</code> as examples and gives no closed list. The comment claims &quot;the only tags it understands are [verse] and [chorus]&quot; — a stronger claim than the upstream docs support</td>
+<td>Upstream documents <code>[Verse]</code>/<code>[Chorus]</code> as examples and gives no closed list. The comment claims &quot;the only tags it understands are [verse] and [chorus]&quot;, a stronger claim than the upstream docs support</td>
 </tr>
 <tr>
 <td>Twelve-key list</td>
@@ -397,7 +397,7 @@ from its own codes, so the score&#39;s tempo is the code timing, not a request.<
 <td>No time-signature field. A planned score wrote <code>M:2/4</code>, which the clamp can never produce</td>
 </tr>
 <tr>
-<td>90–140 BPM clamp</td>
+<td>90 to 140 BPM clamp</td>
 <td><code>bpm &lt; 90 || bpm &gt; 140 → 120</code></td>
 <td><strong>Self-imposed</strong></td>
 <td>No tempo field. Scores observed at 70, 77 and 186</td>
@@ -415,10 +415,10 @@ from its own codes, so the score&#39;s tempo is the code timing, not a request.<
 <td><code>duration</code> is a typed field, but its &quot;preset of the semantic stage caps it, so the shorter of the two wins&quot;, and 9000 frames at 25 fps = 360 s</td>
 </tr>
 </tbody></table>
-<p>The <code>{4,3,6}</code> and 90–140 verdicts are not inferences. Across 95 renders spanning five
+<p>The <code>{4,3,6}</code> and 90 to 140 verdicts are not inferences. Across 95 renders spanning five
 quantisation levels, planned scores carry metres including <code>2/4</code>, <code>3/4</code> and <code>4/4</code>, and
 tempi of 70, 73, 77, 95, 107, 114, 120, 124, 128, 155, 160, 165, 170, 175, 176, 178 and
-186 BPM. A clamp to <code>{4,3,6}</code> and 90–140 cannot express the renderer&#39;s own output. The
+186 BPM. A clamp to <code>{4,3,6}</code> and 90 to 140 cannot express the renderer&#39;s own output. The
 clamp constrains the workflow, not the model.</p>
 <h3>The comment above the section-tag code, quoted</h3>
 <blockquote>
@@ -433,14 +433,14 @@ finished song short, so no duration cap is needed to bound it.</p>
 <p><strong>Is it still justified?</strong> Half of it is, and the half that matters is the weaker
 half. The observation is sound: a descriptive tag does reach the model verbatim and
 does steer it, which is exactly why the channel is useful rather than dangerous. The
-conclusion drawn from it — that only two tags are understood — overstates what is
+conclusion drawn from it, that only two tags are understood, overstates what is
 documented. Upstream says &quot;Put the words to sing in <code>lyrics</code>, with section tags such
 as <code>[Verse]</code> and <code>[Chorus]</code>.&quot; That is an example list, not a closed set, and no
 closed list is documented anywhere. The two-section rule is a self-imposed clamp
 justified by an undocumented claim about the model&#39;s tag vocabulary.</p>
 <p>The second half is obsolete on its own terms. The comment says the short lyric is
 what bounds length so &quot;no duration cap is needed&quot;, and the code below it then sets
-<code>yueDuration = 360</code> — the maximum the semantic stage will produce. The cap was not
+<code>yueDuration = 360</code>, the maximum the semantic stage will produce. The cap was not
 removed; it was moved to the model&#39;s context budget.</p>
 <h2>5. Seed, steps, cfg_scale, duration</h2>
 <table>
@@ -480,7 +480,7 @@ removed; it was moved to the model&#39;s context budget.</p>
 <td><code>duration</code></td>
 <td><code>360</code> (vocals), <code>12</code> (bumper)</td>
 <td><code>360.0</code></td>
-<td>&quot;Target length. The preset of the semantic stage caps it, so the shorter of the two wins and the model can still end the song earlier on its own.&quot; 360 s matches the 9000-frame cap at 25 fps — the pipeline asks for the maximum</td>
+<td>&quot;Target length. The preset of the semantic stage caps it, so the shorter of the two wins and the model can still end the song earlier on its own.&quot; 360 s matches the 9000-frame cap at 25 fps, the pipeline asks for the maximum</td>
 </tr>
 </tbody></table>
 <p>The consequence of the <code>cfg_scale</code> default is the single most important thing on this

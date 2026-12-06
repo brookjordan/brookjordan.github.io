@@ -32,7 +32,7 @@ version lives in the author's Obsidian vault.</p>
 <li>Case E pair is the recovered 2506/2503 published pair (hash-verified against NAS <code>v2026.38.2-08.49</code>).</li>
 </ul>
 <h2>Memory envelope evidence</h2>
-<p>See the duration-curve probe packet: 250f fails under the default MPS watermark (0.8 → 22.46 GiB cap) deterministically, succeeds with <code>PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0</code> (uncapped server, plateau 7.6–9.4 GiB server-free during sampling).</p>
+<p>See the duration-curve probe packet: 250f fails under the default MPS watermark (0.8 → 22.46 GiB cap) deterministically, succeeds with <code>PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.0</code> (uncapped server, plateau 7.6 to 9.4 GiB server-free during sampling).</p>
 <h2>Acceptance criteria</h2>
 <ul>
 <li><input disabled="" type="checkbox"> Five 10 s renders attempted (C done, A/B/D/E remaining), failures recorded with OOM evidence.</li>
@@ -41,5 +41,7 @@ version lives in the author's Obsidian vault.</p>
 <li><input disabled="" type="checkbox"> No production workflow change.</li>
 </ul>
 <p>Parent: PCB-012</p>
+<h2>Claim released, 2026-11-09</h2>
+<p>Released by <code>claim-sweep.py</code> (ERL-013): claimed by Hermes, and the note had not changed for 15.7 days (file modification time, read 2026-11-09T02:42Z). The ticket returns to the frontier with its progress above intact. A claimant still working on it can re-claim it.</p>
 
 </body></html>

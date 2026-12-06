@@ -18,7 +18,7 @@ version lives in the author's Obsidian vault.</p>
 <h2>Evidence motivating the question</h2>
 <p>Measured on the PCB-013 case C renders (see the probe packet):</p>
 <ul>
-<li>10 s render: fog centroid drifts continuously then <strong>snaps back in the final half-second</strong> — the model warping the fog to satisfy the end keyframe.</li>
+<li>10 s render: fog centroid drifts continuously then <strong>snaps back in the final half-second</strong>, the model warping the fog to satisfy the end keyframe.</li>
 <li>5 s render: mid-clip <strong>reversal</strong> (fog moves down, reverses up) plus the same end snap; coverage swings 0.46→0.65.</li>
 <li>Both match Brook&#39;s visual report (&quot;smoke flying up and then down again, not drifting naturally&quot;).</li>
 </ul>
@@ -26,7 +26,7 @@ version lives in the author's Obsidian vault.</p>
 <ol>
 <li><strong>Motion Control IC-LoRA</strong> (official, <code>ltx-2.3-22b-ic-lora-motion-track-control-ref0.5</code>): sketched sparse point trajectories; the LoRA follows paths instead of interpolating keyframe states. Docs: <a href="https://docs.ltx.io/open-source-model/feature-guides/structural-control/motion-control.md">https://docs.ltx.io/open-source-model/feature-guides/structural-control/motion-control.md</a></li>
 <li><strong>AInVFX fluid IC-LoRA</strong> (free, rank-32 654 MB, LTX 2.5): painted blobs on keyframes → animated smoke/steam/fire matching shapes. Trained on smoke/steam/fire only. <a href="https://huggingface.co">https://huggingface.co</a> (ainvfx-fluid) + ready ComfyUI workflow.</li>
-<li>Two-part arm with matched endpoints (shorter interpolation arc) — already part of PCB-012&#39;s planned arms; compare rather than re-test.</li>
+<li>Two-part arm with matched endpoints (shorter interpolation arc), already part of PCB-012&#39;s planned arms; compare rather than re-test.</li>
 </ol>
 <h2>Scope guards</h2>
 <ul>

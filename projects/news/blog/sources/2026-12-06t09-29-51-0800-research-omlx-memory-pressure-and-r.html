@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Source: oMLX memory pressure and research queue recovery — PodCast Builder devlog</title>
+<style>
+body{max-width:760px;margin:2.5rem auto;padding:0 1.2rem;font-family:ui-sans-serif,system-ui,sans-serif;background:#16181f;color:#dfe2ea;line-height:1.65}
+a{color:#7aa2f7} h1,h2{line-height:1.25} code{background:#262a33;padding:.1em .35em;border-radius:4px;font-size:.9em}
+pre{background:#1d2027;padding:1rem;border-radius:8px;overflow-x:auto} .meta{color:#8b90a0;font-size:.85rem}
+.back{font-size:.85rem} .backnote{background:#262a33;border:1px solid #333;border-radius:8px;padding:.8rem 1rem;font-size:.85rem;color:#aeb3c2}
+</style></head><body>
+<p class="back"><a href="../index.html">← PodCast Builder devlog</a></p>
+<p class="backnote">This is a public snapshot of a private project-tracking note, sanitised for
+publication: internal links, status metadata and personal paths are removed. The live private
+version lives in the author's Obsidian vault.</p>
+<h1>oMLX memory pressure and research queue recovery</h1>
+<h1>oMLX memory pressure and research queue recovery</h1>
+<p>Captured at the 09:29:51 checkpoint for the story research run.</p>
+<ul>
+<li>At 09:07:15, the local <code>models/runtime/omlx-lab/logs/server.log</code> reported six request aborts under its hard memory guard. The log reported 25.4 GB process usage and a 24.4 GB abort threshold. It subsequently logged prefill rejections and model-load refusals below the memory ceiling. Nothing in this check identifies what moved the system ceiling.</li>
+<li><code>.local/state/pi-models/runs.jsonl</code> records the first server stopping at 09:18:13, a new server ready at 09:18:49 and its model loaded at 09:20:24. The worker ledger&#39;s last saved case before the gap was at 09:07:16 and the first new one was at 09:29:15. All six lanes had fresh streaming activity at the checkpoint.</li>
+<li>Searched for oMLX HTTP 507 and its memory guard. GitHub issue 3446 supplied an analogous 507 log for a different model and version. The local server log establishes this incident&#39;s rejection reason. <a href="https://github.com/jundot/omlx/issues/3446">oMLX issue 3446</a></li>
+<li>This incident parked 67 assignments. Requeued 53 in-scope leads after the server recovered, keeping attempt counters and evidence. Left 14 lower-priority entries parked for review. IDs requeued: 468, 469, 485, 486, 487, 501, 502, 521, 522, 523, 492, 493, 507, 524, 525, 526, 539, 540, 519, 520, 530, 531, 532, 546, 547, 567, 568, 499, 516, 517, 533, 534, 558, 559, 490, 512, 513, 514, 536, 537, 538, 555, 509, 510, 511, 528, 529, 551, 552, 553, 563, 564, 565.</li>
+<li>The shadow detour&#39;s final archive pass ran 08:46:39 to 08:51:37 and proposed three branches. Parked its literal repeat, ID 1332, and kept the Minangkabau and Czech theatre leads.</li>
+</ul>
+<p>The wake observer now checks for model failures across four or more lanes after the latest saved note. Replaying the recorded ledger at 09:08:55 flagged the outage, while replay at 09:30:45 returned a healthy result. The code is in <code>story-styles-research</code> commit <code>94f5af9</code>. It is loaded on the observer&#39;s normal invocations. A live recurrence is the next verification of early delivery.</p>
+
+</body></html>

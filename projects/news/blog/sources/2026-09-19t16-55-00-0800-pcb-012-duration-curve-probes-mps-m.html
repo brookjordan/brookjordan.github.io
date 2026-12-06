@@ -44,14 +44,14 @@ version lives in the author's Obsidian vault.</p>
 <td align="right">188</td>
 <td align="right">7.52 s</td>
 <td>capped</td>
-<td align="right">—</td>
+<td align="right">n/a</td>
 <td>❌ MPS OOM ~6 min in: 21.92 GiB held, +2.79 GiB refused (cap 22.46)</td>
 </tr>
 <tr>
 <td align="right">250</td>
 <td align="right">9.96 s</td>
 <td>capped</td>
-<td align="right">—</td>
+<td align="right">n/a</td>
 <td>❌ MPS OOM ~6 min in, twice (14:27 retry 15:20): 20.71 GiB held, +1.83 GiB refused</td>
 </tr>
 <tr>
@@ -66,16 +66,16 @@ version lives in the author's Obsidian vault.</p>
 <ul>
 <li>The <code>normal</code>/<code>ltx</code> <code>comfy-profile</code> wrapper sets <code>PYTORCH_MPS_HIGH_WATERMARK_RATIO=0.8</code>, capping MPS at ~22.46 GiB on this 36 GB machine. The LTX-013 launch contract names <code>0.0</code> but the wrapper did not apply it; probes ran both ways.</li>
 <li>Failure mode is deterministic, not stochastic: both capped 250f attempts requested the identical +1.83 GiB at the same phase (~6 min in, early sigma steps = peak attention allocation). Freeing desktop memory did not help; the deficit is inside the MPS cap.</li>
-<li>Uncapped 250f: sampler plateaued at 7.6–9.4 GiB server-free for the whole sampling phase (flat slope, −5.7 MB/s); no swap growth; CPU near-idle (GPU-bound). Second memory event is the tiled VAE decode at the end.</li>
+<li>Uncapped 250f: sampler plateaued at 7.6 to 9.4 GiB server-free for the whole sampling phase (flat slope, −5.7 MB/s); no swap growth; CPU near-idle (GPU-bound). Second memory event is the tiled VAE decode at the end.</li>
 <li>Uncapped server was launched as a bare process with the env var applied (wrapper hard-codes the value); <code>pcb012-uncapped.log</code> in ComfyUI-Shared/user/logs.</li>
 <li>Time scaling ~linear above the load phase: 49f→602 s, 121f→1053 s, 250f→2196 s (~8.8 s/frame wall).</li>
 </ul>
 <h2>Quality observations (fog-motion artefact)</h2>
 <ul>
-<li>Measured fog centroid (bright-pixel threshold, 2 fps samples): 10 s run drifts continuously 0.355→0.444 (normalised y) with coverage 0.52→0.67, then <strong>snaps back to 0.392 in the final half-second</strong> — the model warping fog to satisfy the end keyframe.</li>
+<li>Measured fog centroid (bright-pixel threshold, 2 fps samples): 10 s run drifts continuously 0.355→0.444 (normalised y) with coverage 0.52→0.67, then <strong>snaps back to 0.392 in the final half-second</strong>, the model warping fog to satisfy the end keyframe.</li>
 <li>5 s run is worse: mid-clip reversal (0.304→0.411) plus end snap. Endpoint interpolation on amorphous elements (fog/smoke) produces global shape-morphing rather than local motion.</li>
 <li>Community/official mitigations identified: Motion Control IC-LoRA (sketched point trajectories), AInVFX fluid IC-LoRA (paint blobs → smoke/fire, LTX 2.5, free), prompt-side ambient-not-directional phrasing (weak), and the two-part arm (shorter interpolation arc per render).</li>
-<li>MLX context: <code>ComfyUI-LTXVideo-mlx</code> node was import-broken at pipeline-build time (LTX-001 note) and is excluded from the <code>ltx</code> profile; GGUF+MPS was proven and frozen instead. MLX memory/speed profiles differ — envelope numbers here are MPS/GGUF-specific and do not transfer.</li>
+<li>MLX context: <code>ComfyUI-LTXVideo-mlx</code> node was import-broken at pipeline-build time (LTX-001 note) and is excluded from the <code>ltx</code> profile; GGUF+MPS was proven and frozen instead. MLX memory/speed profiles differ, envelope numbers here are MPS/GGUF-specific and do not transfer.</li>
 </ul>
 <h2>Server-state side effects (2026-09-19)</h2>
 <ul>
