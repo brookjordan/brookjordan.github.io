@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a1d24" />
+    <meta name="color-scheme" content="dark" />
+    <title>Five recipes at Civitai level PG-13</title>
+    <style>
+/* Design tokens shared by the gallery (app.css) and the devlog (blog.css).
+   This is the single source of truth for colour, radius, spacing and type.
+   It is inlined ahead of each page's stylesheet at build time, and linked
+   first in dev so opening the .html files directly still resolves the vars.
+
+   Theming: everything below is a semantic token mapped onto a small palette of
+   primitives. To add a theme, override the *semantic* tokens under a selector
+   (see the commented [data-theme="light"] block at the bottom) — no stylesheet
+   needs to change, only these variables. */
+:root {
+  color-scheme: dark;
+
+  /* ---- palette primitives (raw colours; reference these only via the tokens below) ---- */
+  --c-ink-900: #0f1115;
+  --c-ink-800: #1a1d24;
+  --c-ink-700: #232732;
+  --c-ink-600: #2a2f3a;
+  --c-fog-100: #e8eaed;
+  --c-fog-300: #9aa0a6;
+  --c-fog-500: #6b727d;
+  --c-accent: #7c9cff;
+
+  /* ---- semantic: background / border / text, primary > secondary > tertiary ---- */
+  --bg-primary: var(--c-ink-900);
+  --bg-secondary: var(--c-ink-800);
+  --bg-tertiary: var(--c-ink-700);
+
+  --border-primary: var(--c-ink-600);
+  --border-secondary: rgba(150, 170, 210, 0.16);
+
+  --text-primary: var(--c-fog-100);
+  --text-secondary: var(--c-fog-300);
+  --text-tertiary: var(--c-fog-500);
+
+  --accent: var(--c-accent);
+
+  /* ---- radius scale ---- */
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+
+  /* ---- spacing / padding scale ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 2rem;
+
+  /* ---- type ---- */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Shared cross-nav link (gallery <-> devlog). Both app.css and blog.css inline this
+   file, so defining it once here keeps the two links visually identical. */
+.cross-link {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cross-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Example theme override — set <html data-theme="light"> to activate (or wire it
+   to prefers-color-scheme). Left commented so we don't ship untuned colours:
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-primary: #fbfbfd;
+  --bg-secondary: #f1f2f5;
+  --bg-tertiary: #e7e9ee;
+  --border-primary: #d4d8e0;
+  --border-secondary: rgba(20, 30, 60, 0.12);
+  --text-primary: #1a1d24;
+  --text-secondary: #555b66;
+  --text-tertiary: #7b828d;
+}
+*/
+
+</style>
+    <style>
+:root {
+  /* Local aliases mapped onto the shared tokens in tokens.css (inlined first),
+     so the devlog and the gallery share one palette, radius and spacing scale. */
+  --bg: var(--bg-primary);
+  --bg-soft: var(--bg-secondary);
+  --panel: var(--bg-tertiary);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--border-secondary);
+  --radius: var(--radius-md);
+  /* --accent comes straight from tokens.css */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.65 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.site-header,
+.site-footer {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem;
+}
+
+.site-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.brand span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.content {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- post typography ---- */
+.content h1 {
+  font-size: 1.9rem;
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+}
+
+.content h2 {
+  font-size: 1.35rem;
+  margin: 2rem 0 0.6rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3rem;
+}
+
+.content h3 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.4rem;
+}
+
+.content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  display: block;
+  margin: 1.25rem 0;
+}
+
+.content audio {
+  width: 100%;
+  margin: 1rem 0;
+}
+
+.content blockquote {
+  margin: 1.25rem 0;
+  padding: 0.5rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-soft);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--muted);
+}
+
+.content pre {
+  background: #12151b;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  overflow: auto;
+  font-size: 0.88rem;
+}
+
+.content code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: rgba(150, 170, 210, 0.14);
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+}
+
+.content pre code {
+  background: none;
+  padding: 0;
+}
+
+.post-banner {
+  width: 100%;
+  max-height: 22rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+  display: block;
+  margin: 0 0 1.5rem;
+}
+
+/* Click-to-cycle: slide 0 (current) sits in normal flow and sizes the box; every other
+   slide overlays it absolutely at opacity 0. web/blog.html's script sets each slide's
+   opacity directly (not CSS classes) so this scales to any number of legacy versions. */
+.banner-compare {
+  position: relative;
+  cursor: pointer;
+}
+
+.banner-compare .banner-slide {
+  margin: 0;
+  transition: opacity 0.25s ease;
+}
+
+.banner-compare .banner-slide:not([data-slide='0']) {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.banner-compare-hint {
+  position: absolute;
+  right: 0.7rem;
+  bottom: calc(1.5rem + 0.7rem);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 0.4rem 0.65rem;
+  border-radius: 999px;
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+}
+
+.banner-compare:hover .banner-compare-hint {
+  opacity: 1;
+}
+
+/* ---- per-post header (date + tags) ---- */
+.post-meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0 0 1.5rem;
+}
+
+.tag {
+  display: inline-block;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.1em 0.7em;
+  font-size: 0.78rem;
+  margin-right: 0.35rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* ---- prev/next post nav (baked at build time, see postNav in src/blog.ts) ---- */
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 2rem 0 0;
+}
+
+.post-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  color: var(--text);
+  min-width: 0;
+}
+
+.post-nav-link:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.post-nav-empty {
+  border-color: transparent;
+  background: none;
+}
+
+.post-nav-next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.post-nav-arrow {
+  color: var(--muted);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.post-nav-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.post-nav-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.post-nav-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .post-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .post-nav-next {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+/* ---- index listing ---- */
+.index-intro {
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+.post-group-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 2rem 0 0.75rem;
+}
+
+.post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.post-list li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.post-list li.has-thumb {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.post-thumb-link {
+  flex-shrink: 0;
+  display: block;
+  width: 160px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.post-thumb-link:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.content img.post-thumb,
+.post-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.post-row-text {
+  min-width: 0;
+  flex: 1;
+}
+
+@media (max-width: 520px) {
+  .post-list li.has-thumb {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .post-thumb-link {
+    width: 100%;
+  }
+}
+
+.post-list a.post-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.post-list .post-row-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.2rem;
+}
+
+.post-body video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.post-body figure {
+  margin: 1.5rem 0;
+}
+
+.post-body figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.post-time {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.5rem;
+  cursor: help;
+}
+
+</style>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html">localimagegen <span>· devlog</span></a>
+      <nav class="site-nav"><a class="cross-link" href="../index.html">gallery →</a></nav>
+    </header>
+    <main class="content"><a class="back-link" href="./index.html">&larr; all posts</a>
+<article class="post">
+<img class="post-banner" src="https://assets.brook.dev/localimagegen/blog/banners/87b4706c33/five-recipes-at-civitai-level-pg-13.png" alt="Five recipes at Civitai level PG-13" />
+<h1>Five recipes at Civitai level PG-13</h1>
+<p class="post-meta">2026-12-12 · <span class="tag">research</span> <span class="tag">image</span> <span class="tag">style</span> <span class="tag">civitai</span> <span class="tag">gallery</span></p>
+<p><strong>Content warning.</strong> Some of these images are suggestive.</p>
+<p>The crawler has been walking Civitai backwards for a couple of hours, the ranking pass has stopped crowning viral luck, and it is finally time to LOOK at something. Five recipes, five pictures each, at Civitai&#39;s PG-13 level. Civitai&#39;s guide lists &#39;Revealing clothing/Sexy Attire, Violence, Light Gore&#39;.</p>
+<h2>How these five were picked</h2>
+<!-- claim-check: level quotes from https://education.civitai.com/civitais-guide-to-content-levels; level bits from civitai/civitai src/shared/constants/browsingLevel.constants.ts. lal-recipe-carousel.py manifest carousel/level-2/manifest.json (seed 20261214, top 100); rank-only-2 produced by lal-image-recipes.py rank --only-level 2 at about 13:47 +08, when the crawl had reached 8 December (progress.jsonl 13:43 and 13:59 +08) --><ul>
+<li>The ranking pass from <a href="2026-12-12-the-leaderboard-that-crowned-viral-luck.html">the second post</a> ran on images at exactly this level, uploaded from 8 to 12 December 2026. The crawl is still going back towards September, so these are early results.</li>
+<li>Five recipes were drawn at random from the top 100 of the widely used list, with a fixed seed (20261214) so the draw can be repeated. They came out at numbers 5, 10, 12, 40, 44.</li>
+<li>For each recipe, the five images come from different uploaders where possible, most reactions first. Each caption links to the image on Civitai and names its uploader.</li>
+<li>A &#39;recipe&#39; here is a base model plus its set of LoRAs. CFG, steps and samplers are the spread across every image that used it. <a href="2026-12-12-one-lora-three-hundred-and-seventy-four-recipes.html">The third post</a> covers why the sampler rows can list one sampler twice, and why a &#39;base model&#39; is occasionally something that is not a base model at all.</li>
+<li>The pictures are Civitai&#39;s own copies at 1080 pixels wide, run through this repo&#39;s compressor: the smallest AVIF or WebP that stays within SSIM 0.992 of the source.</li>
+</ul>
+<p>Swipe or scroll each strip sideways to see all five.</p>
+<h2>1. Anima (base-v1.0), no LoRAs</h2>
+<p>Number 5 in the widely used list. 20 uploaders, 69 images, usage score 19.109.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Base model</td>
+<td><a href="https://civitai.com/models/2458426?modelVersionId=2945208">Anima (base-v1.0)</a></td>
+</tr>
+<tr>
+<td>CFG</td>
+<td>4 (from 3 to 7)</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>30 (from 20 to 35)</td>
+</tr>
+<tr>
+<td>Sampler</td>
+<td>er_sde (37), euler_ancestral (13)</td>
+</tr>
+<tr>
+<td>Scheduler</td>
+<td>beta (9), simple (7)</td>
+</tr>
+</tbody></table>
+<section aria-roledescription="carousel" aria-label="Examples of recipe 1">
+<div tabindex="0" role="group" aria-label="Slides, scroll sideways" style="display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-bottom: 0.5rem">
+<figure role="group" aria-roledescription="slide" aria-label="1 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/defa55a023/151708870.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/defa55a023/151708870.webp" alt="Example 1 for recipe 1, by PixelCrush" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>1 of 5: <a href="https://civitai.com/images/151708870">PixelCrush on Civitai</a>, 34 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="2 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/d9db5cad25/151633901.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/d9db5cad25/151633901.webp" alt="Example 2 for recipe 1, by MidoriyaDetroitSmash" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>2 of 5: <a href="https://civitai.com/images/151633901">MidoriyaDetroitSmash on Civitai</a>, 16 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="3 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/c2bf8458d3/151882035.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/c2bf8458d3/151882035.webp" alt="Example 3 for recipe 1, by plw431" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>3 of 5: <a href="https://civitai.com/images/151882035">plw431 on Civitai</a>, 12 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="4 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/4803a91d90/151588866.avif"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/4803a91d90/151588866.avif" alt="Example 4 for recipe 1, by n_Arno" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>4 of 5: <a href="https://civitai.com/images/151588866">n_Arno on Civitai</a>, 11 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="5 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/3ab81e0a1e/151537891.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/3ab81e0a1e/151537891.webp" alt="Example 5 for recipe 1, by MassBrainImpact" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>5 of 5: <a href="https://civitai.com/images/151537891">MassBrainImpact on Civitai</a>, 9 reactions</small></figcaption></figure>
+</div>
+</section><h2>2. version 3311434, removed from Civitai, no LoRAs</h2>
+<p>Number 10 in the widely used list. 10 uploaders, 25 images, usage score 9.691.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Base model</td>
+<td><code>version 3311434, removed from Civitai</code></td>
+</tr>
+<tr>
+<td>CFG</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Sampler</td>
+<td>gpt-image-2.5-flare (1)</td>
+</tr>
+<tr>
+<td>Scheduler</td>
+<td>not reported</td>
+</tr>
+</tbody></table>
+<section aria-roledescription="carousel" aria-label="Examples of recipe 2">
+<div tabindex="0" role="group" aria-label="Slides, scroll sideways" style="display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-bottom: 0.5rem">
+<figure role="group" aria-roledescription="slide" aria-label="1 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/4ca90f0540/151827382.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/4ca90f0540/151827382.webp" alt="Example 1 for recipe 2, by MassiveMaker" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>1 of 5: <a href="https://civitai.com/images/151827382">MassiveMaker on Civitai</a>, 15 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="2 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/91556b77f8/151657608.avif"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/91556b77f8/151657608.avif" alt="Example 2 for recipe 2, by varnaart" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>2 of 5: <a href="https://civitai.com/images/151657608">varnaart on Civitai</a>, 5 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="3 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/6943f96278/151876814.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/6943f96278/151876814.webp" alt="Example 3 for recipe 2, by UserPrime" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>3 of 5: <a href="https://civitai.com/images/151876814">UserPrime on Civitai</a>, 2 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="4 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/bf53ecd649/151873528.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/bf53ecd649/151873528.webp" alt="Example 4 for recipe 2, by Wizardludas" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>4 of 5: <a href="https://civitai.com/images/151873528">Wizardludas on Civitai</a>, 2 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="5 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/241279528c/151836244.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/241279528c/151836244.webp" alt="Example 5 for recipe 2, by scartxx" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>5 of 5: <a href="https://civitai.com/images/151836244">scartxx on Civitai</a>, 2 reactions</small></figcaption></figure>
+</div>
+</section><h2>3. Prefect illustrious XL (v8), no LoRAs</h2>
+<p>Number 12 in the widely used list. 9 uploaders, 125 images, usage score 8.62.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Base model</td>
+<td><a href="https://civitai.com/models/1224788?modelVersionId=2864868">Prefect illustrious XL (v8)</a></td>
+</tr>
+<tr>
+<td>CFG</td>
+<td>4 (from 4 to 7)</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>26 (from 17 to 40)</td>
+</tr>
+<tr>
+<td>Sampler</td>
+<td>dpm++ 2m karras (122), euler a (2)</td>
+</tr>
+<tr>
+<td>Scheduler</td>
+<td>not reported</td>
+</tr>
+</tbody></table>
+<section aria-roledescription="carousel" aria-label="Examples of recipe 3">
+<div tabindex="0" role="group" aria-label="Slides, scroll sideways" style="display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-bottom: 0.5rem">
+<figure role="group" aria-roledescription="slide" aria-label="1 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/cdfa346520/151570451.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/cdfa346520/151570451.webp" alt="Example 1 for recipe 3, by MidasHands" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>1 of 5: <a href="https://civitai.com/images/151570451">MidasHands on Civitai</a>, 6 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="2 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/df6e15c7f5/151594964.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/df6e15c7f5/151594964.webp" alt="Example 2 for recipe 3, by nekonekoko" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>2 of 5: <a href="https://civitai.com/images/151594964">nekonekoko on Civitai</a>, 5 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="3 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/acb1115edb/151598249.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/acb1115edb/151598249.webp" alt="Example 3 for recipe 3, by atebrunch2989" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>3 of 5: <a href="https://civitai.com/images/151598249">atebrunch2989 on Civitai</a>, 4 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="4 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/fb10c0b56a/151598072.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/fb10c0b56a/151598072.webp" alt="Example 4 for recipe 3, by atebrunch650" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>4 of 5: <a href="https://civitai.com/images/151598072">atebrunch650 on Civitai</a>, 4 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="5 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/1bffe10428/151829274.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/1bffe10428/151829274.webp" alt="Example 5 for recipe 3, by djsuzaku" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>5 of 5: <a href="https://civitai.com/images/151829274">djsuzaku on Civitai</a>, 3 reactions</small></figcaption></figure>
+</div>
+</section><h2>4. No base model recorded + 1 LoRA</h2>
+<p>Number 40 in the widely used list. 5 uploaders, 14 images, usage score 4.674.</p>
+<p><em>The images&#39; metadata named the LoRA but not the base model it ran on.</em></p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Base model</td>
+<td>not reported</td>
+</tr>
+<tr>
+<td>LoRA</td>
+<td><a href="https://civitai.com/models/575194?modelVersionId=3333445">Lava Morph - so hot(Krea-2, XL and Pony)! (Krea-2 v1.0)</a>, weight 1 (from 0.9 to 1)</td>
+</tr>
+<tr>
+<td>CFG</td>
+<td>1 (from 1 to 5.5)</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>8 (from 5 to 26)</td>
+</tr>
+<tr>
+<td>Sampler</td>
+<td>euler (14)</td>
+</tr>
+<tr>
+<td>Scheduler</td>
+<td>not reported</td>
+</tr>
+</tbody></table>
+<section aria-roledescription="carousel" aria-label="Examples of recipe 4">
+<div tabindex="0" role="group" aria-label="Slides, scroll sideways" style="display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-bottom: 0.5rem">
+<figure role="group" aria-roledescription="slide" aria-label="1 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/829bb44c3f/151629626.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/829bb44c3f/151629626.webp" alt="Example 1 for recipe 4, by OleaSTeR" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>1 of 5: <a href="https://civitai.com/images/151629626">OleaSTeR on Civitai</a>, 5 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="2 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/b0f7995819/151627991.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/b0f7995819/151627991.webp" alt="Example 2 for recipe 4, by Knightsx" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>2 of 5: <a href="https://civitai.com/images/151627991">Knightsx on Civitai</a>, 2 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="3 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/33b0c3024e/151603582.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/33b0c3024e/151603582.webp" alt="Example 3 for recipe 4, by JinZhao173" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>3 of 5: <a href="https://civitai.com/images/151603582">JinZhao173 on Civitai</a>, 2 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="4 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/6e1f547989/151653339.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/6e1f547989/151653339.webp" alt="Example 4 for recipe 4, by snausring686" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>4 of 5: <a href="https://civitai.com/images/151653339">snausring686 on Civitai</a>, 1 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="5 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/12d04e27dc/151596082.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/12d04e27dc/151596082.webp" alt="Example 5 for recipe 4, by NeuralXStudio" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>5 of 5: <a href="https://civitai.com/images/151596082">NeuralXStudio on Civitai</a>, 1 reactions</small></figcaption></figure>
+</div>
+</section><h2>5. Prefect illustrious XL (v6.0), no LoRAs</h2>
+<p>Number 44 in the widely used list. 4 uploaders, 8 images, usage score 3.918.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Base model</td>
+<td><a href="https://civitai.com/models/1224788?modelVersionId=2578958">Prefect illustrious XL (v6.0)</a></td>
+</tr>
+<tr>
+<td>CFG</td>
+<td>5 (from 5 to 5.5)</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>30 (from 20 to 30)</td>
+</tr>
+<tr>
+<td>Sampler</td>
+<td>euler (5), dpm++ 2m karras (2)</td>
+</tr>
+<tr>
+<td>Scheduler</td>
+<td>not reported</td>
+</tr>
+</tbody></table>
+<section aria-roledescription="carousel" aria-label="Examples of recipe 5">
+<div tabindex="0" role="group" aria-label="Slides, scroll sideways" style="display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-bottom: 0.5rem">
+<figure role="group" aria-roledescription="slide" aria-label="1 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/e23ea16d13/151774464.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/e23ea16d13/151774464.webp" alt="Example 1 for recipe 5, by juninholara21" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>1 of 5: <a href="https://civitai.com/images/151774464">juninholara21 on Civitai</a>, 6 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="2 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/2e3339940a/151549270.avif"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/2e3339940a/151549270.avif" alt="Example 2 for recipe 5, by TheIronBoss21" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>2 of 5: <a href="https://civitai.com/images/151549270">TheIronBoss21 on Civitai</a>, 5 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="3 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/6b29f79011/151810398.avif"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/6b29f79011/151810398.avif" alt="Example 3 for recipe 5, by Joseph21" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>3 of 5: <a href="https://civitai.com/images/151810398">Joseph21 on Civitai</a>, 2 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="4 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/e31d4da371/123779153.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/e31d4da371/123779153.webp" alt="Example 4 for recipe 5, by DanielMaster" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>4 of 5: <a href="https://civitai.com/images/123779153">DanielMaster on Civitai</a>, 2 reactions</small></figcaption></figure>
+<figure role="group" aria-roledescription="slide" aria-label="5 of 5" style="flex: 0 0 85%; scroll-snap-align: center; margin: 0"><a href="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/f425d8be05/151901886.webp"><img src="https://assets.brook.dev/localimagegen/blog/img/recipe-carousels-2026-12-12/level-2/f425d8be05/151901886.webp" alt="Example 5 for recipe 5, by juninholara21" loading="lazy" decoding="async" style="width: 100%; aspect-ratio: 3 / 4; object-fit: contain; margin: 0; background: var(--panel, #111)"></a><figcaption><small>5 of 5: <a href="https://civitai.com/images/151901886">juninholara21 on Civitai</a>, 3 reactions</small></figcaption></figure>
+</div>
+</section><h2>What these do not tell you</h2>
+<p>Nothing here has been rendered on our Mac yet. These are what Civitai&#39;s uploaders used most at this level during four days in December, ranked fairly, and that is all they are. Turning them into local tests is the next job.</p>
+<p>See also <a href="2026-12-12-five-recipes-at-civitai-level-pg.html">the PG post</a> and <a href="2026-12-12-five-recipes-at-civitai-level-r.html">the R post</a>.</p>
+
+</article>
+<nav class="post-nav" aria-label="Post navigation">
+<a class="post-nav-link post-nav-prev" href="2026-12-12-five-recipes-at-civitai-level-pg.html"><span class="post-nav-arrow">&larr;</span><span class="post-nav-text"><span class="post-nav-label">Previous</span><span class="post-nav-title">Five recipes at Civitai level PG</span></span></a>
+<a class="post-nav-link post-nav-next" href="2026-12-12-five-recipes-at-civitai-level-r.html"><span class="post-nav-text"><span class="post-nav-label">Next</span><span class="post-nav-title">Five recipes at Civitai level R</span></span><span class="post-nav-arrow">&rarr;</span></a>
+</nav></main>
+    <footer class="site-footer">
+      <p>The engineering devlog for <strong>localimagegen</strong> — built from <code>history/</code>.</p>
+    </footer>
+    <script>
+      // Localise all post times to the reader's timezone.
+      // Each <time class="post-time" data-ts="..."> carries a Unix epoch (ms);
+      // we replace the static server-rendered HH:MM with the local equivalent.
+      document.querySelectorAll('time.post-time[data-ts]').forEach(function (el) {
+        var d = new Date(+el.dataset.ts);
+        el.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        el.title = d.toLocaleString(); // full local datetime on hover
+      });
+
+      // Click (or Enter/Space) a .banner-compare to cycle: current -> most recent earlier
+      // version -> ... -> oldest/original -> back to current. Each click advances one slide;
+      // opacity is set directly (not via CSS classes) so this works for any slide count.
+      document.querySelectorAll('.banner-compare').forEach(function (el) {
+        var slides = el.querySelectorAll('.banner-slide');
+        var hint = el.querySelector('.banner-compare-hint');
+        var count = slides.length;
+        var active = 0;
+        function render() {
+          slides.forEach(function (s, i) {
+            s.style.opacity = i === active ? '1' : '0';
+          });
+          if (!hint) return;
+          if (active === 0) {
+            hint.textContent =
+              'click to see ' + (count === 2 ? 'the earlier version' : count - 1 + ' earlier versions');
+          } else if (active === count - 1) {
+            hint.textContent = 'original banner · click for current';
+          } else {
+            hint.textContent = 'earlier version ' + active + ' of ' + (count - 1) + ' · click to continue';
+          }
+        }
+        function advance() {
+          active = (active + 1) % count;
+          render();
+        }
+        el.addEventListener('click', advance);
+        el.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            advance();
+          }
+        });
+      });
+    </script>
+  </body>
+</html>
