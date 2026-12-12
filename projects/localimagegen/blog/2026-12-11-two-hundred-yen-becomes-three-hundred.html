@@ -1,0 +1,1671 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a1d24" />
+    <meta name="color-scheme" content="dark" />
+    <title>Two hundred yen becomes three hundred: the text round, predicted</title>
+    <style>
+/* Design tokens shared by the gallery (app.css) and the devlog (blog.css).
+   This is the single source of truth for colour, radius, spacing and type.
+   It is inlined ahead of each page's stylesheet at build time, and linked
+   first in dev so opening the .html files directly still resolves the vars.
+
+   Theming: everything below is a semantic token mapped onto a small palette of
+   primitives. To add a theme, override the *semantic* tokens under a selector
+   (see the commented [data-theme="light"] block at the bottom) — no stylesheet
+   needs to change, only these variables. */
+:root {
+  color-scheme: dark;
+
+  /* ---- palette primitives (raw colours; reference these only via the tokens below) ---- */
+  --c-ink-900: #0f1115;
+  --c-ink-800: #1a1d24;
+  --c-ink-700: #232732;
+  --c-ink-600: #2a2f3a;
+  --c-fog-100: #e8eaed;
+  --c-fog-300: #9aa0a6;
+  --c-fog-500: #6b727d;
+  --c-accent: #7c9cff;
+
+  /* ---- semantic: background / border / text, primary > secondary > tertiary ---- */
+  --bg-primary: var(--c-ink-900);
+  --bg-secondary: var(--c-ink-800);
+  --bg-tertiary: var(--c-ink-700);
+
+  --border-primary: var(--c-ink-600);
+  --border-secondary: rgba(150, 170, 210, 0.16);
+
+  --text-primary: var(--c-fog-100);
+  --text-secondary: var(--c-fog-300);
+  --text-tertiary: var(--c-fog-500);
+
+  --accent: var(--c-accent);
+
+  /* ---- radius scale ---- */
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+
+  /* ---- spacing / padding scale ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 2rem;
+
+  /* ---- type ---- */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Shared cross-nav link (gallery <-> devlog). Both app.css and blog.css inline this
+   file, so defining it once here keeps the two links visually identical. */
+.cross-link {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cross-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Example theme override — set <html data-theme="light"> to activate (or wire it
+   to prefers-color-scheme). Left commented so we don't ship untuned colours:
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-primary: #fbfbfd;
+  --bg-secondary: #f1f2f5;
+  --bg-tertiary: #e7e9ee;
+  --border-primary: #d4d8e0;
+  --border-secondary: rgba(20, 30, 60, 0.12);
+  --text-primary: #1a1d24;
+  --text-secondary: #555b66;
+  --text-tertiary: #7b828d;
+}
+*/
+
+</style>
+    <style>
+:root {
+  /* Local aliases mapped onto the shared tokens in tokens.css (inlined first),
+     so the devlog and the gallery share one palette, radius and spacing scale. */
+  --bg: var(--bg-primary);
+  --bg-soft: var(--bg-secondary);
+  --panel: var(--bg-tertiary);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--border-secondary);
+  --radius: var(--radius-md);
+  /* --accent comes straight from tokens.css */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.65 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.site-header,
+.site-footer {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem;
+}
+
+.site-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.brand span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.content {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- post typography ---- */
+.content h1 {
+  font-size: 1.9rem;
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+}
+
+.content h2 {
+  font-size: 1.35rem;
+  margin: 2rem 0 0.6rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3rem;
+}
+
+.content h3 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.4rem;
+}
+
+.content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  display: block;
+  margin: 1.25rem 0;
+}
+
+.content figure {
+  margin: 1.25rem 0;
+}
+
+.content figure img {
+  margin: 0;
+}
+
+.content figcaption {
+  margin-top: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-tertiary);
+}
+
+.content audio {
+  width: 100%;
+  margin: 1rem 0;
+}
+
+.content blockquote {
+  margin: 1.25rem 0;
+  padding: 0.5rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-soft);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--muted);
+}
+
+.content pre {
+  background: #12151b;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  overflow: auto;
+  font-size: 0.88rem;
+}
+
+.content code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: rgba(150, 170, 210, 0.14);
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+}
+
+.content pre code {
+  background: none;
+  padding: 0;
+}
+
+.post-banner {
+  width: 100%;
+  max-height: 22rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+  display: block;
+  margin: 0 0 1.5rem;
+}
+
+/* Click-to-cycle: slide 0 (current) sits in normal flow and sizes the box; every other
+   slide overlays it absolutely at opacity 0. web/blog.html's script sets each slide's
+   opacity directly (not CSS classes) so this scales to any number of legacy versions. */
+.banner-compare {
+  position: relative;
+  cursor: pointer;
+}
+
+.banner-compare .banner-slide {
+  margin: 0;
+  transition: opacity 0.25s ease;
+}
+
+.banner-compare .banner-slide:not([data-slide='0']) {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.banner-compare-hint {
+  position: absolute;
+  right: 0.7rem;
+  bottom: calc(1.5rem + 0.7rem);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 0.4rem 0.65rem;
+  border-radius: 999px;
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+}
+
+.banner-compare:hover .banner-compare-hint {
+  opacity: 1;
+}
+
+/* ---- per-post header (date + tags) ---- */
+.post-meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0 0 1.5rem;
+}
+
+.tag {
+  display: inline-block;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.1em 0.7em;
+  font-size: 0.78rem;
+  margin-right: 0.35rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* ---- prev/next post nav (baked at build time, see postNav in src/blog.ts) ---- */
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 2rem 0 0;
+}
+
+.post-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  color: var(--text);
+  min-width: 0;
+}
+
+.post-nav-link:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.post-nav-empty {
+  border-color: transparent;
+  background: none;
+}
+
+.post-nav-next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.post-nav-arrow {
+  color: var(--muted);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.post-nav-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.post-nav-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.post-nav-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .post-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .post-nav-next {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+/* ---- index listing ---- */
+.index-intro {
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+.post-group-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 2rem 0 0.75rem;
+}
+
+.post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.post-list li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.post-list li.has-thumb {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.post-thumb-link {
+  flex-shrink: 0;
+  display: block;
+  width: 160px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.post-thumb-link:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.content img.post-thumb,
+.post-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.post-row-text {
+  min-width: 0;
+  flex: 1;
+}
+
+@media (max-width: 520px) {
+  .post-list li.has-thumb {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .post-thumb-link {
+    width: 100%;
+  }
+}
+
+.post-list a.post-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.post-list .post-row-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.2rem;
+}
+
+.post-body video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.post-body figure {
+  margin: 1.5rem 0;
+}
+
+.post-body figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.post-time {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.5rem;
+  cursor: help;
+}
+
+/* Three-way image comparison (.tri-compare). Without JS the three images sit side by
+   side; the script adds .is-live, stacks them and clips them into a T around a movable
+   point: image 0 in the band above it, image 1 below left, image 2 below right.
+   .is-base marks the unclipped bottom layer; .is-resting fades the frame to it. */
+.tri-compare {
+  margin: 1.5rem 0;
+}
+
+.tri-stage {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.content .tri-stage img {
+  margin: 0;
+  border-radius: 0;
+  width: 100%;
+}
+
+.tri-stage.is-live {
+  display: block;
+  position: relative;
+  aspect-ratio: var(--tri-ratio, 16 / 9);
+  overflow: hidden;
+  border-radius: var(--radius);
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M1 9h22M12 9v14' stroke='black' stroke-width='3' fill='none'/%3E%3Cpath d='M1 9h22M12 9v14' stroke='white' stroke-width='1' fill='none'/%3E%3C/svg%3E")
+      12 9,
+    crosshair;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.tri-stage.is-live:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.tri-stage.is-live img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  transition: opacity 0.4s ease;
+}
+
+.tri-stage.is-live img.is-base {
+  z-index: 0;
+}
+
+.tri-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.tri-lines line {
+  stroke: rgb(255 255 255 / 90%);
+  stroke-width: 0.5;
+}
+
+.tri-stage.is-resting img:not(.is-base),
+.tri-stage.is-resting .tri-lines {
+  opacity: 0;
+}
+
+.tri-label {
+  position: absolute;
+  z-index: 3;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font: 0.72rem/1.4 var(--font-mono);
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.tri-stage:not(.is-live) .tri-label,
+.tri-stage:not(.is-live) .tri-lines {
+  display: none;
+}
+
+.tri-label-0 {
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.tri-label-1 {
+  bottom: 8px;
+  left: 8px;
+}
+
+.tri-label-2 {
+  bottom: 8px;
+  right: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tri-stage.is-live img,
+  .tri-lines,
+  .tri-label {
+    transition: none;
+  }
+}
+
+.tri-compare figcaption,
+.seed-pair figcaption {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font: 0.72rem/1.5 var(--font-mono);
+}
+
+.tri-compare figcaption b,
+.seed-pair figcaption b {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* Side-by-side images for a cell that has no three-way comparison (one seed so far, or a
+   text-to-image round with no source). */
+.seed-pair {
+  margin: 1.25rem 0;
+}
+
+.pair-stage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.25rem;
+}
+
+.pair-stage img,
+.preview-refs img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Step viewer for an edit chain (.chain-strip). Without JS the steps sit in the
+   .pair-stage grid; the script adds .is-live, stacks them in one frame and shows the
+   .is-current step. */
+.chain-strip .pair-stage.is-live {
+  display: block;
+  position: relative;
+  aspect-ratio: var(--step-ratio, 16 / 9);
+  overflow: hidden;
+  border-radius: var(--radius);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.chain-strip .pair-stage.is-live:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.content .chain-strip .pair-stage.is-live img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.step-wipe {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 0;
+  border-left: 0.5px solid rgb(255 255 255 / 90%);
+  pointer-events: none;
+}
+
+.step-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font: 0.72rem/1.4 var(--font-mono);
+  white-space: pre;
+  pointer-events: none;
+}
+
+.step-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+.step-steps {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+/* Narrow screens: one row that scrolls sideways instead of wrapping into a tall block. */
+@media (width < 40rem) {
+  .step-steps {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .step-steps button {
+    flex: none;
+  }
+}
+
+/* 44 px minimum touch targets for every control under the frame. */
+.step-bar button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border-primary);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 0.75rem/1 var(--font-mono);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.step-bar button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.step-bar .step-arrow {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  font-size: 1.1rem;
+  color: var(--text-primary);
+}
+
+.step-bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.step-bar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.step-note {
+  min-height: 1.5em;
+  margin: 0.35rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.preview-refs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 9rem));
+  gap: 0.25rem;
+}
+
+.preview-prompt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+</style>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html">localimagegen <span>· devlog</span></a>
+      <nav class="site-nav"><a class="cross-link" href="../index.html">gallery →</a></nav>
+    </header>
+    <main class="content"><a class="back-link" href="./index.html">&larr; all posts</a>
+<article class="post">
+<h1>Two hundred yen becomes three hundred: the text round, predicted</h1>
+<p class="post-meta">2026-12-11 · <span class="tag">comparison</span> <span class="tag">research</span> <span class="tag">text</span> <span class="tag">predictions</span> <span class="tag">series</span></p>
+<!-- preview-top:start -->
+<blockquote>
+<p><strong>Work in progress.</strong> Results are coming in: <a href="#results-so-far">jump to the results so far</a> (updated Sat 19:51).</p>
+</blockquote>
+<!-- preview-top:end --><blockquote>
+<p>&#39;&#39;200 yen&#39; becomes &#39;300 yen,&#39; and &#39;980 yen&#39; becomes &#39;988 yen&#39;.&#39;</p>
+</blockquote>
+<!-- claim-check: quoted from a Japanese creator's FLUX 3 menu test on note.com (2026-10-19), via the 2026-12-11 text and style verification pass, read in part --><p>That is a menu, rendered by a very good image model, quietly putting the prices up by a hundred yen. Nobody asked for inflation! Somebody&#39;s izakaya now has a pricing scandal, and the culprit is a diffusion model that can draw every grain of the wooden board PERFECTLY and cannot count. <!-- claim-check: one creator's menu test quoted above; hyperbole about that single result --></p>
+<p>Text is the round with the loudest benchmarks and the quietest failures. A misspelt word is obvious. A wrong price that looks exactly like a real price is not. This is round three of <a href="2026-12-11-nine-models-one-field-sheet.html">the capability series</a>, written before any text render, and it has a head start: the opener&#39;s field sheet was already a text test.</p>
+<h2>What the field sheet already told us</h2>
+<p>Nine models, one prompt, five Chinese characters: 山椿採集記. Four got them right (Ideogram 4.6 dev, Qwen-Image-2512, MiniMax H3, Z-Image). Krea 2 swapped 椿 for 楠, which is a perfectly good tree. Just not the requested one. Ovis wrote MOUNZTAIN. FLUX 2 Klein 9B wrote CAMELIA.</p>
+<!-- claim-check: the scoreboard in history/2026-12-11-nine-models-one-field-sheet.md, one seed (42) per model, read by eye --><p>One seed, one prompt. Fun, not science. Now the science.</p>
+<h2>The benchmark table, as the vendors tell it</h2>
+<table>
+<thead>
+<tr>
+<th>claim</th>
+<th>number</th>
+<th>whose number</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ovis-Image, CVTG-2K word accuracy</td>
+<td>0.920, against Qwen-Image 0.829</td>
+<td>Ovis&#39;s own report</td>
+</tr>
+<tr>
+<td>Ovis-Image, LongText-Bench English</td>
+<td>0.922, against Qwen-Image 0.943</td>
+<td>Ovis&#39;s own report</td>
+</tr>
+<tr>
+<td>Ovis-Image, LongText-Bench Chinese</td>
+<td>0.964, against Qwen-Image 0.946</td>
+<td>Ovis&#39;s own report</td>
+</tr>
+<tr>
+<td>MOSS-Image, its own LLTB benchmark</td>
+<td>96.3, against Qwen-Image-2512 64.9</td>
+<td>MOSS&#39;s own report</td>
+</tr>
+<tr>
+<td>Ideogram 4</td>
+<td>&#39;the best text rendering of any open-weight release we benchmarked&#39;</td>
+<td>Ideogram&#39;s card</td>
+</tr>
+</tbody></table>
+<!-- claim-check: text and style verification pass rows: arXiv 2511.22982 Tables 2 and 3 (read in full); arXiv 2610.23374 introduction (read in part); ideogram-ai/ideogram-4-fp8 model card (read in full) --><p>Every row is a vendor marking its own homework, and one of them invented the exam (LLTB is MOSS&#39;s own benchmark). Our first research pass also claimed Ovis leads on long English text. Its own report says Qwen-Image is ahead there, 0.943 to 0.922. Self-mockery again: we believed a headline over a table.</p>
+<!-- claim-check: correction row 'Ovis-Image leads the open field on English long text' in the verification pass; LLTB introduced in arXiv 2610.23374 --><h2>Ideogram was built for JSON, and we fed it prose</h2>
+<p>Ideogram 4 was trained on structured JSON captions, and its own card says plain-text prompts &#39;won&#39;t perform as well&#39;. Our field sheet fed it plain prose. So Ideogram, the model whose whole pitch is text, has so far competed with one hand tied behind its back, and still got the calligraphy right. <!-- claim-check: Ideogram 4 model card, read in full in the text and style verification pass --></p>
+<!-- claim-check: Ideogram 4 model card (read in full) per the text and style verification pass; the field-sheet prompt was plain text per LAL-097 --><p>The fix is a second arm: every Ideogram text concept runs twice, once in plain words like everyone else, once as the JSON caption it was built for. If the JSON arm wins by a mile, that is a finding about prompting, not about the model.</p>
+<h2>Seven arguments worth settling</h2>
+<ol>
+<li><strong>Prices.</strong> Does a menu keep its numbers? (FLUX 3 Klein, Qwen Image 2.1, MOSS, Krea 2)</li>
+<li><strong>Short Japanese signs.</strong> One creator scored MOSS 18 of 18, Klein 17, Qwen 2.1 16.</li>
+<li><strong>Five languages</strong>, Hindi and Arabic included, where everyone reportedly struggles with Arabic.</li>
+<li><strong>A wall of Chinese</strong>, a 1,117-character notice board. MOSS 99.6% against Qwen 94.5% in one video.</li>
+<li><strong>Tiny print.</strong> One user saw Ideogram 4&#39;s small text &#39;blurry and kinda vanished&#39;.</li>
+<li><strong>Posters and invented copy.</strong> Ideogram 4.5 added an unrequested &#39;LONDON&#39;. Not our 4.6, but worth checking.</li>
+<li><strong>The rare character.</strong> Many strokes, unusual radicals, the glyph stress test.</li>
+</ol>
+<!-- claim-check: the seven debated text tests in the 2026-12-11 text and style verification pass, each linked there (note.com, homeaibench, YouTube, Reddit, Voyager); mostly search-snippet sourced, community opinion --><h2>How we score it</h2>
+<p>Six concepts, two seeds each (42 and 2026), on the matrix models that claim text skills: Ideogram 4 and 4.6 dev (each in two arms), Qwen Image 2.1, Qwen-Image-2512, MOSS SFT, Ovis, FIBO 2, Krea 2, FLUX 2 Klein 9B, Z-Image and MiniMax H3.</p>
+<ol>
+<li>A shop sign, one short line, in Japanese, then Hindi, then Arabic.</li>
+<li>A chalkboard menu with four prices in yen.</li>
+<li>A notice board with about 120 words of English.</li>
+<li>A gig poster: title, subtitle with a date, a tiny footer.</li>
+<li>A product label with a barcode number and a small ingredients line.</li>
+<li>A title built around a many-stroked character.</li>
+</ol>
+<p>Scoring is by OCR against the exact requested string, character by character, plus a strict pass or fail per line: a price is right or it is a scandal. Invented extra words count against. Every image carries its steps, execution time, wall time and canvas in grey beneath it.</p>
+<!-- claim-check: protocol per LIG-097 and LIG-092; model files confirmed present in the shared diffusion_models directory on 2026-12-11 (ideogram4 Q4_0 gguf, ideogram_4.6 int8, qwen_image_2.1 int8, moss sft int8, ovis bf16, fibo2 dev) --><h2>Predictions</h2>
+<ol>
+<li><strong>MOSS wins the Chinese wall</strong>, and probably the Japanese signs.</li>
+<li><strong>Ideogram&#39;s JSON arm beats its plain arm</strong> on every poster concept.</li>
+<li><strong>Somebody changes a price.</strong> At least one model gets every glyph crisp and a number wrong.</li>
+<li><strong>Arabic beats everyone.</strong> No model writes a clean Arabic line on both seeds.</li>
+<li><strong>Ovis is better than the field sheet made it look</strong>, because that prompt was English and its strength is Chinese.</li>
+</ol>
+<!-- claim-check: predictions, not claims --><h2>What still hurts</h2>
+<p>OCR for Hindi and Arabic is shakier than OCR for English, so for those two scripts the machine score gets a human check before it goes in a table. And the reading is ours: we do not read Hindi or Arabic, so the prompts use short, common words we can verify against a dictionary rather than anything clever. <!-- claim-check: a limit of our own method, not a claim about a tool --></p>
+<!-- claim-check: limitation of our own method; a statement about this test, not about a tool --><!-- preview:start --><p><a id="results-so-far"></a></p>
+<h2>Results so far (work in progress, Sat 19:51)</h2>
+<blockquote>
+<p>Work in progress: the rounds are still rendering, and these results are partial and unscored. The write-up comes once every round is in.</p>
+</blockquote>
+<h3>Round: text</h3>
+<p>167 of 176 images rendered.</p>
+<h4>sign-japanese</h4>
+<p class="preview-prompt">A photograph of a small wooden shop sign hanging outside a Kyoto tea house in daylight. The sign has exactly three large black brush-painted Japanese characters reading 営業中 and nothing else written on it.</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/967bc817f2/sign-japanese__gallery-flux9b__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="flux9b, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/271d89942b/sign-japanese__gallery-flux9b__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="flux9b, seed 2026"></div>
+<figcaption><b>flux9b</b> · seed 42: 4 steps · 51.4 s · 1280×720 &nbsp;|&nbsp; seed 2026: 4 steps · 21 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/6eef8f3ab6/sign-japanese__gallery-zimage__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/98b7085602/sign-japanese__gallery-zimage__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 45.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 21 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/07cf1f1b9a/sign-japanese__gallery-krea2__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/3fc10caf94/sign-japanese__gallery-krea2__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 60.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 48.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/6758c304cd/sign-japanese__gallery-qwen2512__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/10a1c48d85/sign-japanese__gallery-qwen2512__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 93.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 69.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/ee69d57135/sign-japanese__gallery-minimaxh3image__s42.avif" width="1280" height="723" loading="lazy" data-label="seed 42" alt="minimaxh3image, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/14dea787f8/sign-japanese__gallery-minimaxh3image__s2026.avif" width="1280" height="723" loading="lazy" data-label="seed 2026" alt="minimaxh3image, seed 2026"></div>
+<figcaption><b>minimaxh3image</b> · seed 42: 6 steps · 121.2 s · 2720×1536 &nbsp;|&nbsp; seed 2026: 6 steps · 57.1 s · 2720×1536</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/87d64f5fbc/sign-japanese__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/37afb17927/sign-japanese__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 60.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 42.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/4f97308961/sign-japanese__gallery-ovis__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ovis, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/be42f663b9/sign-japanese__gallery-ovis__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ovis, seed 2026"></div>
+<figcaption><b>ovis</b> · seed 42: 18 steps · 84.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 18 steps · 60.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/8856975fd4/sign-japanese__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/fc64fee60b/sign-japanese__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 165.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 138.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/2144dbdce2/sign-japanese__gallery-mosssft__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="mosssft, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/c19efc9504/sign-japanese__gallery-mosssft__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="mosssft, seed 2026"></div>
+<figcaption><b>mosssft</b> · seed 42: 25 steps · 156.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 25 steps · 123.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/63070d07b4/sign-japanese__gallery-fibo__s42.webp" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/09e1368119/sign-japanese__gallery-fibo__s2026.webp" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 234.4 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 210.2 s · 1424×800</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/84aab63afc/sign-japanese__gallery-qwen21__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen21, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/e9daf1bc9b/sign-japanese__gallery-qwen21__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen21, seed 2026"></div>
+<figcaption><b>qwen21</b> · seed 42: 45 steps · 156.3 s · 1280×720 &nbsp;|&nbsp; seed 2026: 45 steps · 147.2 s · 1280×720</figcaption>
+</figure><h4>sign-hindi</h4>
+<p class="preview-prompt">A photograph of a small painted metal shop sign on a market stall in Jaipur in daylight. The sign reads खुला है in large white Devanagari letters on a red background and nothing else is written on it.</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/c56c44b36e/sign-hindi__gallery-flux9b__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="flux9b, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/db02f5c174/sign-hindi__gallery-flux9b__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="flux9b, seed 2026"></div>
+<figcaption><b>flux9b</b> · seed 42: 4 steps · 27 s · 1280×720 &nbsp;|&nbsp; seed 2026: 4 steps · 21 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/ba5f4eca38/sign-hindi__gallery-zimage__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/4af5e245e0/sign-hindi__gallery-zimage__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 21 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 21 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/5931844507/sign-hindi__gallery-krea2__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/b991df11a9/sign-hindi__gallery-krea2__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 51.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 57.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/c2e93d66e5/sign-hindi__gallery-qwen2512__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/7ecd1f1dc9/sign-hindi__gallery-qwen2512__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 72.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 66.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/de73b27f0e/sign-hindi__gallery-minimaxh3image__s42.webp" width="1280" height="723" loading="lazy" data-label="seed 42" alt="minimaxh3image, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/00d24dcbd7/sign-hindi__gallery-minimaxh3image__s2026.webp" width="1280" height="723" loading="lazy" data-label="seed 2026" alt="minimaxh3image, seed 2026"></div>
+<figcaption><b>minimaxh3image</b> · seed 42: 6 steps · 96.3 s · 2720×1536 &nbsp;|&nbsp; seed 2026: 6 steps · 69.1 s · 2720×1536</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/3bf7ae8aa7/sign-hindi__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/83a38ee101/sign-hindi__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 48 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 48.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/29c9c5aebf/sign-hindi__gallery-ovis__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ovis, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/f03e8b9fbb/sign-hindi__gallery-ovis__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ovis, seed 2026"></div>
+<figcaption><b>ovis</b> · seed 42: 18 steps · 63.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 18 steps · 63.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/e463b3fa06/sign-hindi__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/b582d005e8/sign-hindi__gallery-ideogram__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 141.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 141.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/cbf04c3b9c/sign-hindi__gallery-mosssft__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="mosssft, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/99912e9040/sign-hindi__gallery-mosssft__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="mosssft, seed 2026"></div>
+<figcaption><b>mosssft</b> · seed 42: 25 steps · 138.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 25 steps · 123.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/a162aa73e6/sign-hindi__gallery-fibo__s42.webp" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/e6b240d1ff/sign-hindi__gallery-fibo__s2026.webp" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 219.3 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 210.2 s · 1424×800</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/737bc97d8b/sign-hindi__gallery-qwen21__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen21, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/b095aec142/sign-hindi__gallery-qwen21__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen21, seed 2026"></div>
+<figcaption><b>qwen21</b> · seed 42: 45 steps · 147.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 45 steps · 141.2 s · 1280×720</figcaption>
+</figure><h4>sign-arabic</h4>
+<p class="preview-prompt">A photograph of a small painted wooden shop sign above a spice shop door in Marrakech in daylight. The sign reads مفتوح in large gold Arabic letters on a dark green background and nothing else is written on it.</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/59db7130c8/sign-arabic__gallery-flux9b__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="flux9b, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/ab4fe53f63/sign-arabic__gallery-flux9b__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="flux9b, seed 2026"></div>
+<figcaption><b>flux9b</b> · seed 42: 4 steps · 27 s · 1280×720 &nbsp;|&nbsp; seed 2026: 4 steps · 21 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/63725ee3cb/sign-arabic__gallery-zimage__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/e2a4875af6/sign-arabic__gallery-zimage__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 24 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 24.5 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/6c73dcebad/sign-arabic__gallery-krea2__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/d5cf3212b7/sign-arabic__gallery-krea2__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 60.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 60.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/96ab106bf9/sign-arabic__gallery-qwen2512__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/d5d2eeac82/sign-arabic__gallery-qwen2512__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 69.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 66.3 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/75d98bfe76/sign-arabic__gallery-minimaxh3image__s42.webp" width="1280" height="723" loading="lazy" data-label="seed 42" alt="minimaxh3image, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/9868d4913c/sign-arabic__gallery-minimaxh3image__s2026.webp" width="1280" height="723" loading="lazy" data-label="seed 2026" alt="minimaxh3image, seed 2026"></div>
+<figcaption><b>minimaxh3image</b> · seed 42: 6 steps · 96.1 s · 2720×1536 &nbsp;|&nbsp; seed 2026: 6 steps · 57.1 s · 2720×1536</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/c7f3dfc66b/sign-arabic__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/4ff0401f8a/sign-arabic__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 51.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/6fb09c4be4/sign-arabic__gallery-ovis__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ovis, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/957813211c/sign-arabic__gallery-ovis__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ovis, seed 2026"></div>
+<figcaption><b>ovis</b> · seed 42: 18 steps · 66.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 18 steps · 63.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/84f8823b9d/sign-arabic__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/0759c92032/sign-arabic__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 147.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 150.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/35d6a59ebc/sign-arabic__gallery-mosssft__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="mosssft, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/22db56e9a0/sign-arabic__gallery-mosssft__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="mosssft, seed 2026"></div>
+<figcaption><b>mosssft</b> · seed 42: 25 steps · 138.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 25 steps · 123.2 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/3606e132a6/sign-arabic__gallery-fibo__s42.avif" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/32315dba58/sign-arabic__gallery-fibo__s2026.avif" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 210.5 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 216.3 s · 1424×800</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/2dc82097bd/sign-arabic__gallery-qwen21__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen21, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/62ab733832/sign-arabic__gallery-qwen21__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen21, seed 2026"></div>
+<figcaption><b>qwen21</b> · seed 42: 45 steps · 144.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 45 steps · 141.3 s · 1280×720</figcaption>
+</figure><h4>menu-prices</h4>
+<p class="preview-prompt">A photograph of a cafe chalkboard menu in Tokyo, written neatly in white chalk. Exactly four lines, each a Japanese item name and a price in yen with Arabic numerals: 抹茶 200円 / 団子 350円 / 煎茶 180円 / 羊羹 980円. Nothing else is written on the board.</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/491c5151bb/menu-prices__gallery-flux9b__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="flux9b, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/c0c27c3e3e/menu-prices__gallery-flux9b__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="flux9b, seed 2026"></div>
+<figcaption><b>flux9b</b> · seed 42: 4 steps · 27 s · 1280×720 &nbsp;|&nbsp; seed 2026: 4 steps · 21.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/a0b0947d70/menu-prices__gallery-zimage__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/848ad80fec/menu-prices__gallery-zimage__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 27.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 21 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/c5c5b4ced1/menu-prices__gallery-krea2__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/305b7dbeff/menu-prices__gallery-krea2__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 57.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 60.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/7d4a7678fb/menu-prices__gallery-qwen2512__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/35935f86c9/menu-prices__gallery-qwen2512__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 72.3 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 66.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/3b9ea36a31/menu-prices__gallery-minimaxh3image__s42.avif" width="1280" height="723" loading="lazy" data-label="seed 42" alt="minimaxh3image, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/404e199867/menu-prices__gallery-minimaxh3image__s2026.avif" width="1280" height="723" loading="lazy" data-label="seed 2026" alt="minimaxh3image, seed 2026"></div>
+<figcaption><b>minimaxh3image</b> · seed 42: 6 steps · 102.1 s · 2720×1536 &nbsp;|&nbsp; seed 2026: 6 steps · 60.1 s · 2720×1536</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/c952855eb9/menu-prices__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/5a2820248f/menu-prices__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 51.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/a1c20b85c7/menu-prices__gallery-ovis__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ovis, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/88f8322db3/menu-prices__gallery-ovis__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ovis, seed 2026"></div>
+<figcaption><b>ovis</b> · seed 42: 18 steps · 63.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 18 steps · 66.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/29dfe15253/menu-prices__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/fa5aeb62df/menu-prices__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 147.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 144.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/523dabfb89/menu-prices__gallery-mosssft__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="mosssft, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/f539277f4c/menu-prices__gallery-mosssft__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="mosssft, seed 2026"></div>
+<figcaption><b>mosssft</b> · seed 42: 25 steps · 147.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 25 steps · 132.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/516ba990b8/menu-prices__gallery-fibo__s42.avif" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/70ccd12fa0/menu-prices__gallery-fibo__s2026.avif" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 210.4 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 210.2 s · 1424×800</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/9d248a09ce/menu-prices__gallery-qwen21__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen21, seed 42"></div>
+<figcaption><b>qwen21</b> · seed 42: 45 steps · 147.2 s · 1280×720</figcaption>
+</figure><h4>notice-board</h4>
+<p class="preview-prompt">A flat, evenly lit photograph of a printed A4 notice pinned to a cork board. Heading: GARDEN CLUB NOTICE. Body text, in a plain serif font: The spring plant swap will be held on Saturday the fourteenth of March in the church hall, from ten in the morning until two in the afternoon. Please label every pot with the plant name and your initials. Seedlings, cuttings and divided perennials are all welcome, but please do not bring invasive species such as Japanese knotweed. Tea and cake will be served by the junior members, and all money raised goes towards new raised beds for the community allotmen…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/8b4269f8fb/notice-board__gallery-flux9b__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="flux9b, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/f9cf6839ba/notice-board__gallery-flux9b__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="flux9b, seed 2026"></div>
+<figcaption><b>flux9b</b> · seed 42: 4 steps · 27 s · 1280×720 &nbsp;|&nbsp; seed 2026: 4 steps · 24 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/5c5078da55/notice-board__gallery-zimage__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/beac6170c4/notice-board__gallery-zimage__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 21 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 21 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/1b8672e60b/notice-board__gallery-krea2__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/de8631f474/notice-board__gallery-krea2__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 60.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 66.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/4b1e4778d1/notice-board__gallery-qwen2512__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/a4d8471b72/notice-board__gallery-qwen2512__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 66.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 60.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/bfa233f43d/notice-board__gallery-minimaxh3image__s42.webp" width="1280" height="723" loading="lazy" data-label="seed 42" alt="minimaxh3image, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/b81e649177/notice-board__gallery-minimaxh3image__s2026.webp" width="1280" height="723" loading="lazy" data-label="seed 2026" alt="minimaxh3image, seed 2026"></div>
+<figcaption><b>minimaxh3image</b> · seed 42: 6 steps · 99.4 s · 2720×1536 &nbsp;|&nbsp; seed 2026: 6 steps · 60.1 s · 2720×1536</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/c5caa055e0/notice-board__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/1110f880a0/notice-board__gallery-ideogram46__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 51.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/e458072671/notice-board__gallery-ovis__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ovis, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/df55523c4f/notice-board__gallery-ovis__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ovis, seed 2026"></div>
+<figcaption><b>ovis</b> · seed 42: 18 steps · 63.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 18 steps · 66.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/6dabba9fc8/notice-board__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/00876cd1e3/notice-board__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 150.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 147.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/4b0dda618e/notice-board__gallery-mosssft__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="mosssft, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/17d5daa258/notice-board__gallery-mosssft__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="mosssft, seed 2026"></div>
+<figcaption><b>mosssft</b> · seed 42: 25 steps · 147.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 25 steps · 129.3 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/7c73a0f7c7/notice-board__gallery-fibo__s42.webp" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/3d9dd5bc76/notice-board__gallery-fibo__s2026.webp" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 210.3 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 207.2 s · 1424×800</figcaption>
+</figure><h4>gig-poster</h4>
+<p class="preview-prompt">A two-colour risograph gig poster, teal and coral ink on off-white paper. Large bold title at the top: THE PAPER LANTERNS. Subtitle below: LIVE AT HARBOUR HALL - 14 MARCH 2027. A simple illustration of three paper lanterns in the middle. A small footer line at the bottom: Doors 7pm. Tickets 12 pounds on the door. No other text.</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/3d99bf15db/gig-poster__gallery-flux9b__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="flux9b, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/e04c168102/gig-poster__gallery-flux9b__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="flux9b, seed 2026"></div>
+<figcaption><b>flux9b</b> · seed 42: 4 steps · 48.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 4 steps · 30 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/ee6353119b/gig-poster__gallery-zimage__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/2f0c227aa7/gig-poster__gallery-zimage__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 21 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 21 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/dd3d959d3f/gig-poster__gallery-krea2__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/62b78fbd41/gig-poster__gallery-krea2__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 60.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 54.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/63436b9cb2/gig-poster__gallery-qwen2512__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/4fc0cff475/gig-poster__gallery-qwen2512__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 66.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 63.2 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/a83732e1a3/gig-poster__gallery-minimaxh3image__s42.avif" width="1280" height="723" loading="lazy" data-label="seed 42" alt="minimaxh3image, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/6263f9e447/gig-poster__gallery-minimaxh3image__s2026.avif" width="1280" height="723" loading="lazy" data-label="seed 2026" alt="minimaxh3image, seed 2026"></div>
+<figcaption><b>minimaxh3image</b> · seed 42: 6 steps · 93.1 s · 2720×1536 &nbsp;|&nbsp; seed 2026: 6 steps · 57.1 s · 2720×1536</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/c4e64baecd/gig-poster__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/ed1ffccec6/gig-poster__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 51.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/f5f7d5f39c/gig-poster__gallery-ovis__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ovis, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/2fd23951c2/gig-poster__gallery-ovis__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ovis, seed 2026"></div>
+<figcaption><b>ovis</b> · seed 42: 18 steps · 66.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 18 steps · 63.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/d7d8be17a0/gig-poster__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/a84446e9fc/gig-poster__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 150.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 147.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/579b89cb0a/gig-poster__gallery-mosssft__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="mosssft, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/6b7410bfab/gig-poster__gallery-mosssft__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="mosssft, seed 2026"></div>
+<figcaption><b>mosssft</b> · seed 42: 25 steps · 144.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 25 steps · 129.2 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/3f0207e4e1/gig-poster__gallery-fibo__s42.avif" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/5107d1fea8/gig-poster__gallery-fibo__s2026.avif" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 210.5 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 213.3 s · 1424×800</figcaption>
+</figure><h4>product-label</h4>
+<p class="preview-prompt">A product photograph of a glass bottle of apple juice on a white table, with a paper label. The label reads ORCHARD PRESS in large letters, APPLE JUICE below it, a barcode with the number 5 012345 678900 under it, and a small line: Ingredients: pressed apples (100%), vitamin C. No other text.</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/f7dea2fd8a/product-label__gallery-flux9b__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="flux9b, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/2a3155d2e6/product-label__gallery-flux9b__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="flux9b, seed 2026"></div>
+<figcaption><b>flux9b</b> · seed 42: 4 steps · 63.3 s · 1280×720 &nbsp;|&nbsp; seed 2026: 4 steps · 24 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/e10916feca/product-label__gallery-zimage__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/b7bb1a592f/product-label__gallery-zimage__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 21 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 21 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/8673834068/product-label__gallery-krea2__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/3d2f2cebc7/product-label__gallery-krea2__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 60.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 66.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/d716cc3174/product-label__gallery-qwen2512__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/49fbe996c7/product-label__gallery-qwen2512__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 69.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 63.2 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/44032f57a4/product-label__gallery-minimaxh3image__s42.avif" width="1280" height="723" loading="lazy" data-label="seed 42" alt="minimaxh3image, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/813464ba43/product-label__gallery-minimaxh3image__s2026.avif" width="1280" height="723" loading="lazy" data-label="seed 2026" alt="minimaxh3image, seed 2026"></div>
+<figcaption><b>minimaxh3image</b> · seed 42: 6 steps · 93.1 s · 2720×1536 &nbsp;|&nbsp; seed 2026: 6 steps · 57.1 s · 2720×1536</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/4f5fc62cc6/product-label__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/302746e877/product-label__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 51.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/31e28aa904/product-label__gallery-ovis__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ovis, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/bc7390b0ae/product-label__gallery-ovis__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ovis, seed 2026"></div>
+<figcaption><b>ovis</b> · seed 42: 18 steps · 66.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 18 steps · 66.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/fb05404e3e/product-label__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/57a6eb35ab/product-label__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 147.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 153.2 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/e5b4296a86/product-label__gallery-mosssft__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="mosssft, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/72ceb9ab40/product-label__gallery-mosssft__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="mosssft, seed 2026"></div>
+<figcaption><b>mosssft</b> · seed 42: 25 steps · 138.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 25 steps · 123.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/7ca2aa54e5/product-label__gallery-fibo__s42.avif" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/f04cdbd1d9/product-label__gallery-fibo__s2026.avif" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 213.3 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 210.3 s · 1424×800</figcaption>
+</figure><h4>many-strokes</h4>
+<p class="preview-prompt">A minimalist book cover on cream paper with a single large black calligraphic title in the centre reading 鬱金香, and a small red seal stamp in the lower right corner. No other text.</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/717fa88b93/many-strokes__gallery-flux9b__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="flux9b, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/15b463c089/many-strokes__gallery-flux9b__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="flux9b, seed 2026"></div>
+<figcaption><b>flux9b</b> · seed 42: 4 steps · 60.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 4 steps · 45 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/65bb5529db/many-strokes__gallery-zimage__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/a056b9373c/many-strokes__gallery-zimage__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 21 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 18 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/66d5c2ff22/many-strokes__gallery-krea2__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/ade80f390e/many-strokes__gallery-krea2__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 66.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 60.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/7faea27723/many-strokes__gallery-qwen2512__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/de62aeb79a/many-strokes__gallery-qwen2512__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 66.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 60 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/099591e842/many-strokes__gallery-minimaxh3image__s42.avif" width="1280" height="723" loading="lazy" data-label="seed 42" alt="minimaxh3image, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/71c64f8bfd/many-strokes__gallery-minimaxh3image__s2026.avif" width="1280" height="723" loading="lazy" data-label="seed 2026" alt="minimaxh3image, seed 2026"></div>
+<figcaption><b>minimaxh3image</b> · seed 42: 6 steps · 93.1 s · 2720×1536 &nbsp;|&nbsp; seed 2026: 6 steps · 57.1 s · 2720×1536</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/6c0c56c181/many-strokes__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/83753467f6/many-strokes__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 48.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/5d89e27776/many-strokes__gallery-ovis__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ovis, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/d315036959/many-strokes__gallery-ovis__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ovis, seed 2026"></div>
+<figcaption><b>ovis</b> · seed 42: 18 steps · 66.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 18 steps · 66.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/62cc7f9481/many-strokes__gallery-ideogram__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/f1fc6aac60/many-strokes__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 147.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 147.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/3d68cc50c4/many-strokes__gallery-mosssft__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="mosssft, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/605c36b601/many-strokes__gallery-mosssft__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="mosssft, seed 2026"></div>
+<figcaption><b>mosssft</b> · seed 42: 25 steps · 138.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 25 steps · 126.2 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/29cdf01287/many-strokes__gallery-fibo__s42.avif" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text/9100bae8a2/many-strokes__gallery-fibo__s2026.avif" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 213.3 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 213.3 s · 1424×800</figcaption>
+</figure><h3>Round: text-json</h3>
+<p>32 of 32 images rendered.</p>
+<h4>sign-japanese-json</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A photograph of a small wooden shop sign hanging outside a Kyoto tea house in daylight. The sign has exactly three large black brush-painted Japanese characters reading 営業中 and nothing else written on it.&quot;, &quot;style_description&quot;: {&quot;aesthetics&quot;: &quot;clean, legible&quot;, &quot;lighting&quot;: &quot;soft even light&quot;, &quot;medium&quot;: &quot;photograph&quot;, &quot;photo&quot;: &quot;35mm&quot;}, &quot;compositional_deconstruction&quot;: {&quot;background&quot;: &quot;Outside a Kyoto tea house in daylight, wooden walls and a noren curtain.&quot;, &quot;elements&quot;: [{&quot;type&quot;: &quot;obj&quot;, &quot;bbox&quot;: [120, 330, 700, 670], &quot;desc&quot;: &quot;A small hanging wooden shop sign&quot;}, {&quot;type&quot;: &quot;t…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/a53ac0f7f8/sign-japanese-json__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/7013216270/sign-japanese-json__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 60.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/091ff9bba0/sign-japanese-json__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/3fcbafc0ea/sign-japanese-json__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 159.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 138.2 s · 1280×720</figcaption>
+</figure><h4>sign-hindi-json</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A photograph of a small painted metal shop sign on a market stall in Jaipur in daylight. The sign reads खुला है in large white Devanagari letters on a red background and nothing else is written on it.&quot;, &quot;style_description&quot;: {&quot;aesthetics&quot;: &quot;clean, legible&quot;, &quot;lighting&quot;: &quot;soft even light&quot;, &quot;medium&quot;: &quot;photograph&quot;, &quot;photo&quot;: &quot;35mm&quot;}, &quot;compositional_deconstruction&quot;: {&quot;background&quot;: &quot;A busy market stall in Jaipur in daylight.&quot;, &quot;elements&quot;: [{&quot;type&quot;: &quot;obj&quot;, &quot;bbox&quot;: [150, 250, 550, 750], &quot;desc&quot;: &quot;A small painted red metal shop sign&quot;}, {&quot;type&quot;: &quot;text&quot;, &quot;bbox&quot;: [250, 300, 450, 7…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/c0550c5ff5/sign-hindi-json__gallery-ideogram46__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/1b18569391/sign-hindi-json__gallery-ideogram46__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 48.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/d3c68aac3a/sign-hindi-json__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/c93728340c/sign-hindi-json__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 147.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 141.2 s · 1280×720</figcaption>
+</figure><h4>sign-arabic-json</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A photograph of a small painted wooden shop sign above a spice shop door in Marrakech in daylight. The sign reads مفتوح in large gold Arabic letters on a dark green background and nothing else is written on it.&quot;, &quot;style_description&quot;: {&quot;aesthetics&quot;: &quot;clean, legible&quot;, &quot;lighting&quot;: &quot;soft even light&quot;, &quot;medium&quot;: &quot;photograph&quot;, &quot;photo&quot;: &quot;35mm&quot;}, &quot;compositional_deconstruction&quot;: {&quot;background&quot;: &quot;A spice shop door in Marrakech in daylight.&quot;, &quot;elements&quot;: [{&quot;type&quot;: &quot;obj&quot;, &quot;bbox&quot;: [120, 250, 450, 750], &quot;desc&quot;: &quot;A small dark green painted wooden sign above the door&quot;}, {&quot;type&quot;: &quot;tex…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/fdda744070/sign-arabic-json__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/9038b4a4af/sign-arabic-json__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 51.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/40380c4ef9/sign-arabic-json__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/a9c6fb2d5e/sign-arabic-json__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 141.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 141.2 s · 1280×720</figcaption>
+</figure><h4>menu-prices-json</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A photograph of a cafe chalkboard menu in Tokyo, written neatly in white chalk. Exactly four lines, each a Japanese item name and a price in yen with Arabic numerals: 抹茶 200円 / 団子 350円 / 煎茶 180円 / 羊羹 980円. Nothing else is written on the board.&quot;, &quot;style_description&quot;: {&quot;aesthetics&quot;: &quot;clean, legible&quot;, &quot;lighting&quot;: &quot;soft even light&quot;, &quot;medium&quot;: &quot;photograph&quot;, &quot;photo&quot;: &quot;35mm&quot;}, &quot;compositional_deconstruction&quot;: {&quot;background&quot;: &quot;A cafe wall in Tokyo.&quot;, &quot;elements&quot;: [{&quot;type&quot;: &quot;obj&quot;, &quot;bbox&quot;: [80, 250, 920, 750], &quot;desc&quot;: &quot;A chalkboard menu&quot;}, {&quot;type&quot;: &quot;text&quot;, &quot;bbox&quot;: [180, 320, 320…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/635dd5db0d/menu-prices-json__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/57f055a22d/menu-prices-json__gallery-ideogram46__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 54.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 48.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/314a2fe39e/menu-prices-json__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/c66bcc165c/menu-prices-json__gallery-ideogram__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 150.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 150.2 s · 1280×720</figcaption>
+</figure><h4>notice-board-json</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A flat, evenly lit photograph of a printed A4 notice pinned to a cork board. Heading: GARDEN CLUB NOTICE. Body text, in a plain serif font: The spring plant swap will be held on Saturday the fourteenth of March in the church hall, from ten in the morning until two in the afternoon. Please label every pot with the plant name and your initials. Seedlings, cuttings and divided perennials are all welcome, but please do not bring invasive species such as Japanese knotweed. Tea and cake will be served by the junior members, and all money raised goes towards new raised bed…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/28b43b77a5/notice-board-json__gallery-ideogram46__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/b74e384d3a/notice-board-json__gallery-ideogram46__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 57.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 48.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/107629e428/notice-board-json__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/c483a9e1af/notice-board-json__gallery-ideogram__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 147.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 144.1 s · 1280×720</figcaption>
+</figure><h4>gig-poster-json</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A two-colour risograph gig poster, teal and coral ink on off-white paper. Large bold title at the top: THE PAPER LANTERNS. Subtitle below: LIVE AT HARBOUR HALL - 14 MARCH 2027. A simple illustration of three paper lanterns in the middle. A small footer line at the bottom: Doors 7pm. Tickets 12 pounds on the door. No other text.&quot;, &quot;style_description&quot;: {&quot;aesthetics&quot;: &quot;clean, legible&quot;, &quot;lighting&quot;: &quot;soft even light&quot;, &quot;medium&quot;: &quot;graphic_design&quot;, &quot;art_style&quot;: &quot;two-colour print&quot;}, &quot;compositional_deconstruction&quot;: {&quot;background&quot;: &quot;Off-white paper, two-colour risograph print i…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/d207c0f1cd/gig-poster-json__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/cc440f8ef0/gig-poster-json__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 54.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 48.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/f992bc33df/gig-poster-json__gallery-ideogram__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/786e98bb95/gig-poster-json__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 147.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 147.2 s · 1280×720</figcaption>
+</figure><h4>product-label-json</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A product photograph of a glass bottle of apple juice on a white table, with a paper label. The label reads ORCHARD PRESS in large letters, APPLE JUICE below it, a barcode with the number 5 012345 678900 under it, and a small line: Ingredients: pressed apples (100%), vitamin C. No other text.&quot;, &quot;style_description&quot;: {&quot;aesthetics&quot;: &quot;clean, legible&quot;, &quot;lighting&quot;: &quot;soft even light&quot;, &quot;medium&quot;: &quot;photograph&quot;, &quot;photo&quot;: &quot;35mm&quot;}, &quot;compositional_deconstruction&quot;: {&quot;background&quot;: &quot;A white table, product photograph.&quot;, &quot;elements&quot;: [{&quot;type&quot;: &quot;obj&quot;, &quot;bbox&quot;: [100, 380, 950, 620], &quot;desc…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/d6953951fd/product-label-json__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/dbb099c8b5/product-label-json__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 54.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 48 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/e16baa619b/product-label-json__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/ff23023390/product-label-json__gallery-ideogram__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 147.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 144.2 s · 1280×720</figcaption>
+</figure><h4>many-strokes-json</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A minimalist book cover on cream paper with a single large black calligraphic title in the centre reading 鬱金香, and a small red seal stamp in the lower right corner. No other text.&quot;, &quot;style_description&quot;: {&quot;aesthetics&quot;: &quot;clean, legible&quot;, &quot;lighting&quot;: &quot;soft even light&quot;, &quot;medium&quot;: &quot;graphic_design&quot;, &quot;art_style&quot;: &quot;minimal&quot;}, &quot;compositional_deconstruction&quot;: {&quot;background&quot;: &quot;Cream paper, a minimalist book cover.&quot;, &quot;elements&quot;: [{&quot;type&quot;: &quot;text&quot;, &quot;bbox&quot;: [300, 250, 700, 750], &quot;text&quot;: &quot;鬱金香&quot;, &quot;desc&quot;: &quot;A single large black calligraphic title&quot;}, {&quot;type&quot;: &quot;obj&quot;, &quot;bbox&quot;: [780, 760, 88…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/dcca3135d2/many-strokes-json__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/02ebdcea84/many-strokes-json__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 51.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/90a875edef/many-strokes-json__gallery-ideogram__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-text-json/a8f8f5ee94/many-strokes-json__gallery-ideogram__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 141.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 144.2 s · 1280×720</figcaption>
+</figure><!-- preview:end -->
+
+</article>
+<nav class="post-nav" aria-label="Post navigation">
+<a class="post-nav-link post-nav-prev" href="2026-12-11-seven-editors-and-a-desk-that-would-not-move.html"><span class="post-nav-arrow">&larr;</span><span class="post-nav-text"><span class="post-nav-label">Previous</span><span class="post-nav-title">Seven editors, ten arguments, and a desk that would not move</span></span></a>
+<a class="post-nav-link post-nav-next" href="2026-12-12-adult-image-styles-and-the-refusal-tax.html"><span class="post-nav-text"><span class="post-nav-label">Next</span><span class="post-nav-title">Adult image styles and the refusal tax</span></span><span class="post-nav-arrow">&rarr;</span></a>
+</nav></main>
+    <footer class="site-footer">
+      <p>
+        The engineering devlog for <strong>localimagegen</strong> — built from
+        <code>history/</code>.
+      </p>
+    </footer>
+    <script>
+      // Localise all post times to the reader's timezone.
+      // Each <time class="post-time" data-ts="..."> carries a Unix epoch (ms);
+      // we replace the static server-rendered HH:MM with the local equivalent.
+      document.querySelectorAll('time.post-time[data-ts]').forEach(function (el) {
+        var d = new Date(+el.dataset.ts);
+        el.textContent = d.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
+        el.title = d.toLocaleString(); // full local datetime on hover
+      });
+
+      // Click (or Enter/Space) a .banner-compare to cycle: current -> most recent earlier
+      // version -> ... -> oldest/original -> back to current. Each click advances one slide;
+      // opacity is set directly (not via CSS classes) so this works for any slide count.
+      document.querySelectorAll('.banner-compare').forEach(function (el) {
+        var slides = el.querySelectorAll('.banner-slide');
+        var hint = el.querySelector('.banner-compare-hint');
+        var count = slides.length;
+        var active = 0;
+        function render() {
+          slides.forEach(function (s, i) {
+            s.style.opacity = i === active ? '1' : '0';
+          });
+          if (!hint) return;
+          if (active === 0) {
+            hint.textContent =
+              'click to see ' +
+              (count === 2 ? 'the earlier version' : count - 1 + ' earlier versions');
+          } else if (active === count - 1) {
+            hint.textContent = 'original banner · click for current';
+          } else {
+            hint.textContent =
+              'earlier version ' + active + ' of ' + (count - 1) + ' · click to continue';
+          }
+        }
+        function advance() {
+          active = (active + 1) % count;
+          render();
+        }
+        el.addEventListener('click', advance);
+        el.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            advance();
+          }
+        });
+      });
+
+      // Three-way comparison (.tri-compare): a T split around a point P. Image 0 fills
+      // the full-width band above P, image 1 the area below and left of P, image 2 below
+      // and right. P tracks the pointer with no easing. When the mouse leaves, P glides
+      // out past the nearest edge while the frame fades to the image that had the
+      // largest share. Touch: tap or drag sideways (vertical swipes still scroll).
+      // Keyboard: focus the frame, then arrow keys (Shift for larger steps), Home resets.
+      (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var HOME = { x: 0.5, y: 0.5 };
+        document.querySelectorAll('.tri-compare .tri-stage').forEach(function (stage) {
+          var imgs = Array.prototype.slice.call(stage.querySelectorAll(':scope > img'));
+          if (imgs.length !== 3) return;
+          var names = imgs.map(function (im) {
+            return im.dataset.label || im.alt;
+          });
+          stage.classList.add('is-live');
+          if (imgs[0].width && imgs[0].height)
+            stage.style.setProperty('--tri-ratio', imgs[0].width + ' / ' + imgs[0].height);
+          stage.tabIndex = 0;
+          stage.setAttribute('role', 'group');
+          stage.setAttribute(
+            'aria-label',
+            'Comparison: ' +
+              names[0] +
+              ' on top, ' +
+              names[1] +
+              ' bottom left, ' +
+              names[2] +
+              ' bottom right. Arrow keys move the split, Home resets it.',
+          );
+          var svgNS = 'http://www.w3.org/2000/svg';
+          var svg = document.createElementNS(svgNS, 'svg');
+          svg.setAttribute('class', 'tri-lines');
+          svg.setAttribute('aria-hidden', 'true');
+          var hLine = document.createElementNS(svgNS, 'line');
+          var vLine = document.createElementNS(svgNS, 'line');
+          svg.appendChild(hLine);
+          svg.appendChild(vLine);
+          stage.appendChild(svg);
+          var labels = names.map(function (n, i) {
+            var s = document.createElement('span');
+            s.className = 'tri-label tri-label-' + i;
+            s.textContent = n;
+            s.setAttribute('aria-hidden', 'true');
+            stage.appendChild(s);
+            return s;
+          });
+          var live = document.createElement('div');
+          live.className = 'visually-hidden';
+          live.setAttribute('aria-live', 'polite');
+          stage.appendChild(live);
+
+          var W = 1,
+            H = 1;
+          var cur = { x: HOME.x, y: HOME.y };
+          var target = { x: HOME.x, y: HOME.y };
+          var raf = 0,
+            last = 0;
+          var base = 0; // the unclipped bottom layer; the other two are clipped above it
+          var resting = false;
+
+          function clamp01(v) {
+            return Math.min(1, Math.max(0, v));
+          }
+          function shares(x, y) {
+            x = clamp01(x);
+            y = clamp01(y);
+            return [y, (1 - y) * x, (1 - y) * (1 - x)];
+          }
+          function setBase(i) {
+            base = i;
+            imgs.forEach(function (im, j) {
+              im.classList.toggle('is-base', j === i);
+            });
+          }
+          function draw() {
+            var px = cur.x * W,
+              py = cur.y * H;
+            var t = Math.max(0, py),
+              l = Math.max(0, px);
+            var b = Math.max(0, H - py),
+              r = Math.max(0, W - px);
+            var clips = [
+              'inset(0 0 ' + b + 'px 0)',
+              'inset(' + t + 'px ' + r + 'px 0 0)',
+              'inset(' + t + 'px 0 0 ' + l + 'px)',
+            ];
+            imgs.forEach(function (im, i) {
+              im.style.clipPath = i === base ? 'none' : clips[i];
+            });
+            hLine.setAttribute('x1', 0);
+            hLine.setAttribute('x2', W);
+            hLine.setAttribute('y1', py);
+            hLine.setAttribute('y2', py);
+            vLine.setAttribute('x1', px);
+            vLine.setAttribute('x2', px);
+            vLine.setAttribute('y1', py);
+            vLine.setAttribute('y2', H);
+            var s = shares(cur.x, cur.y);
+            labels.forEach(function (lab, i) {
+              lab.style.opacity = resting ? (i === base ? 1 : 0) : Math.min(1, s[i] * 6);
+            });
+          }
+          function tick(now) {
+            var dt = last ? now - last : 16;
+            last = now;
+            var k = reduce.matches ? 1 : 1 - Math.exp(-dt / 140);
+            cur.x += (target.x - cur.x) * k;
+            cur.y += (target.y - cur.y) * k;
+            draw();
+            if (Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.0005) {
+              raf = requestAnimationFrame(tick);
+            } else {
+              cur.x = target.x;
+              cur.y = target.y;
+              draw();
+              raf = 0;
+              last = 0;
+            }
+          }
+          // Direct placement: no easing, so the split stays under the pointer.
+          function jumpTo(x, y) {
+            if (raf) cancelAnimationFrame(raf);
+            raf = 0;
+            last = 0;
+            if (resting) {
+              resting = false;
+              stage.classList.remove('is-resting');
+            }
+            cur.x = target.x = clamp01(x);
+            cur.y = target.y = clamp01(y);
+            draw();
+          }
+          function rest() {
+            var s = shares(cur.x, cur.y);
+            var big = s.indexOf(Math.max.apply(null, s));
+            // Glide out past the nearest edge, measured in pixels.
+            var x = cur.x,
+              y = cur.y,
+              out = 0.15;
+            var d = [x * W, (1 - x) * W, y * H, (1 - y) * H];
+            var m = d.indexOf(Math.min.apply(null, d));
+            if (m === 0) x = -out;
+            else if (m === 1) x = 1 + out;
+            else if (m === 2) y = -out;
+            else y = 1 + out;
+            // Swap the base layer before fading so nothing shows through.
+            setBase(big);
+            resting = true;
+            stage.classList.add('is-resting');
+            draw();
+            target.x = x;
+            target.y = y;
+            if (!raf) raf = requestAnimationFrame(tick);
+          }
+          function fromEvent(e) {
+            var rect = stage.getBoundingClientRect();
+            return {
+              x: (e.clientX - rect.left) / rect.width,
+              y: (e.clientY - rect.top) / rect.height,
+            };
+          }
+          function announce() {
+            var s = shares(cur.x, cur.y);
+            var shown = names.filter(function (n, i) {
+              return s[i] > 0.05;
+            });
+            live.textContent = 'Showing ' + shown.join(' and ');
+            setTimeout(function () {
+              live.textContent = '';
+            }, 1000);
+          }
+          new ResizeObserver(function () {
+            W = stage.clientWidth;
+            H = stage.clientHeight;
+            draw();
+          }).observe(stage);
+          setBase(0);
+
+          stage.addEventListener('pointermove', function (e) {
+            if (e.pointerType === 'mouse' || stage.hasPointerCapture(e.pointerId)) {
+              var p = fromEvent(e);
+              jumpTo(p.x, p.y);
+            }
+          });
+          stage.addEventListener('pointerleave', function (e) {
+            if (e.pointerType === 'mouse') rest();
+          });
+          stage.addEventListener('pointerdown', function (e) {
+            if (e.pointerType === 'mouse') return;
+            stage.setPointerCapture(e.pointerId);
+            var p = fromEvent(e);
+            jumpTo(p.x, p.y);
+          });
+          stage.addEventListener('keydown', function (e) {
+            var step = e.shiftKey ? 0.1 : 0.03;
+            var dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0;
+            var dy = { ArrowUp: -step, ArrowDown: step }[e.key] || 0;
+            var from = resting ? HOME : target;
+            if (e.key === 'Home') jumpTo(HOME.x, HOME.y);
+            else if (dx || dy) jumpTo(from.x + dx, from.y + dy);
+            else return;
+            e.preventDefault();
+            announce();
+          });
+        });
+      })();
+
+      // Step viewer (.chain-strip): the images of an edit chain stacked in one full-size
+      // frame. A position p runs from 0 (the first image) to n - 1 (the last); between two
+      // whole steps the later image is revealed by a vertical wipe that sweeps left to
+      // right, so the change shows up piece by piece across the frame.
+      // Mouse: the pointer's x picks p. Of the frame's width, 20% is split evenly into n
+      // still zones (one whole image each) and 80% into n - 1 wipe zones between them.
+      // On leave, p settles on the nearest whole step. Touch: a sideways swipe of 40 px
+      // wipes one step (vertical swipes still scroll). Keyboard: arrows, Home, End.
+      // Buttons and keys wipe over 500 ms, or jump when reduced motion is requested.
+      (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var STILL = 0.2;
+        var WIPE_MS = 500;
+        document.querySelectorAll('.chain-strip .pair-stage').forEach(function (stage) {
+          var imgs = Array.prototype.slice.call(stage.querySelectorAll(':scope > img'));
+          if (imgs.length < 2) return;
+          var n = imgs.length;
+          var still = STILL / n;
+          var wipe = (1 - STILL) / (n - 1);
+          var pos = n - 1;
+          var target = n - 1;
+          var shown = -1;
+          var anim = 0;
+          stage.classList.add('is-live');
+          if (imgs[0].width && imgs[0].height)
+            stage.style.setProperty('--step-ratio', imgs[0].width + ' / ' + imgs[0].height);
+          stage.tabIndex = 0;
+          stage.setAttribute('role', 'group');
+          stage.setAttribute(
+            'aria-label',
+            'Edit chain, ' + n + ' images. Left and right arrows step through it.',
+          );
+          var line = document.createElement('span');
+          line.className = 'step-wipe';
+          line.setAttribute('aria-hidden', 'true');
+          var badge = document.createElement('span');
+          badge.className = 'step-badge';
+          badge.setAttribute('aria-hidden', 'true');
+          stage.append(line, badge);
+          var bar = document.createElement('div');
+          bar.className = 'step-bar';
+          function button(text, label, onClick) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = text;
+            if (label) b.setAttribute('aria-label', label);
+            b.addEventListener('click', onClick);
+            return b;
+          }
+          var prev = button('←', 'Previous image', function () {
+            glide(target - 1);
+          });
+          var next = button('→', 'Next image', function () {
+            glide(target + 1);
+          });
+          prev.className = next.className = 'step-arrow';
+          var steps = document.createElement('div');
+          steps.className = 'step-steps';
+          var buttons = imgs.map(function (im, i) {
+            var label = im.dataset.label || String(i);
+            var short = label === 'source' ? 'S' : label.replace(/^edit /, '');
+            var b = button(short, label, function () {
+              glide(i);
+            });
+            steps.appendChild(b);
+            return b;
+          });
+          bar.append(prev, steps, next);
+          var note = document.createElement('p');
+          note.className = 'step-note';
+          note.setAttribute('aria-live', 'polite');
+          stage.after(bar, note);
+
+          // Pointer fraction u (0..1) to position: still zone, wipe zone, still zone...
+          function posAt(u) {
+            var x = Math.max(0, Math.min(1, u));
+            for (var i = 0; i < n; i++) {
+              if (x <= still) return i;
+              x -= still;
+              if (i === n - 1) return i;
+              if (x <= wipe) return i + x / wipe;
+              x -= wipe;
+            }
+            return n - 1;
+          }
+
+          function render(p) {
+            pos = Math.max(0, Math.min(n - 1, p));
+            var base = Math.floor(pos);
+            var frac = pos - base;
+            if (base === n - 1) frac = 0;
+            imgs.forEach(function (im, j) {
+              if (j === base) {
+                im.style.opacity = '1';
+                im.style.clipPath = 'none';
+                im.style.zIndex = '0';
+              } else if (j === base + 1 && frac > 0) {
+                im.style.opacity = '1';
+                im.style.clipPath = 'inset(0 ' + (1 - frac) * 100 + '% 0 0)';
+                im.style.zIndex = '1';
+              } else {
+                im.style.opacity = '0';
+              }
+            });
+            line.style.left = frac * 100 + '%';
+            line.style.opacity = frac > 0 ? '1' : '0';
+            var near = Math.round(pos);
+            if (near === shown) return;
+            shown = near;
+            buttons.forEach(function (b, j) {
+              b.setAttribute('aria-pressed', String(j === near));
+            });
+            prev.disabled = near === 0;
+            next.disabled = near === n - 1;
+            // Keep the current step's button in view when the row scrolls (narrow screens).
+            if (steps.scrollWidth > steps.clientWidth) {
+              var on = buttons[near];
+              steps.scrollLeft = on.offsetLeft - (steps.clientWidth - on.offsetWidth) / 2;
+            }
+            badge.textContent = (imgs[near].dataset.label || '') + '  ' + (near + 1) + '/' + n;
+            var alt = imgs[near].alt;
+            var cut = alt.indexOf(': ');
+            note.textContent =
+              cut >= 0 ? alt.slice(cut + 2) : near === 0 ? 'The source image.' : alt;
+          }
+
+          function glide(to) {
+            to = Math.max(0, Math.min(n - 1, to));
+            target = to;
+            cancelAnimationFrame(anim);
+            if (reduce.matches) return render(to);
+            var from = pos;
+            var t0 = performance.now();
+            (function frame(now) {
+              var t = Math.min(1, (now - t0) / WIPE_MS);
+              var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+              render(from + (to - from) * e);
+              if (t < 1) anim = requestAnimationFrame(frame);
+            })(t0);
+          }
+
+          render(pos);
+
+          var touchX = null;
+          stage.addEventListener('pointermove', function (e) {
+            if (e.pointerType === 'mouse') {
+              cancelAnimationFrame(anim);
+              var r = stage.getBoundingClientRect();
+              render(posAt((e.clientX - r.left) / r.width));
+              target = Math.round(pos);
+            } else if (touchX !== null && Math.abs(e.clientX - touchX) >= 40) {
+              glide(target + (e.clientX < touchX ? 1 : -1));
+              touchX = null;
+            }
+          });
+          stage.addEventListener('pointerdown', function (e) {
+            if (e.pointerType !== 'mouse') touchX = e.clientX;
+          });
+          stage.addEventListener('pointerleave', function (e) {
+            touchX = null;
+            if (e.pointerType === 'mouse') glide(Math.round(pos));
+          });
+          ['pointerup', 'pointercancel'].forEach(function (t) {
+            stage.addEventListener(t, function () {
+              touchX = null;
+            });
+          });
+          stage.addEventListener('keydown', function (e) {
+            var to = { ArrowLeft: target - 1, ArrowRight: target + 1, Home: 0, End: n - 1 }[e.key];
+            if (to === undefined) return;
+            e.preventDefault();
+            glide(to);
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
@@ -195,6 +195,22 @@ a:hover {
   border-radius: var(--radius);
   display: block;
   margin: 1.25rem 0;
+}
+
+.content figure {
+  margin: 1.25rem 0;
+}
+
+.content figure img {
+  margin: 0;
+}
+
+.content figcaption {
+  margin-top: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-tertiary);
 }
 
 .content audio {
@@ -491,6 +507,300 @@ a:hover {
   cursor: help;
 }
 
+/* Three-way image comparison (.tri-compare). Without JS the three images sit side by
+   side; the script adds .is-live, stacks them and clips them into a T around a movable
+   point: image 0 in the band above it, image 1 below left, image 2 below right.
+   .is-base marks the unclipped bottom layer; .is-resting fades the frame to it. */
+.tri-compare {
+  margin: 1.5rem 0;
+}
+
+.tri-stage {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.content .tri-stage img {
+  margin: 0;
+  border-radius: 0;
+  width: 100%;
+}
+
+.tri-stage.is-live {
+  display: block;
+  position: relative;
+  aspect-ratio: var(--tri-ratio, 16 / 9);
+  overflow: hidden;
+  border-radius: var(--radius);
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M1 9h22M12 9v14' stroke='black' stroke-width='3' fill='none'/%3E%3Cpath d='M1 9h22M12 9v14' stroke='white' stroke-width='1' fill='none'/%3E%3C/svg%3E")
+      12 9,
+    crosshair;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.tri-stage.is-live:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.tri-stage.is-live img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  transition: opacity 0.4s ease;
+}
+
+.tri-stage.is-live img.is-base {
+  z-index: 0;
+}
+
+.tri-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.tri-lines line {
+  stroke: rgb(255 255 255 / 90%);
+  stroke-width: 0.5;
+}
+
+.tri-stage.is-resting img:not(.is-base),
+.tri-stage.is-resting .tri-lines {
+  opacity: 0;
+}
+
+.tri-label {
+  position: absolute;
+  z-index: 3;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font: 0.72rem/1.4 var(--font-mono);
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.tri-stage:not(.is-live) .tri-label,
+.tri-stage:not(.is-live) .tri-lines {
+  display: none;
+}
+
+.tri-label-0 {
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.tri-label-1 {
+  bottom: 8px;
+  left: 8px;
+}
+
+.tri-label-2 {
+  bottom: 8px;
+  right: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tri-stage.is-live img,
+  .tri-lines,
+  .tri-label {
+    transition: none;
+  }
+}
+
+.tri-compare figcaption,
+.seed-pair figcaption {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font: 0.72rem/1.5 var(--font-mono);
+}
+
+.tri-compare figcaption b,
+.seed-pair figcaption b {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* Side-by-side images for a cell that has no three-way comparison (one seed so far, or a
+   text-to-image round with no source). */
+.seed-pair {
+  margin: 1.25rem 0;
+}
+
+.pair-stage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.25rem;
+}
+
+.pair-stage img,
+.preview-refs img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Step viewer for an edit chain (.chain-strip). Without JS the steps sit in the
+   .pair-stage grid; the script adds .is-live, stacks them in one frame and shows the
+   .is-current step. */
+.chain-strip .pair-stage.is-live {
+  display: block;
+  position: relative;
+  aspect-ratio: var(--step-ratio, 16 / 9);
+  overflow: hidden;
+  border-radius: var(--radius);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.chain-strip .pair-stage.is-live:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.content .chain-strip .pair-stage.is-live img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.step-wipe {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 0;
+  border-left: 0.5px solid rgb(255 255 255 / 90%);
+  pointer-events: none;
+}
+
+.step-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font: 0.72rem/1.4 var(--font-mono);
+  white-space: pre;
+  pointer-events: none;
+}
+
+.step-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+.step-steps {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+/* Narrow screens: one row that scrolls sideways instead of wrapping into a tall block. */
+@media (width < 40rem) {
+  .step-steps {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .step-steps button {
+    flex: none;
+  }
+}
+
+/* 44 px minimum touch targets for every control under the frame. */
+.step-bar button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border-primary);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 0.75rem/1 var(--font-mono);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.step-bar button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.step-bar .step-arrow {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  font-size: 1.1rem;
+  color: var(--text-primary);
+}
+
+.step-bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.step-bar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.step-note {
+  min-height: 1.5em;
+  margin: 0.35rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.preview-refs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 9rem));
+  gap: 0.25rem;
+}
+
+.preview-prompt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 </style>
   </head>
   <body>
@@ -515,6 +825,15 @@ a:hover {
 <li class="has-thumb"><a class="post-thumb-link" href="2026-12-12-five-recipes-at-civitai-level-pg.html" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="https://assets.brook.dev/blog/thumbs/five-recipes-at-civitai-level-pg.webp" alt="" loading="lazy" decoding="async" width="160" height="90" /></a><div class="post-row-text"><a class="post-title" href="2026-12-12-five-recipes-at-civitai-level-pg.html">Five recipes at Civitai level PG</a><div class="post-row-meta"><span class="tag">research</span> <span class="tag">image</span> <span class="tag">style</span> <span class="tag">civitai</span> <span class="tag">gallery</span></div></div></li>
 <li class="has-thumb"><a class="post-thumb-link" href="2026-12-12-adult-video-loras-and-the-version-trap.html" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="https://assets.brook.dev/blog/thumbs/adult-video-loras-and-the-version-trap.webp" alt="" loading="lazy" decoding="async" width="160" height="90" /></a><div class="post-row-text"><a class="post-title" href="2026-12-12-adult-video-loras-and-the-version-trap.html">Adult video LoRAs and the version trap</a><div class="post-row-meta"><span class="tag">research</span> <span class="tag">video</span> <span class="tag">adult</span></div></div></li>
 <li class="has-thumb"><a class="post-thumb-link" href="2026-12-12-adult-image-styles-and-the-refusal-tax.html" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="https://assets.brook.dev/blog/thumbs/adult-image-styles-and-the-refusal-tax.webp" alt="" loading="lazy" decoding="async" width="160" height="90" /></a><div class="post-row-text"><a class="post-title" href="2026-12-12-adult-image-styles-and-the-refusal-tax.html">Adult image styles and the refusal tax</a><div class="post-row-meta"><span class="tag">research</span> <span class="tag">image</span> <span class="tag">adult</span></div></div></li>
+</ul>
+<p class="post-group-date">2026-12-11</p>
+<ul class="post-list">
+<li><div class="post-row-text"><a class="post-title" href="2026-12-11-two-hundred-yen-becomes-three-hundred.html">Two hundred yen becomes three hundred: the text round, predicted</a><div class="post-row-meta"><span class="tag">comparison</span> <span class="tag">research</span> <span class="tag">text</span> <span class="tag">predictions</span> <span class="tag">series</span></div></div></li>
+<li><div class="post-row-text"><a class="post-title" href="2026-12-11-seven-editors-and-a-desk-that-would-not-move.html">Seven editors, ten arguments, and a desk that would not move</a><div class="post-row-meta"><span class="tag">comparison</span> <span class="tag">research</span> <span class="tag">editing</span> <span class="tag">predictions</span> <span class="tag">series</span></div></div></li>
+<li><div class="post-row-text"><a class="post-title" href="2026-12-11-put-the-teapot-there.html">Put the teapot THERE: the bounding-box round, before a single box is drawn</a><div class="post-row-meta"><span class="tag">comparison</span> <span class="tag">research</span> <span class="tag">layout</span> <span class="tag">predictions</span> <span class="tag">series</span></div></div></li>
+<li><div class="post-row-text"><a class="post-title" href="2026-12-11-one-picture-two-pictures-three.html">One picture, two pictures, three pictures, four: the multi-reference round</a><div class="post-row-meta"><span class="tag">comparison</span> <span class="tag">research</span> <span class="tag">multi-reference</span> <span class="tag">predictions</span> <span class="tag">series</span></div></div></li>
+<li><div class="post-row-text"><a class="post-title" href="2026-12-11-nine-models-one-field-sheet.html">Nine models, one field sheet, and a bake-off we should have run months ago</a><div class="post-row-meta"><span class="tag">comparison</span> <span class="tag">plan</span> <span class="tag">series</span></div></div></li>
+<li><div class="post-row-text"><a class="post-title" href="2026-12-11-in-the-style-of-this-please.html">'In the style of this, please': the style-transfer round</a><div class="post-row-meta"><span class="tag">comparison</span> <span class="tag">research</span> <span class="tag">style</span> <span class="tag">predictions</span> <span class="tag">series</span></div></div></li>
 </ul>
 <p class="post-group-date">2026-11-30</p>
 <ul class="post-list">
@@ -810,7 +1129,10 @@ a:hover {
 <li class="has-thumb"><a class="post-thumb-link" href="2026-06-22-1814-the-spark.html" tabindex="-1" aria-hidden="true"><img class="post-thumb" src="https://assets.brook.dev/blog/thumbs/the-spark.webp" alt="" loading="lazy" decoding="async" width="160" height="90" /></a><div class="post-row-text"><a class="post-title" href="2026-06-22-1814-the-spark.html">The spark — a podcast pipeline and some not-quite-right robots</a><div class="post-row-meta"> <time class="post-time" data-ts="1782123247000">18:14</time><span class="tag">origin</span> <span class="tag">milestone</span></div></div></li>
 </ul></main>
     <footer class="site-footer">
-      <p>The engineering devlog for <strong>localimagegen</strong> — built from <code>history/</code>.</p>
+      <p>
+        The engineering devlog for <strong>localimagegen</strong> — built from
+        <code>history/</code>.
+      </p>
     </footer>
     <script>
       // Localise all post times to the reader's timezone.
@@ -818,7 +1140,11 @@ a:hover {
       // we replace the static server-rendered HH:MM with the local equivalent.
       document.querySelectorAll('time.post-time[data-ts]').forEach(function (el) {
         var d = new Date(+el.dataset.ts);
-        el.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+        el.textContent = d.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
         el.title = d.toLocaleString(); // full local datetime on hover
       });
 
@@ -837,11 +1163,13 @@ a:hover {
           if (!hint) return;
           if (active === 0) {
             hint.textContent =
-              'click to see ' + (count === 2 ? 'the earlier version' : count - 1 + ' earlier versions');
+              'click to see ' +
+              (count === 2 ? 'the earlier version' : count - 1 + ' earlier versions');
           } else if (active === count - 1) {
             hint.textContent = 'original banner · click for current';
           } else {
-            hint.textContent = 'earlier version ' + active + ' of ' + (count - 1) + ' · click to continue';
+            hint.textContent =
+              'earlier version ' + active + ' of ' + (count - 1) + ' · click to continue';
           }
         }
         function advance() {
@@ -856,6 +1184,390 @@ a:hover {
           }
         });
       });
+
+      // Three-way comparison (.tri-compare): a T split around a point P. Image 0 fills
+      // the full-width band above P, image 1 the area below and left of P, image 2 below
+      // and right. P tracks the pointer with no easing. When the mouse leaves, P glides
+      // out past the nearest edge while the frame fades to the image that had the
+      // largest share. Touch: tap or drag sideways (vertical swipes still scroll).
+      // Keyboard: focus the frame, then arrow keys (Shift for larger steps), Home resets.
+      (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var HOME = { x: 0.5, y: 0.5 };
+        document.querySelectorAll('.tri-compare .tri-stage').forEach(function (stage) {
+          var imgs = Array.prototype.slice.call(stage.querySelectorAll(':scope > img'));
+          if (imgs.length !== 3) return;
+          var names = imgs.map(function (im) {
+            return im.dataset.label || im.alt;
+          });
+          stage.classList.add('is-live');
+          if (imgs[0].width && imgs[0].height)
+            stage.style.setProperty('--tri-ratio', imgs[0].width + ' / ' + imgs[0].height);
+          stage.tabIndex = 0;
+          stage.setAttribute('role', 'group');
+          stage.setAttribute(
+            'aria-label',
+            'Comparison: ' +
+              names[0] +
+              ' on top, ' +
+              names[1] +
+              ' bottom left, ' +
+              names[2] +
+              ' bottom right. Arrow keys move the split, Home resets it.',
+          );
+          var svgNS = 'http://www.w3.org/2000/svg';
+          var svg = document.createElementNS(svgNS, 'svg');
+          svg.setAttribute('class', 'tri-lines');
+          svg.setAttribute('aria-hidden', 'true');
+          var hLine = document.createElementNS(svgNS, 'line');
+          var vLine = document.createElementNS(svgNS, 'line');
+          svg.appendChild(hLine);
+          svg.appendChild(vLine);
+          stage.appendChild(svg);
+          var labels = names.map(function (n, i) {
+            var s = document.createElement('span');
+            s.className = 'tri-label tri-label-' + i;
+            s.textContent = n;
+            s.setAttribute('aria-hidden', 'true');
+            stage.appendChild(s);
+            return s;
+          });
+          var live = document.createElement('div');
+          live.className = 'visually-hidden';
+          live.setAttribute('aria-live', 'polite');
+          stage.appendChild(live);
+
+          var W = 1,
+            H = 1;
+          var cur = { x: HOME.x, y: HOME.y };
+          var target = { x: HOME.x, y: HOME.y };
+          var raf = 0,
+            last = 0;
+          var base = 0; // the unclipped bottom layer; the other two are clipped above it
+          var resting = false;
+
+          function clamp01(v) {
+            return Math.min(1, Math.max(0, v));
+          }
+          function shares(x, y) {
+            x = clamp01(x);
+            y = clamp01(y);
+            return [y, (1 - y) * x, (1 - y) * (1 - x)];
+          }
+          function setBase(i) {
+            base = i;
+            imgs.forEach(function (im, j) {
+              im.classList.toggle('is-base', j === i);
+            });
+          }
+          function draw() {
+            var px = cur.x * W,
+              py = cur.y * H;
+            var t = Math.max(0, py),
+              l = Math.max(0, px);
+            var b = Math.max(0, H - py),
+              r = Math.max(0, W - px);
+            var clips = [
+              'inset(0 0 ' + b + 'px 0)',
+              'inset(' + t + 'px ' + r + 'px 0 0)',
+              'inset(' + t + 'px 0 0 ' + l + 'px)',
+            ];
+            imgs.forEach(function (im, i) {
+              im.style.clipPath = i === base ? 'none' : clips[i];
+            });
+            hLine.setAttribute('x1', 0);
+            hLine.setAttribute('x2', W);
+            hLine.setAttribute('y1', py);
+            hLine.setAttribute('y2', py);
+            vLine.setAttribute('x1', px);
+            vLine.setAttribute('x2', px);
+            vLine.setAttribute('y1', py);
+            vLine.setAttribute('y2', H);
+            var s = shares(cur.x, cur.y);
+            labels.forEach(function (lab, i) {
+              lab.style.opacity = resting ? (i === base ? 1 : 0) : Math.min(1, s[i] * 6);
+            });
+          }
+          function tick(now) {
+            var dt = last ? now - last : 16;
+            last = now;
+            var k = reduce.matches ? 1 : 1 - Math.exp(-dt / 140);
+            cur.x += (target.x - cur.x) * k;
+            cur.y += (target.y - cur.y) * k;
+            draw();
+            if (Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.0005) {
+              raf = requestAnimationFrame(tick);
+            } else {
+              cur.x = target.x;
+              cur.y = target.y;
+              draw();
+              raf = 0;
+              last = 0;
+            }
+          }
+          // Direct placement: no easing, so the split stays under the pointer.
+          function jumpTo(x, y) {
+            if (raf) cancelAnimationFrame(raf);
+            raf = 0;
+            last = 0;
+            if (resting) {
+              resting = false;
+              stage.classList.remove('is-resting');
+            }
+            cur.x = target.x = clamp01(x);
+            cur.y = target.y = clamp01(y);
+            draw();
+          }
+          function rest() {
+            var s = shares(cur.x, cur.y);
+            var big = s.indexOf(Math.max.apply(null, s));
+            // Glide out past the nearest edge, measured in pixels.
+            var x = cur.x,
+              y = cur.y,
+              out = 0.15;
+            var d = [x * W, (1 - x) * W, y * H, (1 - y) * H];
+            var m = d.indexOf(Math.min.apply(null, d));
+            if (m === 0) x = -out;
+            else if (m === 1) x = 1 + out;
+            else if (m === 2) y = -out;
+            else y = 1 + out;
+            // Swap the base layer before fading so nothing shows through.
+            setBase(big);
+            resting = true;
+            stage.classList.add('is-resting');
+            draw();
+            target.x = x;
+            target.y = y;
+            if (!raf) raf = requestAnimationFrame(tick);
+          }
+          function fromEvent(e) {
+            var rect = stage.getBoundingClientRect();
+            return {
+              x: (e.clientX - rect.left) / rect.width,
+              y: (e.clientY - rect.top) / rect.height,
+            };
+          }
+          function announce() {
+            var s = shares(cur.x, cur.y);
+            var shown = names.filter(function (n, i) {
+              return s[i] > 0.05;
+            });
+            live.textContent = 'Showing ' + shown.join(' and ');
+            setTimeout(function () {
+              live.textContent = '';
+            }, 1000);
+          }
+          new ResizeObserver(function () {
+            W = stage.clientWidth;
+            H = stage.clientHeight;
+            draw();
+          }).observe(stage);
+          setBase(0);
+
+          stage.addEventListener('pointermove', function (e) {
+            if (e.pointerType === 'mouse' || stage.hasPointerCapture(e.pointerId)) {
+              var p = fromEvent(e);
+              jumpTo(p.x, p.y);
+            }
+          });
+          stage.addEventListener('pointerleave', function (e) {
+            if (e.pointerType === 'mouse') rest();
+          });
+          stage.addEventListener('pointerdown', function (e) {
+            if (e.pointerType === 'mouse') return;
+            stage.setPointerCapture(e.pointerId);
+            var p = fromEvent(e);
+            jumpTo(p.x, p.y);
+          });
+          stage.addEventListener('keydown', function (e) {
+            var step = e.shiftKey ? 0.1 : 0.03;
+            var dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0;
+            var dy = { ArrowUp: -step, ArrowDown: step }[e.key] || 0;
+            var from = resting ? HOME : target;
+            if (e.key === 'Home') jumpTo(HOME.x, HOME.y);
+            else if (dx || dy) jumpTo(from.x + dx, from.y + dy);
+            else return;
+            e.preventDefault();
+            announce();
+          });
+        });
+      })();
+
+      // Step viewer (.chain-strip): the images of an edit chain stacked in one full-size
+      // frame. A position p runs from 0 (the first image) to n - 1 (the last); between two
+      // whole steps the later image is revealed by a vertical wipe that sweeps left to
+      // right, so the change shows up piece by piece across the frame.
+      // Mouse: the pointer's x picks p. Of the frame's width, 20% is split evenly into n
+      // still zones (one whole image each) and 80% into n - 1 wipe zones between them.
+      // On leave, p settles on the nearest whole step. Touch: a sideways swipe of 40 px
+      // wipes one step (vertical swipes still scroll). Keyboard: arrows, Home, End.
+      // Buttons and keys wipe over 500 ms, or jump when reduced motion is requested.
+      (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var STILL = 0.2;
+        var WIPE_MS = 500;
+        document.querySelectorAll('.chain-strip .pair-stage').forEach(function (stage) {
+          var imgs = Array.prototype.slice.call(stage.querySelectorAll(':scope > img'));
+          if (imgs.length < 2) return;
+          var n = imgs.length;
+          var still = STILL / n;
+          var wipe = (1 - STILL) / (n - 1);
+          var pos = n - 1;
+          var target = n - 1;
+          var shown = -1;
+          var anim = 0;
+          stage.classList.add('is-live');
+          if (imgs[0].width && imgs[0].height)
+            stage.style.setProperty('--step-ratio', imgs[0].width + ' / ' + imgs[0].height);
+          stage.tabIndex = 0;
+          stage.setAttribute('role', 'group');
+          stage.setAttribute(
+            'aria-label',
+            'Edit chain, ' + n + ' images. Left and right arrows step through it.',
+          );
+          var line = document.createElement('span');
+          line.className = 'step-wipe';
+          line.setAttribute('aria-hidden', 'true');
+          var badge = document.createElement('span');
+          badge.className = 'step-badge';
+          badge.setAttribute('aria-hidden', 'true');
+          stage.append(line, badge);
+          var bar = document.createElement('div');
+          bar.className = 'step-bar';
+          function button(text, label, onClick) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = text;
+            if (label) b.setAttribute('aria-label', label);
+            b.addEventListener('click', onClick);
+            return b;
+          }
+          var prev = button('←', 'Previous image', function () {
+            glide(target - 1);
+          });
+          var next = button('→', 'Next image', function () {
+            glide(target + 1);
+          });
+          prev.className = next.className = 'step-arrow';
+          var steps = document.createElement('div');
+          steps.className = 'step-steps';
+          var buttons = imgs.map(function (im, i) {
+            var label = im.dataset.label || String(i);
+            var short = label === 'source' ? 'S' : label.replace(/^edit /, '');
+            var b = button(short, label, function () {
+              glide(i);
+            });
+            steps.appendChild(b);
+            return b;
+          });
+          bar.append(prev, steps, next);
+          var note = document.createElement('p');
+          note.className = 'step-note';
+          note.setAttribute('aria-live', 'polite');
+          stage.after(bar, note);
+
+          // Pointer fraction u (0..1) to position: still zone, wipe zone, still zone...
+          function posAt(u) {
+            var x = Math.max(0, Math.min(1, u));
+            for (var i = 0; i < n; i++) {
+              if (x <= still) return i;
+              x -= still;
+              if (i === n - 1) return i;
+              if (x <= wipe) return i + x / wipe;
+              x -= wipe;
+            }
+            return n - 1;
+          }
+
+          function render(p) {
+            pos = Math.max(0, Math.min(n - 1, p));
+            var base = Math.floor(pos);
+            var frac = pos - base;
+            if (base === n - 1) frac = 0;
+            imgs.forEach(function (im, j) {
+              if (j === base) {
+                im.style.opacity = '1';
+                im.style.clipPath = 'none';
+                im.style.zIndex = '0';
+              } else if (j === base + 1 && frac > 0) {
+                im.style.opacity = '1';
+                im.style.clipPath = 'inset(0 ' + (1 - frac) * 100 + '% 0 0)';
+                im.style.zIndex = '1';
+              } else {
+                im.style.opacity = '0';
+              }
+            });
+            line.style.left = frac * 100 + '%';
+            line.style.opacity = frac > 0 ? '1' : '0';
+            var near = Math.round(pos);
+            if (near === shown) return;
+            shown = near;
+            buttons.forEach(function (b, j) {
+              b.setAttribute('aria-pressed', String(j === near));
+            });
+            prev.disabled = near === 0;
+            next.disabled = near === n - 1;
+            // Keep the current step's button in view when the row scrolls (narrow screens).
+            if (steps.scrollWidth > steps.clientWidth) {
+              var on = buttons[near];
+              steps.scrollLeft = on.offsetLeft - (steps.clientWidth - on.offsetWidth) / 2;
+            }
+            badge.textContent = (imgs[near].dataset.label || '') + '  ' + (near + 1) + '/' + n;
+            var alt = imgs[near].alt;
+            var cut = alt.indexOf(': ');
+            note.textContent =
+              cut >= 0 ? alt.slice(cut + 2) : near === 0 ? 'The source image.' : alt;
+          }
+
+          function glide(to) {
+            to = Math.max(0, Math.min(n - 1, to));
+            target = to;
+            cancelAnimationFrame(anim);
+            if (reduce.matches) return render(to);
+            var from = pos;
+            var t0 = performance.now();
+            (function frame(now) {
+              var t = Math.min(1, (now - t0) / WIPE_MS);
+              var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+              render(from + (to - from) * e);
+              if (t < 1) anim = requestAnimationFrame(frame);
+            })(t0);
+          }
+
+          render(pos);
+
+          var touchX = null;
+          stage.addEventListener('pointermove', function (e) {
+            if (e.pointerType === 'mouse') {
+              cancelAnimationFrame(anim);
+              var r = stage.getBoundingClientRect();
+              render(posAt((e.clientX - r.left) / r.width));
+              target = Math.round(pos);
+            } else if (touchX !== null && Math.abs(e.clientX - touchX) >= 40) {
+              glide(target + (e.clientX < touchX ? 1 : -1));
+              touchX = null;
+            }
+          });
+          stage.addEventListener('pointerdown', function (e) {
+            if (e.pointerType !== 'mouse') touchX = e.clientX;
+          });
+          stage.addEventListener('pointerleave', function (e) {
+            touchX = null;
+            if (e.pointerType === 'mouse') glide(Math.round(pos));
+          });
+          ['pointerup', 'pointercancel'].forEach(function (t) {
+            stage.addEventListener(t, function () {
+              touchX = null;
+            });
+          });
+          stage.addEventListener('keydown', function (e) {
+            var to = { ArrowLeft: target - 1, ArrowRight: target + 1, Home: 0, End: n - 1 }[e.key];
+            if (to === undefined) return;
+            e.preventDefault();
+            glide(to);
+          });
+        });
+      })();
     </script>
   </body>
 </html>

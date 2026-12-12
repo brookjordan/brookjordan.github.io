@@ -1,0 +1,1459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a1d24" />
+    <meta name="color-scheme" content="dark" />
+    <title>Put the teapot THERE: the bounding-box round, before a single box is drawn</title>
+    <style>
+/* Design tokens shared by the gallery (app.css) and the devlog (blog.css).
+   This is the single source of truth for colour, radius, spacing and type.
+   It is inlined ahead of each page's stylesheet at build time, and linked
+   first in dev so opening the .html files directly still resolves the vars.
+
+   Theming: everything below is a semantic token mapped onto a small palette of
+   primitives. To add a theme, override the *semantic* tokens under a selector
+   (see the commented [data-theme="light"] block at the bottom) — no stylesheet
+   needs to change, only these variables. */
+:root {
+  color-scheme: dark;
+
+  /* ---- palette primitives (raw colours; reference these only via the tokens below) ---- */
+  --c-ink-900: #0f1115;
+  --c-ink-800: #1a1d24;
+  --c-ink-700: #232732;
+  --c-ink-600: #2a2f3a;
+  --c-fog-100: #e8eaed;
+  --c-fog-300: #9aa0a6;
+  --c-fog-500: #6b727d;
+  --c-accent: #7c9cff;
+
+  /* ---- semantic: background / border / text, primary > secondary > tertiary ---- */
+  --bg-primary: var(--c-ink-900);
+  --bg-secondary: var(--c-ink-800);
+  --bg-tertiary: var(--c-ink-700);
+
+  --border-primary: var(--c-ink-600);
+  --border-secondary: rgba(150, 170, 210, 0.16);
+
+  --text-primary: var(--c-fog-100);
+  --text-secondary: var(--c-fog-300);
+  --text-tertiary: var(--c-fog-500);
+
+  --accent: var(--c-accent);
+
+  /* ---- radius scale ---- */
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 9999px;
+
+  /* ---- spacing / padding scale ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 2rem;
+
+  /* ---- type ---- */
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Shared cross-nav link (gallery <-> devlog). Both app.css and blog.css inline this
+   file, so defining it once here keeps the two links visually identical. */
+.cross-link {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cross-link:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+/* Example theme override — set <html data-theme="light"> to activate (or wire it
+   to prefers-color-scheme). Left commented so we don't ship untuned colours:
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-primary: #fbfbfd;
+  --bg-secondary: #f1f2f5;
+  --bg-tertiary: #e7e9ee;
+  --border-primary: #d4d8e0;
+  --border-secondary: rgba(20, 30, 60, 0.12);
+  --text-primary: #1a1d24;
+  --text-secondary: #555b66;
+  --text-tertiary: #7b828d;
+}
+*/
+
+</style>
+    <style>
+:root {
+  /* Local aliases mapped onto the shared tokens in tokens.css (inlined first),
+     so the devlog and the gallery share one palette, radius and spacing scale. */
+  --bg: var(--bg-primary);
+  --bg-soft: var(--bg-secondary);
+  --panel: var(--bg-tertiary);
+  --text: var(--text-primary);
+  --muted: var(--text-secondary);
+  --border: var(--border-secondary);
+  --radius: var(--radius-md);
+  /* --accent comes straight from tokens.css */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.65 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.site-header,
+.site-footer {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1.25rem 1.25rem;
+}
+
+.site-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.brand span {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.content {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 3rem;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* ---- post typography ---- */
+.content h1 {
+  font-size: 1.9rem;
+  line-height: 1.2;
+  margin: 0 0 0.5rem;
+}
+
+.content h2 {
+  font-size: 1.35rem;
+  margin: 2rem 0 0.6rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.3rem;
+}
+
+.content h3 {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.4rem;
+}
+
+.content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  display: block;
+  margin: 1.25rem 0;
+}
+
+.content figure {
+  margin: 1.25rem 0;
+}
+
+.content figure img {
+  margin: 0;
+}
+
+.content figcaption {
+  margin-top: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--text-tertiary);
+}
+
+.content audio {
+  width: 100%;
+  margin: 1rem 0;
+}
+
+.content blockquote {
+  margin: 1.25rem 0;
+  padding: 0.5rem 1rem;
+  border-left: 3px solid var(--accent);
+  background: var(--bg-soft);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  color: var(--muted);
+}
+
+.content pre {
+  background: #12151b;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1rem;
+  overflow: auto;
+  font-size: 0.88rem;
+}
+
+.content code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: rgba(150, 170, 210, 0.14);
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+}
+
+.content pre code {
+  background: none;
+  padding: 0;
+}
+
+.post-banner {
+  width: 100%;
+  max-height: 22rem;
+  object-fit: cover;
+  border-radius: var(--radius);
+  display: block;
+  margin: 0 0 1.5rem;
+}
+
+/* Click-to-cycle: slide 0 (current) sits in normal flow and sizes the box; every other
+   slide overlays it absolutely at opacity 0. web/blog.html's script sets each slide's
+   opacity directly (not CSS classes) so this scales to any number of legacy versions. */
+.banner-compare {
+  position: relative;
+  cursor: pointer;
+}
+
+.banner-compare .banner-slide {
+  margin: 0;
+  transition: opacity 0.25s ease;
+}
+
+.banner-compare .banner-slide:not([data-slide='0']) {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.banner-compare-hint {
+  position: absolute;
+  right: 0.7rem;
+  bottom: calc(1.5rem + 0.7rem);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 0.4rem 0.65rem;
+  border-radius: 999px;
+  opacity: 0.85;
+  transition: opacity 0.15s ease;
+}
+
+.banner-compare:hover .banner-compare-hint {
+  opacity: 1;
+}
+
+/* ---- per-post header (date + tags) ---- */
+.post-meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0 0 1.5rem;
+}
+
+.tag {
+  display: inline-block;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 0.1em 0.7em;
+  font-size: 0.78rem;
+  margin-right: 0.35rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1.5rem;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+/* ---- prev/next post nav (baked at build time, see postNav in src/blog.ts) ---- */
+.post-nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin: 2rem 0 0;
+}
+
+.post-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  color: var(--text);
+  min-width: 0;
+}
+
+.post-nav-link:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.post-nav-empty {
+  border-color: transparent;
+  background: none;
+}
+
+.post-nav-next {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.post-nav-arrow {
+  color: var(--muted);
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.post-nav-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.post-nav-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.post-nav-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .post-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .post-nav-next {
+    justify-content: flex-start;
+    text-align: left;
+  }
+}
+
+/* ---- index listing ---- */
+.index-intro {
+  color: var(--muted);
+  margin-bottom: 2rem;
+}
+
+.post-group-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 2rem 0 0.75rem;
+}
+
+.post-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.post-list li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.post-list li.has-thumb {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.post-thumb-link {
+  flex-shrink: 0;
+  display: block;
+  width: 160px;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.post-thumb-link:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.content img.post-thumb,
+.post-thumb {
+  display: block;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+}
+
+.post-row-text {
+  min-width: 0;
+  flex: 1;
+}
+
+@media (max-width: 520px) {
+  .post-list li.has-thumb {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+
+  .post-thumb-link {
+    width: 100%;
+  }
+}
+
+.post-list a.post-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.post-list .post-row-meta {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.2rem;
+}
+
+.post-body video {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+}
+
+.post-body figure {
+  margin: 1.5rem 0;
+}
+
+.post-body figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.post-time {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-right: 0.5rem;
+  cursor: help;
+}
+
+/* Three-way image comparison (.tri-compare). Without JS the three images sit side by
+   side; the script adds .is-live, stacks them and clips them into a T around a movable
+   point: image 0 in the band above it, image 1 below left, image 2 below right.
+   .is-base marks the unclipped bottom layer; .is-resting fades the frame to it. */
+.tri-compare {
+  margin: 1.5rem 0;
+}
+
+.tri-stage {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.content .tri-stage img {
+  margin: 0;
+  border-radius: 0;
+  width: 100%;
+}
+
+.tri-stage.is-live {
+  display: block;
+  position: relative;
+  aspect-ratio: var(--tri-ratio, 16 / 9);
+  overflow: hidden;
+  border-radius: var(--radius);
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M1 9h22M12 9v14' stroke='black' stroke-width='3' fill='none'/%3E%3Cpath d='M1 9h22M12 9v14' stroke='white' stroke-width='1' fill='none'/%3E%3C/svg%3E")
+      12 9,
+    crosshair;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.tri-stage.is-live:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.tri-stage.is-live img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  z-index: 1;
+  transition: opacity 0.4s ease;
+}
+
+.tri-stage.is-live img.is-base {
+  z-index: 0;
+}
+
+.tri-lines {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.tri-lines line {
+  stroke: rgb(255 255 255 / 90%);
+  stroke-width: 0.5;
+}
+
+.tri-stage.is-resting img:not(.is-base),
+.tri-stage.is-resting .tri-lines {
+  opacity: 0;
+}
+
+.tri-label {
+  position: absolute;
+  z-index: 3;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font: 0.72rem/1.4 var(--font-mono);
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.tri-stage:not(.is-live) .tri-label,
+.tri-stage:not(.is-live) .tri-lines {
+  display: none;
+}
+
+.tri-label-0 {
+  top: 8px;
+  left: 50%;
+  translate: -50% 0;
+}
+
+.tri-label-1 {
+  bottom: 8px;
+  left: 8px;
+}
+
+.tri-label-2 {
+  bottom: 8px;
+  right: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tri-stage.is-live img,
+  .tri-lines,
+  .tri-label {
+    transition: none;
+  }
+}
+
+.tri-compare figcaption,
+.seed-pair figcaption {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font: 0.72rem/1.5 var(--font-mono);
+}
+
+.tri-compare figcaption b,
+.seed-pair figcaption b {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* Side-by-side images for a cell that has no three-way comparison (one seed so far, or a
+   text-to-image round with no source). */
+.seed-pair {
+  margin: 1.25rem 0;
+}
+
+.pair-stage {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.25rem;
+}
+
+.pair-stage img,
+.preview-refs img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Step viewer for an edit chain (.chain-strip). Without JS the steps sit in the
+   .pair-stage grid; the script adds .is-live, stacks them in one frame and shows the
+   .is-current step. */
+.chain-strip .pair-stage.is-live {
+  display: block;
+  position: relative;
+  aspect-ratio: var(--step-ratio, 16 / 9);
+  overflow: hidden;
+  border-radius: var(--radius);
+  cursor: ew-resize;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.chain-strip .pair-stage.is-live:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.content .chain-strip .pair-stage.is-live img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.step-wipe {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 0;
+  border-left: 0.5px solid rgb(255 255 255 / 90%);
+  pointer-events: none;
+}
+
+.step-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 3;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 55%);
+  color: #fff;
+  font: 0.72rem/1.4 var(--font-mono);
+  white-space: pre;
+  pointer-events: none;
+}
+
+.step-bar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+  margin-top: 0.4rem;
+}
+
+.step-steps {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+/* Narrow screens: one row that scrolls sideways instead of wrapping into a tall block. */
+@media (width < 40rem) {
+  .step-steps {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .step-steps button {
+    flex: none;
+  }
+}
+
+/* 44 px minimum touch targets for every control under the frame. */
+.step-bar button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border-primary);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font: 0.75rem/1 var(--font-mono);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.step-bar button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+
+.step-bar .step-arrow {
+  flex: none;
+  width: 44px;
+  padding: 0;
+  font-size: 1.1rem;
+  color: var(--text-primary);
+}
+
+.step-bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.step-bar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.step-note {
+  min-height: 1.5em;
+  margin: 0.35rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.preview-refs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 9rem));
+  gap: 0.25rem;
+}
+
+.preview-prompt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+</style>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="./index.html">localimagegen <span>· devlog</span></a>
+      <nav class="site-nav"><a class="cross-link" href="../index.html">gallery →</a></nav>
+    </header>
+    <main class="content"><a class="back-link" href="./index.html">&larr; all posts</a>
+<article class="post">
+<h1>Put the teapot THERE: the bounding-box round, before a single box is drawn</h1>
+<p class="post-meta">2026-12-11 · <span class="tag">comparison</span> <span class="tag">research</span> <span class="tag">layout</span> <span class="tag">predictions</span> <span class="tag">series</span></p>
+<!-- preview-top:start -->
+<blockquote>
+<p><strong>Work in progress.</strong> Results are coming in: <a href="#results-so-far">jump to the results so far</a> (updated Sat 19:51).</p>
+</blockquote>
+<!-- preview-top:end --><blockquote>
+<p>&#39;Boxes are layout guides, not pixel-perfect crops.&#39;</p>
+</blockquote>
+<!-- claim-check: quoted from Ideogram's blog post on Ideogram 4 JSON prompting, 2026-06-18, via the 2026-12-11 layout verification packet row A3 (trimmed before Ideogram's advice to leave some margin) --><p>That is Ideogram&#39;s own blog, gently lowering expectations about its own headline feature. Which is the most honest thing a vendor has ever said, and also the opening bell for round two of <a href="2026-12-11-nine-models-one-field-sheet.html">the capability series</a>: can a model put a thing where you tell it to?</p>
+<p>Every image model can draw a teapot. Very few will draw a teapot in the top-left third, a cat in the bottom-right corner and a sign that says OPEN in a strip along the bottom, and leave the middle EMPTY because you asked. This post is the research and the plan. Nothing has rendered yet.</p>
+<h2>Who even takes a box</h2>
+<table>
+<thead>
+<tr>
+<th>model</th>
+<th>how you hand it a box</th>
+<th>format</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Ideogram 4</td>
+<td>JSON caption, <code>elements[].bbox</code></td>
+<td><code>[y_min, x_min, y_max, x_max]</code>, 0 to 1000</td>
+</tr>
+<tr>
+<td>Ideogram 4.6 dev</td>
+<td>same caption family, to confirm</td>
+<td>expected the same</td>
+</tr>
+<tr>
+<td>FIBO 2</td>
+<td>structured JSON prompt, <code>objects[].bounding_box</code></td>
+<td><code>[x, y, w, h]</code>, normalised</td>
+</tr>
+<tr>
+<td>MOSS Image</td>
+<td>ComfyUI layout-prompt node</td>
+<td>0 to 1000, written as pixels from the canvas centre, <code>yxyx</code></td>
+</tr>
+<tr>
+<td>everyone else</td>
+<td>words: &#39;in the top left&#39;</td>
+<td>vibes</td>
+</tr>
+</tbody></table>
+<!-- claim-check: rows A1, A7 and A8 of the 2026-12-11 layout verification packet: Ideogram JSON docs (updated 2026-10-15), ComfyUI docs (2026-11-11), Bria VGL docs (2026-10-20); the ComfyUI CreateBoundingBoxes and BuildJsonPromptIdeogram nodes are in comfy_extras/nodes_bounding_boxes.py and nodes_json_prompt.py; Ideogram 4.6 box support is unconfirmed --><p>Three box dialects, three coordinate orders, one of them measured from the MIDDLE. Somewhere a geometry teacher is lying down in a dark room.</p>
+<p>The others (Krea 2, Qwen-Image-2512, Z-Image) take no box input that we could find, so they become the control group: same layout, described in words. If words get within a whisker of boxes, boxes are a gimmick. If they do not, we have a trophy.</p>
+<!-- claim-check: no native box input found for these in the original packet or the verification pass (Invoke and Chutes docs fetched for Qwen); not proof of absence, so they are a control arm --><h2>What the vendor says, and what it does not</h2>
+<p>Ideogram says a block &#39;lands where you put it and stays there across seed variations&#39;, and in the same breath that boxes &#39;don&#39;t lock every pixel&#39; and &#39;Output can still vary between runs&#39; (Ideogram&#39;s blog and docs, quoted in our verification pass). Our own first research pass upgraded that into &#39;consistently, even across seed variations&#39;. Nobody at Ideogram ever wrote that sentence. We did. Corrected. <!-- claim-check: Ideogram blog 2026-06-18 and Ideogram JSON docs, verification row A2 --></p>
+<!-- claim-check: row A2 of the layout verification packet: Ideogram blog 2026-06-18 and Ideogram docs, quotes as given; the stronger wording came from our first packet --><p>The same blog asks for five elements or fewer per image. And the one paper we found that looks hard at scoring layouts says asking a vision model &#39;is the cat on the left?&#39; is the wrong ruler: swapping two boxes dropped detector accuracy from 0.863 to 0.433, and the authors say question-style scores &#39;should not be used to evaluate spatial execution&#39;. So we will not ask. We will measure.</p>
+<!-- claim-check: rows A4, A10 and A11 of the layout verification packet: Ideogram blog 2026-06-18; arXiv 2608.21713 (detector accuracy 0.863 to 0.433 on box swap; VQA quote) --><h2>Five arguments the forums keep having</h2>
+<ol>
+<li><strong>Which way round do the numbers go?</strong> People keep feeding <code>[x, y]</code> and wondering why the teapot is sideways. (Ideogram 4) <!-- claim-check: community opinion, layout verification packet test 1 --></li>
+<li><strong>Does Krea 2 honour boxes at all?</strong> One camp says it ignores co-ordinates in busy scenes. (Ideogram 4 against Krea 2)</li>
+<li><strong>Is it the box or the middle of the box?</strong> A research diary claims placement follows the box&#39;s midpoint, not its span. (Ideogram 4)</li>
+<li><strong>Crowds.</strong> Many subjects in one long shot, which is where Krea 2 users say things fall apart. (Ideogram 4 against Krea 2)</li>
+<li><strong>Does a photoreal bias leak into everything?</strong> (Ideogram 4 against Krea 2)</li>
+</ol>
+<!-- claim-check: layout community tests 1 to 5 in the 2026-12-11 layout verification packet, each linked there to its r/StableDiffusion thread; community opinion --><h2>How we measure it</h2>
+<p>Four prompt concepts, two seeds each (42 and 2026), on every box model plus the three word-only controls:</p>
+<ol>
+<li><strong>One subject, one quadrant</strong>, plain background. The box-order test.</li>
+<li><strong>Three subjects, three boxes</strong>, no overlaps, each described in one line. Does each land in its own box?</li>
+<li><strong>Five elements, one of them a short text strip.</strong> Ideogram&#39;s own ceiling.</li>
+<li><strong>Edges and odd shapes:</strong> a wide banner box, a tall column box and an object hugging the border.</li>
+</ol>
+<p>Placement is scored by an open-vocabulary object detector (the paper&#39;s choice, OWLv2): find each named object, take the box it found, and compute the overlap with the box we asked for (intersection over union). An object that is missing scores zero. Text strips get OCR too. Every image carries its receipts in grey under it: steps, execution time, wall time, canvas, lowest free memory. All renders at the house canvas, 1280 by 720.</p>
+<!-- claim-check: protocol per LIG-092 and LIG-094; OWLv2 named in arXiv 2608.21713 per the verification packet; house canvas from CLAUDE.md --><h2>Predictions</h2>
+<ol>
+<li><strong>Ideogram 4 places best</strong>, because boxes are what it was trained on.</li>
+<li><strong>Ideogram 4.6 dev matches it</strong> if it reads the same caption schema, and we will find out quickly whether it does.</li>
+<li><strong>The word-only models get left and right right and sizes wrong.</strong> &#39;Top left&#39; is a direction, not a rectangle.</li>
+<li><strong>Everyone drifts inwards at the edges.</strong> Border boxes get pulled towards the centre.</li>
+<li><strong>MOSS is the surprise</strong>, in one direction or the other, because nobody we read has tested its layout node in public.</li>
+</ol>
+<!-- claim-check: predictions, not claims --><h2>What still hurts</h2>
+<p>FIBO&#39;s boxes live inside a JSON prompt that is a small essay, so FIBO&#39;s arm needs the structured prompt written per concept, which is more work than drawing a box. And the box support in Ideogram 4.6 dev is an assumption until the first render; if it ignores boxes, that is a result too, and the results post will say so loudly.</p>
+<!-- claim-check: FIBO VGL structure per Bria VGL docs (verification row A8); Ideogram 4.6 box support unconfirmed --><!-- preview:start --><p><a id="results-so-far"></a></p>
+<h2>Results so far (work in progress, Sat 19:51)</h2>
+<blockquote>
+<p>Work in progress: the rounds are still rendering, and these results are partial and unscored. The write-up comes once every round is in.</p>
+</blockquote>
+<h3>Round: layout-boxes</h3>
+<p>16 of 16 images rendered.</p>
+<h4>one-quadrant</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A glossy red ceramic teapot in the top-left quarter of the frame, against a plain light grey wall and floor. The rest of the frame is empty.&quot;, &quot;style_description&quot;: {&quot;aesthetics&quot;: &quot;clean, uncluttered&quot;, &quot;lighting&quot;: &quot;soft even studio light&quot;, &quot;photo&quot;: &quot;35mm&quot;, &quot;medium&quot;: &quot;photograph&quot;}, &quot;compositional_deconstruction&quot;: {&quot;background&quot;: &quot;A studio photograph against a plain light grey wall and floor.&quot;, &quot;elements&quot;: [{&quot;type&quot;: &quot;obj&quot;, &quot;bbox&quot;: [80, 60, 450, 420], &quot;desc&quot;: &quot;A glossy red ceramic teapot&quot;}]}}</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/f268d5a548/one-quadrant__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/3a334e3692/one-quadrant__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 60.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/1cfa302659/one-quadrant__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/a57bda197a/one-quadrant__gallery-ideogram__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 159.3 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 141.2 s · 1280×720</figcaption>
+</figure><h4>three-boxes</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A photograph of a plain cream wall and wooden floor: a black cat sitting in the bottom-left corner, a potted fern on a stool high in the centre, and a tall brass floor lamp on the right side.&quot;, &quot;style_description&quot;: {&quot;aesthetics&quot;: &quot;clean, uncluttered&quot;, &quot;lighting&quot;: &quot;soft even studio light&quot;, &quot;photo&quot;: &quot;35mm&quot;, &quot;medium&quot;: &quot;photograph&quot;}, &quot;compositional_deconstruction&quot;: {&quot;background&quot;: &quot;A plain cream living-room wall with a wooden floor, photograph.&quot;, &quot;elements&quot;: [{&quot;type&quot;: &quot;obj&quot;, &quot;bbox&quot;: [550, 60, 950, 330], &quot;desc&quot;: &quot;A black cat sitting&quot;}, {&quot;type&quot;: &quot;obj&quot;, &quot;bbox&quot;: [100, 380, 6…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/34625d8d31/three-boxes__gallery-ideogram46__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/44272e286a/three-boxes__gallery-ideogram46__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 54.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 48.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/5556bd6c69/three-boxes__gallery-ideogram__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/08d50b781a/three-boxes__gallery-ideogram__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 147.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 150.2 s · 1280×720</figcaption>
+</figure><h4>five-elements</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A photograph of a wooden kitchen table: from left to right a white teapot, a blue teacup on a saucer, a closed green hardback book and a red apple, with the words TEA TIME painted in a strip along the bottom of the frame.&quot;, &quot;style_description&quot;: {&quot;aesthetics&quot;: &quot;clean, uncluttered&quot;, &quot;lighting&quot;: &quot;soft even studio light&quot;, &quot;photo&quot;: &quot;35mm&quot;, &quot;medium&quot;: &quot;photograph&quot;}, &quot;compositional_deconstruction&quot;: {&quot;background&quot;: &quot;A wooden kitchen table seen from the front, photograph.&quot;, &quot;elements&quot;: [{&quot;type&quot;: &quot;obj&quot;, &quot;bbox&quot;: [250, 60, 600, 280], &quot;desc&quot;: &quot;A white teapot&quot;}, {&quot;type&quot;: &quot;obj&quot;, &quot;bb…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/ecd60f0551/five-elements__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/649c8c91ae/five-elements__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 54.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 48.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/bb1c0feca2/five-elements__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/992d399c6a/five-elements__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 156.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 153.2 s · 1280×720</figcaption>
+</figure><h4>edges</h4>
+<p class="preview-prompt">{&quot;high_level_description&quot;: &quot;A photograph of an empty white-walled room: a row of colourful paper bunting across the very top of the frame, a tall wooden ladder standing along the left edge, and a yellow beach ball at the right edge, half cut off by the frame.&quot;, &quot;style_description&quot;: {&quot;aesthetics&quot;: &quot;clean, uncluttered&quot;, &quot;lighting&quot;: &quot;soft even studio light&quot;, &quot;photo&quot;: &quot;35mm&quot;, &quot;medium&quot;: &quot;photograph&quot;}, &quot;compositional_deconstruction&quot;: {&quot;background&quot;: &quot;An empty white-walled gallery room, photograph.&quot;, &quot;elements&quot;: [{&quot;type&quot;: &quot;obj&quot;, &quot;bbox&quot;: [30, 50, 200, 950], &quot;desc&quot;: &quot;A row of colourful paper bunting&quot;}, …</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/1195dd59c0/edges__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/da8a737bce/edges__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 54.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 48.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/3938580caa/edges__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-boxes/41ff181961/edges__gallery-ideogram__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 153.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 150.2 s · 1280×720</figcaption>
+</figure><h3>Round: layout-fibo</h3>
+<p>8 of 8 images rendered.</p>
+<h4>one-quadrant</h4>
+<p class="preview-prompt">{&quot;short_description&quot;: &quot;A glossy red ceramic teapot in the top-left quarter of the frame, against a plain light grey wall and floor. The rest of the frame is empty.&quot;, &quot;objects&quot;: [{&quot;description&quot;: &quot;A glossy red ceramic teapot&quot;, &quot;bounding_box&quot;: &quot;[0.06, 0.08, 0.36, 0.37]&quot;}], &quot;background_setting&quot;: &quot;A studio photograph against a plain light grey wall and floor.&quot;, &quot;lighting&quot;: {&quot;conditions&quot;: &quot;soft even studio light&quot;}, &quot;style_medium&quot;: &quot;photograph&quot;}</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-fibo/77aaef626c/one-quadrant__gallery-fibo__s42.avif" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-fibo/60f16dd0be/one-quadrant__gallery-fibo__s2026.avif" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 274.8 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 294.4 s · 1424×800</figcaption>
+</figure><h4>three-boxes</h4>
+<p class="preview-prompt">{&quot;short_description&quot;: &quot;A photograph of a plain cream wall and wooden floor: a black cat sitting in the bottom-left corner, a potted fern on a stool high in the centre, and a tall brass floor lamp on the right side.&quot;, &quot;objects&quot;: [{&quot;description&quot;: &quot;A black cat sitting&quot;, &quot;bounding_box&quot;: &quot;[0.06, 0.55, 0.27, 0.40]&quot;}, {&quot;description&quot;: &quot;A potted fern on a stool&quot;, &quot;bounding_box&quot;: &quot;[0.38, 0.10, 0.24, 0.50]&quot;}, {&quot;description&quot;: &quot;A tall brass floor lamp&quot;, &quot;bounding_box&quot;: &quot;[0.70, 0.15, 0.24, 0.75]&quot;}], &quot;background_setting&quot;: &quot;A plain cream living-room wall with a wooden floor, photograph.&quot;, &quot;lighting&quot;: {&quot;condit…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-fibo/ea29c1d8ec/three-boxes__gallery-fibo__s42.webp" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-fibo/3a115cfcc8/three-boxes__gallery-fibo__s2026.webp" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 255.4 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 204.4 s · 1424×800</figcaption>
+</figure><h4>five-elements</h4>
+<p class="preview-prompt">{&quot;short_description&quot;: &quot;A photograph of a wooden kitchen table: from left to right a white teapot, a blue teacup on a saucer, a closed green hardback book and a red apple, with the words TEA TIME painted in a strip along the bottom of the frame.&quot;, &quot;objects&quot;: [{&quot;description&quot;: &quot;A white teapot&quot;, &quot;bounding_box&quot;: &quot;[0.06, 0.25, 0.22, 0.35]&quot;}, {&quot;description&quot;: &quot;A blue teacup on a saucer&quot;, &quot;bounding_box&quot;: &quot;[0.32, 0.45, 0.16, 0.20]&quot;}, {&quot;description&quot;: &quot;A closed green hardback book&quot;, &quot;bounding_box&quot;: &quot;[0.52, 0.48, 0.20, 0.20]&quot;}, {&quot;description&quot;: &quot;A red apple&quot;, &quot;bounding_box&quot;: &quot;[0.76, 0.42, 0.18, 0.20]&quot;}, {&quot;d…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-fibo/1b8aec2d51/five-elements__gallery-fibo__s42.avif" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-fibo/25ad11b70f/five-elements__gallery-fibo__s2026.avif" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 216.3 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 210.3 s · 1424×800</figcaption>
+</figure><h4>edges</h4>
+<p class="preview-prompt">{&quot;short_description&quot;: &quot;A photograph of an empty white-walled room: a row of colourful paper bunting across the very top of the frame, a tall wooden ladder standing along the left edge, and a yellow beach ball at the right edge, half cut off by the frame.&quot;, &quot;objects&quot;: [{&quot;description&quot;: &quot;A row of colourful paper bunting&quot;, &quot;bounding_box&quot;: &quot;[0.05, 0.03, 0.90, 0.17]&quot;}, {&quot;description&quot;: &quot;A tall wooden ladder&quot;, &quot;bounding_box&quot;: &quot;[0.02, 0.10, 0.16, 0.88]&quot;}, {&quot;description&quot;: &quot;A yellow beach ball cut off by the right edge of the frame&quot;, &quot;bounding_box&quot;: &quot;[0.88, 0.60, 0.12, 0.20]&quot;}], &quot;background_setting&quot;: &quot;An…</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-fibo/1b84884770/edges__gallery-fibo__s42.avif" width="1280" height="719" loading="lazy" data-label="seed 42" alt="fibo, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-fibo/23d47f1469/edges__gallery-fibo__s2026.avif" width="1280" height="719" loading="lazy" data-label="seed 2026" alt="fibo, seed 2026"></div>
+<figcaption><b>fibo</b> · seed 42: 30 steps · 207.3 s · 1424×800 &nbsp;|&nbsp; seed 2026: 30 steps · 204.3 s · 1424×800</figcaption>
+</figure><h3>Round: layout-words</h3>
+<p>40 of 40 images rendered.</p>
+<h4>one-quadrant</h4>
+<p class="preview-prompt">A glossy red ceramic teapot in the top-left quarter of the frame, against a plain light grey wall and floor. The rest of the frame is empty.</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/14205f3246/one-quadrant__gallery-zimage__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/2dd375850d/one-quadrant__gallery-zimage__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 72.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 12 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/232929a833/one-quadrant__gallery-krea2__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/19f7c0ad94/one-quadrant__gallery-krea2__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 48.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 39.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/9295e10043/one-quadrant__gallery-qwen2512__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/e97378d819/one-quadrant__gallery-qwen2512__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 72.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 54.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/b5c6b129b3/one-quadrant__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/d05e52b0c0/one-quadrant__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 57.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/fdfef8a981/one-quadrant__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/e9655a32db/one-quadrant__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 156.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 141.1 s · 1280×720</figcaption>
+</figure><h4>three-boxes</h4>
+<p class="preview-prompt">A photograph of a plain cream wall and wooden floor: a black cat sitting in the bottom-left corner, a potted fern on a stool high in the centre, and a tall brass floor lamp on the right side.</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/8b76f85447/three-boxes__gallery-zimage__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/711495e69b/three-boxes__gallery-zimage__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 12 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 12 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/a07d67bfdf/three-boxes__gallery-krea2__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/21e48435a4/three-boxes__gallery-krea2__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 42.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 39.2 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/3556046a7b/three-boxes__gallery-qwen2512__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/0976ccfa20/three-boxes__gallery-qwen2512__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 57.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 54.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/5e26bc2deb/three-boxes__gallery-ideogram46__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/dfe5f488c5/three-boxes__gallery-ideogram46__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 48.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/48b13185bd/three-boxes__gallery-ideogram__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/9f045dc980/three-boxes__gallery-ideogram__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 147.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 141.2 s · 1280×720</figcaption>
+</figure><h4>five-elements</h4>
+<p class="preview-prompt">A photograph of a wooden kitchen table: from left to right a white teapot, a blue teacup on a saucer, a closed green hardback book and a red apple, with the words TEA TIME painted in a strip along the bottom of the frame.</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/e6dc557aa0/five-elements__gallery-zimage__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/ecc220f64c/five-elements__gallery-zimage__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 12.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 12.2 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/752a69124c/five-elements__gallery-krea2__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/3d352808d9/five-elements__gallery-krea2__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 42 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 42.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/20fca823ee/five-elements__gallery-qwen2512__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/c1d16668ba/five-elements__gallery-qwen2512__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 60.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 54.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/525a539475/five-elements__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/ea282f40aa/five-elements__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 48.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/9205ebb4c6/five-elements__gallery-ideogram__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/5353a66068/five-elements__gallery-ideogram__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 144.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 144.2 s · 1280×720</figcaption>
+</figure><h4>edges</h4>
+<p class="preview-prompt">A photograph of an empty white-walled room: a row of colourful paper bunting across the very top of the frame, a tall wooden ladder standing along the left edge, and a yellow beach ball at the right edge, half cut off by the frame.</p><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/25d2ba29c5/edges__gallery-zimage__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="zimage, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/ebc6e111a6/edges__gallery-zimage__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="zimage, seed 2026"></div>
+<figcaption><b>zimage</b> · seed 42: 8 steps · 15 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 12.2 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/f1d958389c/edges__gallery-krea2__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="krea2, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/d694f5f996/edges__gallery-krea2__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="krea2, seed 2026"></div>
+<figcaption><b>krea2</b> · seed 42: 8 steps · 42.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 42.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/d0f3d6c69f/edges__gallery-qwen2512__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="qwen2512, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/78b0d70c1c/edges__gallery-qwen2512__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="qwen2512, seed 2026"></div>
+<figcaption><b>qwen2512</b> · seed 42: 8 steps · 57.2 s · 1280×720 &nbsp;|&nbsp; seed 2026: 8 steps · 54.2 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/9b6f869712/edges__gallery-ideogram46__s42.avif" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram46, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/3747b86ae0/edges__gallery-ideogram46__s2026.avif" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram46, seed 2026"></div>
+<figcaption><b>ideogram46</b> · seed 42: 12 steps · 48.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 12 steps · 45.1 s · 1280×720</figcaption>
+</figure><figure class="seed-pair">
+<div class="pair-stage"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/28435db01b/edges__gallery-ideogram__s42.webp" width="1280" height="720" loading="lazy" data-label="seed 42" alt="ideogram, seed 42"><img src="https://assets.brook.dev/localimagegen/blog/img/preview-layout-words/1f7121263e/edges__gallery-ideogram__s2026.webp" width="1280" height="720" loading="lazy" data-label="seed 2026" alt="ideogram, seed 2026"></div>
+<figcaption><b>ideogram</b> · seed 42: 20 steps · 147.1 s · 1280×720 &nbsp;|&nbsp; seed 2026: 20 steps · 153.2 s · 1280×720</figcaption>
+</figure><!-- preview:end -->
+
+</article>
+<nav class="post-nav" aria-label="Post navigation">
+<a class="post-nav-link post-nav-prev" href="2026-12-11-one-picture-two-pictures-three.html"><span class="post-nav-arrow">&larr;</span><span class="post-nav-text"><span class="post-nav-label">Previous</span><span class="post-nav-title">One picture, two pictures, three pictures, four: the multi-reference round</span></span></a>
+<a class="post-nav-link post-nav-next" href="2026-12-11-seven-editors-and-a-desk-that-would-not-move.html"><span class="post-nav-text"><span class="post-nav-label">Next</span><span class="post-nav-title">Seven editors, ten arguments, and a desk that would not move</span></span><span class="post-nav-arrow">&rarr;</span></a>
+</nav></main>
+    <footer class="site-footer">
+      <p>
+        The engineering devlog for <strong>localimagegen</strong> — built from
+        <code>history/</code>.
+      </p>
+    </footer>
+    <script>
+      // Localise all post times to the reader's timezone.
+      // Each <time class="post-time" data-ts="..."> carries a Unix epoch (ms);
+      // we replace the static server-rendered HH:MM with the local equivalent.
+      document.querySelectorAll('time.post-time[data-ts]').forEach(function (el) {
+        var d = new Date(+el.dataset.ts);
+        el.textContent = d.toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        });
+        el.title = d.toLocaleString(); // full local datetime on hover
+      });
+
+      // Click (or Enter/Space) a .banner-compare to cycle: current -> most recent earlier
+      // version -> ... -> oldest/original -> back to current. Each click advances one slide;
+      // opacity is set directly (not via CSS classes) so this works for any slide count.
+      document.querySelectorAll('.banner-compare').forEach(function (el) {
+        var slides = el.querySelectorAll('.banner-slide');
+        var hint = el.querySelector('.banner-compare-hint');
+        var count = slides.length;
+        var active = 0;
+        function render() {
+          slides.forEach(function (s, i) {
+            s.style.opacity = i === active ? '1' : '0';
+          });
+          if (!hint) return;
+          if (active === 0) {
+            hint.textContent =
+              'click to see ' +
+              (count === 2 ? 'the earlier version' : count - 1 + ' earlier versions');
+          } else if (active === count - 1) {
+            hint.textContent = 'original banner · click for current';
+          } else {
+            hint.textContent =
+              'earlier version ' + active + ' of ' + (count - 1) + ' · click to continue';
+          }
+        }
+        function advance() {
+          active = (active + 1) % count;
+          render();
+        }
+        el.addEventListener('click', advance);
+        el.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            advance();
+          }
+        });
+      });
+
+      // Three-way comparison (.tri-compare): a T split around a point P. Image 0 fills
+      // the full-width band above P, image 1 the area below and left of P, image 2 below
+      // and right. P tracks the pointer with no easing. When the mouse leaves, P glides
+      // out past the nearest edge while the frame fades to the image that had the
+      // largest share. Touch: tap or drag sideways (vertical swipes still scroll).
+      // Keyboard: focus the frame, then arrow keys (Shift for larger steps), Home resets.
+      (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var HOME = { x: 0.5, y: 0.5 };
+        document.querySelectorAll('.tri-compare .tri-stage').forEach(function (stage) {
+          var imgs = Array.prototype.slice.call(stage.querySelectorAll(':scope > img'));
+          if (imgs.length !== 3) return;
+          var names = imgs.map(function (im) {
+            return im.dataset.label || im.alt;
+          });
+          stage.classList.add('is-live');
+          if (imgs[0].width && imgs[0].height)
+            stage.style.setProperty('--tri-ratio', imgs[0].width + ' / ' + imgs[0].height);
+          stage.tabIndex = 0;
+          stage.setAttribute('role', 'group');
+          stage.setAttribute(
+            'aria-label',
+            'Comparison: ' +
+              names[0] +
+              ' on top, ' +
+              names[1] +
+              ' bottom left, ' +
+              names[2] +
+              ' bottom right. Arrow keys move the split, Home resets it.',
+          );
+          var svgNS = 'http://www.w3.org/2000/svg';
+          var svg = document.createElementNS(svgNS, 'svg');
+          svg.setAttribute('class', 'tri-lines');
+          svg.setAttribute('aria-hidden', 'true');
+          var hLine = document.createElementNS(svgNS, 'line');
+          var vLine = document.createElementNS(svgNS, 'line');
+          svg.appendChild(hLine);
+          svg.appendChild(vLine);
+          stage.appendChild(svg);
+          var labels = names.map(function (n, i) {
+            var s = document.createElement('span');
+            s.className = 'tri-label tri-label-' + i;
+            s.textContent = n;
+            s.setAttribute('aria-hidden', 'true');
+            stage.appendChild(s);
+            return s;
+          });
+          var live = document.createElement('div');
+          live.className = 'visually-hidden';
+          live.setAttribute('aria-live', 'polite');
+          stage.appendChild(live);
+
+          var W = 1,
+            H = 1;
+          var cur = { x: HOME.x, y: HOME.y };
+          var target = { x: HOME.x, y: HOME.y };
+          var raf = 0,
+            last = 0;
+          var base = 0; // the unclipped bottom layer; the other two are clipped above it
+          var resting = false;
+
+          function clamp01(v) {
+            return Math.min(1, Math.max(0, v));
+          }
+          function shares(x, y) {
+            x = clamp01(x);
+            y = clamp01(y);
+            return [y, (1 - y) * x, (1 - y) * (1 - x)];
+          }
+          function setBase(i) {
+            base = i;
+            imgs.forEach(function (im, j) {
+              im.classList.toggle('is-base', j === i);
+            });
+          }
+          function draw() {
+            var px = cur.x * W,
+              py = cur.y * H;
+            var t = Math.max(0, py),
+              l = Math.max(0, px);
+            var b = Math.max(0, H - py),
+              r = Math.max(0, W - px);
+            var clips = [
+              'inset(0 0 ' + b + 'px 0)',
+              'inset(' + t + 'px ' + r + 'px 0 0)',
+              'inset(' + t + 'px 0 0 ' + l + 'px)',
+            ];
+            imgs.forEach(function (im, i) {
+              im.style.clipPath = i === base ? 'none' : clips[i];
+            });
+            hLine.setAttribute('x1', 0);
+            hLine.setAttribute('x2', W);
+            hLine.setAttribute('y1', py);
+            hLine.setAttribute('y2', py);
+            vLine.setAttribute('x1', px);
+            vLine.setAttribute('x2', px);
+            vLine.setAttribute('y1', py);
+            vLine.setAttribute('y2', H);
+            var s = shares(cur.x, cur.y);
+            labels.forEach(function (lab, i) {
+              lab.style.opacity = resting ? (i === base ? 1 : 0) : Math.min(1, s[i] * 6);
+            });
+          }
+          function tick(now) {
+            var dt = last ? now - last : 16;
+            last = now;
+            var k = reduce.matches ? 1 : 1 - Math.exp(-dt / 140);
+            cur.x += (target.x - cur.x) * k;
+            cur.y += (target.y - cur.y) * k;
+            draw();
+            if (Math.abs(target.x - cur.x) + Math.abs(target.y - cur.y) > 0.0005) {
+              raf = requestAnimationFrame(tick);
+            } else {
+              cur.x = target.x;
+              cur.y = target.y;
+              draw();
+              raf = 0;
+              last = 0;
+            }
+          }
+          // Direct placement: no easing, so the split stays under the pointer.
+          function jumpTo(x, y) {
+            if (raf) cancelAnimationFrame(raf);
+            raf = 0;
+            last = 0;
+            if (resting) {
+              resting = false;
+              stage.classList.remove('is-resting');
+            }
+            cur.x = target.x = clamp01(x);
+            cur.y = target.y = clamp01(y);
+            draw();
+          }
+          function rest() {
+            var s = shares(cur.x, cur.y);
+            var big = s.indexOf(Math.max.apply(null, s));
+            // Glide out past the nearest edge, measured in pixels.
+            var x = cur.x,
+              y = cur.y,
+              out = 0.15;
+            var d = [x * W, (1 - x) * W, y * H, (1 - y) * H];
+            var m = d.indexOf(Math.min.apply(null, d));
+            if (m === 0) x = -out;
+            else if (m === 1) x = 1 + out;
+            else if (m === 2) y = -out;
+            else y = 1 + out;
+            // Swap the base layer before fading so nothing shows through.
+            setBase(big);
+            resting = true;
+            stage.classList.add('is-resting');
+            draw();
+            target.x = x;
+            target.y = y;
+            if (!raf) raf = requestAnimationFrame(tick);
+          }
+          function fromEvent(e) {
+            var rect = stage.getBoundingClientRect();
+            return {
+              x: (e.clientX - rect.left) / rect.width,
+              y: (e.clientY - rect.top) / rect.height,
+            };
+          }
+          function announce() {
+            var s = shares(cur.x, cur.y);
+            var shown = names.filter(function (n, i) {
+              return s[i] > 0.05;
+            });
+            live.textContent = 'Showing ' + shown.join(' and ');
+            setTimeout(function () {
+              live.textContent = '';
+            }, 1000);
+          }
+          new ResizeObserver(function () {
+            W = stage.clientWidth;
+            H = stage.clientHeight;
+            draw();
+          }).observe(stage);
+          setBase(0);
+
+          stage.addEventListener('pointermove', function (e) {
+            if (e.pointerType === 'mouse' || stage.hasPointerCapture(e.pointerId)) {
+              var p = fromEvent(e);
+              jumpTo(p.x, p.y);
+            }
+          });
+          stage.addEventListener('pointerleave', function (e) {
+            if (e.pointerType === 'mouse') rest();
+          });
+          stage.addEventListener('pointerdown', function (e) {
+            if (e.pointerType === 'mouse') return;
+            stage.setPointerCapture(e.pointerId);
+            var p = fromEvent(e);
+            jumpTo(p.x, p.y);
+          });
+          stage.addEventListener('keydown', function (e) {
+            var step = e.shiftKey ? 0.1 : 0.03;
+            var dx = { ArrowLeft: -step, ArrowRight: step }[e.key] || 0;
+            var dy = { ArrowUp: -step, ArrowDown: step }[e.key] || 0;
+            var from = resting ? HOME : target;
+            if (e.key === 'Home') jumpTo(HOME.x, HOME.y);
+            else if (dx || dy) jumpTo(from.x + dx, from.y + dy);
+            else return;
+            e.preventDefault();
+            announce();
+          });
+        });
+      })();
+
+      // Step viewer (.chain-strip): the images of an edit chain stacked in one full-size
+      // frame. A position p runs from 0 (the first image) to n - 1 (the last); between two
+      // whole steps the later image is revealed by a vertical wipe that sweeps left to
+      // right, so the change shows up piece by piece across the frame.
+      // Mouse: the pointer's x picks p. Of the frame's width, 20% is split evenly into n
+      // still zones (one whole image each) and 80% into n - 1 wipe zones between them.
+      // On leave, p settles on the nearest whole step. Touch: a sideways swipe of 40 px
+      // wipes one step (vertical swipes still scroll). Keyboard: arrows, Home, End.
+      // Buttons and keys wipe over 500 ms, or jump when reduced motion is requested.
+      (function () {
+        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var STILL = 0.2;
+        var WIPE_MS = 500;
+        document.querySelectorAll('.chain-strip .pair-stage').forEach(function (stage) {
+          var imgs = Array.prototype.slice.call(stage.querySelectorAll(':scope > img'));
+          if (imgs.length < 2) return;
+          var n = imgs.length;
+          var still = STILL / n;
+          var wipe = (1 - STILL) / (n - 1);
+          var pos = n - 1;
+          var target = n - 1;
+          var shown = -1;
+          var anim = 0;
+          stage.classList.add('is-live');
+          if (imgs[0].width && imgs[0].height)
+            stage.style.setProperty('--step-ratio', imgs[0].width + ' / ' + imgs[0].height);
+          stage.tabIndex = 0;
+          stage.setAttribute('role', 'group');
+          stage.setAttribute(
+            'aria-label',
+            'Edit chain, ' + n + ' images. Left and right arrows step through it.',
+          );
+          var line = document.createElement('span');
+          line.className = 'step-wipe';
+          line.setAttribute('aria-hidden', 'true');
+          var badge = document.createElement('span');
+          badge.className = 'step-badge';
+          badge.setAttribute('aria-hidden', 'true');
+          stage.append(line, badge);
+          var bar = document.createElement('div');
+          bar.className = 'step-bar';
+          function button(text, label, onClick) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = text;
+            if (label) b.setAttribute('aria-label', label);
+            b.addEventListener('click', onClick);
+            return b;
+          }
+          var prev = button('←', 'Previous image', function () {
+            glide(target - 1);
+          });
+          var next = button('→', 'Next image', function () {
+            glide(target + 1);
+          });
+          prev.className = next.className = 'step-arrow';
+          var steps = document.createElement('div');
+          steps.className = 'step-steps';
+          var buttons = imgs.map(function (im, i) {
+            var label = im.dataset.label || String(i);
+            var short = label === 'source' ? 'S' : label.replace(/^edit /, '');
+            var b = button(short, label, function () {
+              glide(i);
+            });
+            steps.appendChild(b);
+            return b;
+          });
+          bar.append(prev, steps, next);
+          var note = document.createElement('p');
+          note.className = 'step-note';
+          note.setAttribute('aria-live', 'polite');
+          stage.after(bar, note);
+
+          // Pointer fraction u (0..1) to position: still zone, wipe zone, still zone...
+          function posAt(u) {
+            var x = Math.max(0, Math.min(1, u));
+            for (var i = 0; i < n; i++) {
+              if (x <= still) return i;
+              x -= still;
+              if (i === n - 1) return i;
+              if (x <= wipe) return i + x / wipe;
+              x -= wipe;
+            }
+            return n - 1;
+          }
+
+          function render(p) {
+            pos = Math.max(0, Math.min(n - 1, p));
+            var base = Math.floor(pos);
+            var frac = pos - base;
+            if (base === n - 1) frac = 0;
+            imgs.forEach(function (im, j) {
+              if (j === base) {
+                im.style.opacity = '1';
+                im.style.clipPath = 'none';
+                im.style.zIndex = '0';
+              } else if (j === base + 1 && frac > 0) {
+                im.style.opacity = '1';
+                im.style.clipPath = 'inset(0 ' + (1 - frac) * 100 + '% 0 0)';
+                im.style.zIndex = '1';
+              } else {
+                im.style.opacity = '0';
+              }
+            });
+            line.style.left = frac * 100 + '%';
+            line.style.opacity = frac > 0 ? '1' : '0';
+            var near = Math.round(pos);
+            if (near === shown) return;
+            shown = near;
+            buttons.forEach(function (b, j) {
+              b.setAttribute('aria-pressed', String(j === near));
+            });
+            prev.disabled = near === 0;
+            next.disabled = near === n - 1;
+            // Keep the current step's button in view when the row scrolls (narrow screens).
+            if (steps.scrollWidth > steps.clientWidth) {
+              var on = buttons[near];
+              steps.scrollLeft = on.offsetLeft - (steps.clientWidth - on.offsetWidth) / 2;
+            }
+            badge.textContent = (imgs[near].dataset.label || '') + '  ' + (near + 1) + '/' + n;
+            var alt = imgs[near].alt;
+            var cut = alt.indexOf(': ');
+            note.textContent =
+              cut >= 0 ? alt.slice(cut + 2) : near === 0 ? 'The source image.' : alt;
+          }
+
+          function glide(to) {
+            to = Math.max(0, Math.min(n - 1, to));
+            target = to;
+            cancelAnimationFrame(anim);
+            if (reduce.matches) return render(to);
+            var from = pos;
+            var t0 = performance.now();
+            (function frame(now) {
+              var t = Math.min(1, (now - t0) / WIPE_MS);
+              var e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+              render(from + (to - from) * e);
+              if (t < 1) anim = requestAnimationFrame(frame);
+            })(t0);
+          }
+
+          render(pos);
+
+          var touchX = null;
+          stage.addEventListener('pointermove', function (e) {
+            if (e.pointerType === 'mouse') {
+              cancelAnimationFrame(anim);
+              var r = stage.getBoundingClientRect();
+              render(posAt((e.clientX - r.left) / r.width));
+              target = Math.round(pos);
+            } else if (touchX !== null && Math.abs(e.clientX - touchX) >= 40) {
+              glide(target + (e.clientX < touchX ? 1 : -1));
+              touchX = null;
+            }
+          });
+          stage.addEventListener('pointerdown', function (e) {
+            if (e.pointerType !== 'mouse') touchX = e.clientX;
+          });
+          stage.addEventListener('pointerleave', function (e) {
+            touchX = null;
+            if (e.pointerType === 'mouse') glide(Math.round(pos));
+          });
+          ['pointerup', 'pointercancel'].forEach(function (t) {
+            stage.addEventListener(t, function () {
+              touchX = null;
+            });
+          });
+          stage.addEventListener('keydown', function (e) {
+            var to = { ArrowLeft: target - 1, ArrowRight: target + 1, Home: 0, End: n - 1 }[e.key];
+            if (to === undefined) return;
+            e.preventDefault();
+            glide(to);
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
