@@ -1,11 +1,14 @@
 const name='style-review-17'
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(name)
- await cache.add('./')
+ const page=await fetch('./index.html',{cache:'reload'})
+ if(!page.ok||!(await page.clone().text()).includes('id=voteSymbol'))throw Error('Swipe page unavailable')
+ await cache.put('./',page)
  await self.skipWaiting()
 })())
 self.onactivate=e=>e.waitUntil(self.clients.claim())
 self.onfetch=e=>{
- if(e.request.mode==='navigate' && new URL(e.request.url).pathname===new URL(self.registration.scope).pathname)
+ const scope=new URL(self.registration.scope).pathname
+ if(e.request.mode==='navigate' && [scope,scope+'index.html'].includes(new URL(e.request.url).pathname))
   e.respondWith((async()=>await (await caches.open(name)).match('./')||fetch(e.request))())
 }
