@@ -1,0 +1,110 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Style cabin</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:560px;background:#10161b;color:#fff7eb;font:14px system-ui;height:100dvh;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;overscroll-behavior:none}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:5px}strong{font:italic bold 22px Georgia}small{color:#a9ecd1}main{flex:1;min-height:0;position:relative;background:#1e262c;border-radius:15px;overflow:hidden;touch-action:none;display:grid;place-items:center;user-select:none}
+img{position:absolute;width:100%;height:100%;object-fit:contain;pointer-events:none}b{position:absolute;background:#ffcb90;color:#141414;padding:10px;border-radius:12px}b:empty{display:none}
+button,a,label{background:#29333b;border:0;color:inherit;border-radius:11px;font:600 13px system-ui;padding:11px 8px;touch-action:manipulation;text-decoration:none;text-align:center}section{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}section button{padding:9px 0;font-size:12px;color:#ffc3ac}section button:nth-child(n+3){color:#a4ebc9}i{display:block;font:23px system-ui}h1{font:500 22px Georgia;margin:0;text-align:center}#done{text-align:center;padding:15px}#tags{display:flex;gap:5px;overflow:auto;flex-shrink:0}#tags button{white-space:nowrap;font-size:12px;padding:9px}#tags .active{background:#ffce96;color:#15222f}dialog{background:#182329;color:white;border:none;border-radius:16px;max-width:92%;line-height:1.5}dialog a,dialog label{display:block;margin:10px auto}#warn{color:#ffc590}dialog::backdrop{background:#000a}
+</style>
+<header><strong>Style cabin</strong><small id=state>Loading…</small><button id=menu>Files</button></header>
+<header><span>How well does it fit?</span><span id=count></span></header>
+<h1 id=question>Preparing deck</h1>
+<main id=pad><div id=done></div><img id=photo hidden alt="Style sample"><b id=hint></b></main>
+<header><small>Choose a style, then swipe</small><button id=stay>Stay on image · Off</button></header>
+<div id=tags></div>
+<section><button data-v=far><i>↓</i>Way off</button><button data-v=no><i>←</i>No</button><button data-v=fine><i>→</i>Fine</button><button data-v=great><i>↑</i>Very good</button></section>
+<nav><button id=undo>↶ Undo</button><button id=adult>Include 18+</button><button id=next>Next image</button><a id=save download=cabin-votes.json>Export</a></nav>
+<dialog id=files><header><strong>Offline files</strong><button id=closeBtn>Close</button></header>
+<p id=info></p><div id=links><a id=download download="style-cabin.html">Save loaded cards · includes 18+</a></div>
+<p>Open downloaded HTML in a browser that runs JavaScript. If Files only shows a preview, use the offline browser tab. Export regularly, especially in file mode.</p>
+<label>Import saved votes<input hidden id=restore type=file accept=".json,application/json"></label><button id=backup>Copy votes</button><textarea hidden id=copyBox readonly></textarea></dialog>
+<script>
+const embedded=/*CARDS*/[],deck=[],store='cabin-v1',labels={far:'Way off',no:'No',fine:'Fine',great:'Very good'}
+const original=embedded.length?'':'<!doctype html>'+document.documentElement.outerHTML
+download.onclick=e=>{
+ if(!deck.length){e.preventDefault();return}
+ const body=original.replace('/*CARDS*/[]',()=>JSON.stringify(deck).replaceAll('<','\\u003c'))
+ download.href=URL.createObjectURL(new Blob([body],{type:'text/html'}))
+}
+let votes=[],current,style,start,extra=false,local=true,cursor=0
+try{votes=JSON.parse(localStorage.getItem(store)||'[]');localStorage.setItem(store,JSON.stringify(votes))}catch{local=false}
+function persist(){try{localStorage.setItem(store,JSON.stringify(votes))}catch{local=false}if(!local)state.textContent='Export often · memory only'}
+const eligible=c=>extra||!c[2]
+function draw(){
+ const pool=deck.filter(eligible),seen=new Set(votes.map(v=>v.id))
+ count.textContent=pool.filter(c=>seen.has(c[0])).length+' / '+pool.length+' images · '+votes.length+' votes'
+ current=deck[cursor]
+ if(!current||!eligible(current)){current=null}
+ photo.hidden=!current
+ tags.replaceChildren()
+ adult.textContent=extra?'Hide 18+':'Include 18+'
+ if(!current){question.textContent='Round complete';done.textContent='Export your votes. You can also revisit cards.';return}
+ done.textContent=''
+ photo.src='data:image/webp;base64,'+current[4]
+ const rated=new Set(votes.filter(v=>v.id===current[0]).map(v=>v.style))
+ style=current[5].find(t=>!rated.has(t))||current[5][0]
+ function pick(t){style=t;question.textContent=t;for(const b of tags.children)b.classList.toggle('active',b.dataset.tag===t)}
+ for(const t of current[5]){const b=document.createElement('button');b.textContent=(rated.has(t)?'✓ ':'')+t;b.dataset.tag=t;b.onclick=()=>pick(t);tags.append(b)}
+ const add=document.createElement('button');add.textContent='+ Style';add.onclick=()=>{const t=prompt('Which style?')?.trim();if(t){current[5].unshift(t);draw()}};tags.prepend(add)
+ pick(style);tags.scrollLeft=0
+}
+function advance(fresh=false){
+ const seen=new Set(votes.map(v=>v.id))
+ const scan=deck.map((_,i)=>(cursor+1+i)%deck.length)
+ cursor=scan.find(i=>eligible(deck[i])&&(!fresh||!seen.has(deck[i][0])))??-1;draw()
+}
+let hold=false
+stay.onclick=()=>{hold=!hold;stay.textContent='Stay on image · '+(hold?'On':'Off')}
+function rate(v){
+ if(!current)return
+ votes.push({id:current[0],recipe:current[3],style,vote:v})
+ persist();if(hold){draw();tags.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'})}else advance(true)
+}
+document.querySelectorAll('[data-v]').forEach(el=>el.onclick=()=>rate(el.dataset.v))
+next.onclick=()=>advance()
+undo.onclick=()=>{const v=votes.at(-1);if(!v)return;const i=deck.findIndex(c=>c[0]===v.id);if(i<0||!eligible(deck[i]))return alert('Load that card or enable its section first.');votes.pop();persist();cursor=i;draw();if(!current[5].includes(v.style))current[5].unshift(v.style);draw();Array.from(tags.children).find(b=>b.dataset.tag===v.style)?.click()}
+adult.onclick=()=>{if(extra||confirm('Include mature and explicit images? Only continue if you are 18 or older and in private.')){extra=!extra;advance(true)}}
+menu.onclick=()=>files.showModal();closeBtn.onclick=()=>files.close()
+const output=()=>JSON.stringify({deck:store,votes})
+save.onclick=()=>{save.href=URL.createObjectURL(new Blob([output()],{type:'application/json'}))}
+backup.onclick=()=>{copyBox.hidden=false;copyBox.value=output();copyBox.select();navigator.clipboard?.writeText(output()).catch(()=>{})}
+restore.onchange=async()=>{try{const data=JSON.parse(await restore.files[0].text());if(!['flight-17',store].includes(data.deck)||!data.votes.every(v=>typeof v.id==='string'&&typeof v.style==='string'&&Object.hasOwn(labels,v.vote)))throw Error();for(const v of data.votes)if(!votes.some(w=>w.id===v.id&&w.style===v.style))votes.push(v);persist();advance(true);files.close()}catch{alert('Choose a Style flight or Style cabin vote export.')}}
+function dir(e){const x=e.clientX-start[0],y=e.clientY-start[1];return Math.max(Math.abs(x),Math.abs(y))<48?'':Math.abs(x)>Math.abs(y)?x>0?'fine':'no':y>0?'far':'great'}
+pad.onpointerdown=e=>{if(e.isPrimary){start=[e.clientX,e.clientY];pad.setPointerCapture(e.pointerId)}}
+pad.onpointermove=e=>{if(start&&e.isPrimary)hint.textContent=labels[dir(e)]||''}
+pad.onpointercancel=()=>{start=null;hint.textContent=''}
+pad.onpointerup=e=>{if(start&&e.isPrimary){const v=dir(e);pad.onpointercancel();if(v)rate(v)}}
+function append(rows,msg){
+ deck.push(...rows);info.textContent=msg;state.textContent=local?msg:'Export often · memory only'
+ if(!current){cursor=-1;advance(true)}else{const old=style;draw();Array.from(tags.children).find(b=>b.dataset.tag===old)?.click()}
+}
+async function load(){
+ if(embedded.length){links.hidden=true;append(embedded,embedded.length+' embedded');return}
+ const token=location.hash.slice(1)
+ if(!/^[a-f0-9]{64}$/.test(token)){state.textContent='Private deck';question.textContent='Open your full review link';return}
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(token.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt'])
+ let cache
+ try{
+ await navigator.serviceWorker.register('./sw.js')
+ await Promise.race([navigator.serviceWorker.ready,new Promise((_,fail)=>setTimeout(fail,5000))])
+ cache=await caches.open('style-review-17')
+ if(!await cache.match('./'))cache=null
+ }catch{}
+ async function read(name){
+ const url='https://assets.brook.dev/localimagegen/cabin17/'+name+'.bin'
+ const hit=await cache?.match(url)
+ const r=hit||await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'})
+ if(!r.ok)throw Error(name)
+ const bytes=new Uint8Array(await r.clone().arrayBuffer())
+ const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(name)},key,bytes.slice(12))
+ const data=JSON.parse(new TextDecoder().decode(plain))
+ if(cache&&!hit)try{await cache.put(url,r)}catch{cache=null}
+ return data
+ }
+ const {parts,total}=await read('index')
+ for(const name of parts){
+ const rows=await read(name)
+ append(rows,(cache?'✓ Offline ':'Tab only ')+(deck.length+rows.length)+' / '+total)
+ }
+}
+load().catch(()=>{state.textContent=deck.length+' loaded · reconnect to refill';info.textContent=state.textContent})
+</script></html>
