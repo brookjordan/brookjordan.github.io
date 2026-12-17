@@ -1,7 +1,7 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Style cabin</title>
 <style>
 *{box-sizing:border-box}body{margin:auto;max-width:560px;background:#10161b;color:#fff7eb;font:14px system-ui;height:100dvh;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;overscroll-behavior:none}
-header,nav{display:flex;align-items:center;justify-content:space-between;gap:5px}strong{font:italic bold 22px Georgia}small{color:#a9ecd1}main{flex:1;min-height:0;position:relative;background:#1e262c;border-radius:15px;overflow:hidden;touch-action:none;display:grid;place-items:center;user-select:none}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:5px}strong{font:italic bold 22px Georgia}small{color:#a9ecd1}main{flex:1;min-height:0;position:relative;background:#1e262c;border-radius:15px;overflow:hidden;touch-action:pinch-zoom;display:grid;place-items:center;user-select:none}
 img{position:absolute;width:100%;height:100%;object-fit:contain;pointer-events:none}
 button,a,label{background:#29333b;border:0;color:inherit;border-radius:11px;font:600 13px system-ui;padding:11px 8px;touch-action:manipulation;text-decoration:none;text-align:center}section{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}section button{padding:9px 0;font-size:12px;color:#ffc3ac}section button:nth-child(n+3){color:#a4ebc9}i{display:block;font:23px system-ui}h1{font:500 22px Georgia;margin:0;text-align:center}#done{text-align:center;padding:15px}#tags{display:flex;gap:5px;overflow:auto;flex-shrink:0}#tags button{white-space:nowrap;font-size:12px;padding:9px}#tags .active{background:#ffce96;color:#15222f}dialog{background:#182329;color:white;border:none;border-radius:16px;max-width:92%;line-height:1.5}dialog a,dialog label{display:block;margin:10px auto}#warn{color:#ffc590}dialog::backdrop{background:#000a}
 [data-v=far]{--vote:#ff5368}
@@ -491,7 +491,12 @@ function feedback(v,ready){
  cue.textContent=ready?'Release to vote':'Keep swiping'
  if(ready)buttons.get(v).classList.add('selected')
 }
-pad.onpointerdown=e=>{if(current&&e.isPrimary){start=[e.clientX,e.clientY];pad.setPointerCapture(e.pointerId)}}
+// Two fingers zoom and never vote. While zoomed in, one finger moves around instead of swiping.
+const zoomed=()=>(visualViewport?.scale??1)>1.01
+const syncZoom=()=>{pad.style.touchAction=zoomed()?'manipulation':'';if(zoomed())pad.onpointercancel()}
+visualViewport?.addEventListener('resize',syncZoom)
+document.addEventListener('pointerdown',e=>{if(!e.isPrimary)pad.onpointercancel()},true)
+pad.onpointerdown=e=>{if(current&&e.isPrimary&&!zoomed()){start=[e.clientX,e.clientY];pad.setPointerCapture(e.pointerId)}}
 pad.onpointermove=e=>{if(start&&e.isPrimary){const {v,ready}=gesture(e);feedback(v,ready)}}
 pad.onpointercancel=pad.onlostpointercapture=()=>{start=null;feedback('')}
 pad.onpointerup=e=>{if(start&&e.isPrimary){const {v,ready}=gesture(e);pad.onpointercancel();if(ready)rate(v)}}

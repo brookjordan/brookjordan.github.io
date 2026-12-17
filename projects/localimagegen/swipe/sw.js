@@ -1,3 +1,4 @@
+// Pinch zoom update.
 const name='style-review-17'
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(name)
