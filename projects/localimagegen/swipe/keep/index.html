@@ -30,10 +30,10 @@ i{display:flex;align-items:center;justify-content:center;gap:4px;font:23px syste
 <header><div>Is it worth keeping?<br><small id=receipt role=status></small></div><div id=progress><span id=count></span><small id=tally></small></div></header>
 <main id=pad><div id=done>Preparing images</div><img id=photo hidden alt="Generated image to sort">
 <div id=hint aria-hidden=true><div id=badge><svg class=mark viewBox="0 0 24 24"><path id=voteSymbol /></svg><span id=voteLabel></span><span id=cue></span></div></div></main>
-<section aria-label="Sort this image"><button data-v=hide><i>↓</i>Don’t show me</button><button data-v=bin><i>←</i>Don’t want it</button><button data-v=keep><i>→</i>Keep</button><button data-v=love><i>↑</i>Like it a lot</button></section>
+<section aria-label="Sort this image"><button data-v=hide><i>↓</i>Drop</button><button data-v=bin><i>←</i>Don’t like</button><button data-v=keep><i>→</i>Keep</button><button data-v=love><i>↑</i>Like it a lot</button></section>
 <nav><button id=undo>↶ Undo</button><button id=adult>Include 18+</button><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-keep.json>Export</a></nav>
 <script>
-const store='cabin-keep-v1',labels={love:'Like it a lot',keep:'Keep',bin:'Don’t want it',hide:'Don’t show me'}
+const store='cabin-keep-v1',labels={love:'Like it a lot',keep:'Keep',bin:'Don’t like',hide:'Drop'}
 const deck=[],duplicate='trr_t_vibrant_atmosphere-seed-2'
 // The last mark for an image wins. "hide" is not a dislike: it only removes the image.
 let marks=new Map(),current,start,extra=false,local=true,expected=0,seed,resume
@@ -63,7 +63,7 @@ function draw(){
  for(const c of pool){const m=marks.get(c.id);if(m)tally[m.mark]++}
  const sorted=Object.values(tally).reduce((a,b)=>a+b),fmt=n=>n.toLocaleString('en-GB')
  count.textContent=fmt(sorted)+' / '+fmt(pool.length)
- document.getElementById('tally').textContent=`★ ${tally.love} · ✓ ${tally.keep} · ✕ ${tally.bin} · hidden ${tally.hide}`
+ document.getElementById('tally').textContent=`★ ${tally.love} · ✓ ${tally.keep} · ✕ ${tally.bin} · dropped ${tally.hide}`
  adult.textContent=extra?'Hide 18+':'Include 18+'
  photo.hidden=!current
  receipt.textContent=local&&marks.size?'✓ Saved':''
