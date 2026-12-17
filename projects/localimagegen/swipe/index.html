@@ -305,7 +305,10 @@ function persist(){
  try{localStorage.setItem(store,JSON.stringify({votes,extra,position}))}catch{local=false}
  if(!local)state.textContent='Export often · memory only'
 }
-const eligible=c=>extra||!c[2]
+// Images marked "don't want" or "don't show" on the keep page stay out of the style questions.
+let dropped=new Set()
+try{dropped=new Set((JSON.parse(localStorage.getItem('cabin-keep-v1')||'{}').marks||[]).filter(m=>m.mark==='bin'||m.mark==='hide').map(m=>m.id))}catch{}
+const eligible=c=>(extra||!c[2])&&!dropped.has(c[0])
 function draw(preferred){
  const pool=deck.filter(eligible),ratedByImage=new Map()
  for(const v of votes){

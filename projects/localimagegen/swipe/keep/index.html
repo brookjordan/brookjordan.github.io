@@ -1,0 +1,188 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Keep or bin</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:560px;background:#10161b;color:#fff7eb;font:14px system-ui;height:100dvh;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;overscroll-behavior:none}
+header,nav{display:flex;align-items:center;justify-content:space-between;gap:5px}
+h1{font:italic bold 22px Georgia;margin:0}small{color:#a9ecd1}
+main{flex:1;min-height:0;position:relative;background:#1e262c;border-radius:15px;overflow:hidden;touch-action:none;display:grid;place-items:center;user-select:none}
+img{position:absolute;width:100%;height:100%;object-fit:contain;pointer-events:none}
+button,a,label{background:#29333b;border:0;color:inherit;border-radius:11px;font:600 13px system-ui;padding:11px 8px;touch-action:manipulation;text-decoration:none;text-align:center}
+:focus-visible,label:focus-within{outline:3px solid #fff7eb;outline-offset:2px}
+#done{text-align:center;padding:15px;font-size:17px;line-height:1.6}
+#tally{display:block;color:#b7c5ce}
+#count{display:block;font-weight:750;font-size:17px}
+#progress{text-align:right;font-variant-numeric:tabular-nums}
+[data-v=love]{--vote:#ffe14c}[data-v=keep]{--vote:#53ebb0}[data-v=bin]{--vote:#ff7a88}[data-v=hide]{--vote:#b9c6d6}
+section{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+section button{padding:9px 0;font-size:12px;color:var(--vote);border-bottom:3px solid var(--vote)}
+section button.selected{background:var(--vote);color:#10161b}
+i{display:flex;align-items:center;justify-content:center;gap:4px;font:23px system-ui}
+.mark{width:1em;height:1em;fill:currentColor;flex:none}
+#hint{position:absolute;inset:0;pointer-events:none;display:none;align-items:center;justify-content:center;padding-bottom:12%;box-shadow:inset 0 0 0 7px var(--vote);border-radius:inherit;background:color-mix(in srgb,var(--vote) 26%,transparent)}
+#hint[data-v]{display:flex}
+#badge{display:grid;justify-items:center;text-align:center;gap:5px;color:#10161b;background:var(--vote);padding:12px 18px;border-radius:20px;border:3px solid #10161b;box-shadow:0 5px 24px #0008;font:900 clamp(25px,8vw,42px)/1.05 system-ui;letter-spacing:-.035em}
+#badge .mark{font-size:min(22vw,12dvh,110px)}
+#hint.preview{background:transparent;box-shadow:none}
+#hint.preview #badge{background:#10161bef;color:var(--vote);border:3px dashed;transform:scale(.84)}
+#cue{font:700 13px/1.3 system-ui;letter-spacing:.06em}
+@media(max-height:540px){#badge{display:flex;font-size:23px;padding:5px 10px}#badge .mark{font-size:36px}#cue{display:none}#hint{padding:0}}
+</style>
+<header><h1>Keep or bin</h1><small id=state>Loading…</small><a id=styles href="../">Style game</a></header>
+<header><div>Is it worth keeping?<br><small id=receipt role=status></small></div><div id=progress><span id=count></span><small id=tally></small></div></header>
+<main id=pad><div id=done>Preparing images</div><img id=photo hidden alt="Generated image to sort">
+<div id=hint aria-hidden=true><div id=badge><svg class=mark viewBox="0 0 24 24"><path id=voteSymbol /></svg><span id=voteLabel></span><span id=cue></span></div></div></main>
+<section aria-label="Sort this image"><button data-v=hide><i>↓</i>Don’t show me</button><button data-v=bin><i>←</i>Don’t want it</button><button data-v=keep><i>→</i>Keep</button><button data-v=love><i>↑</i>Like it a lot</button></section>
+<nav><button id=undo>↶ Undo</button><button id=adult>Include 18+</button><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-keep.json>Export</a></nav>
+<script>
+const store='cabin-keep-v1',labels={love:'Like it a lot',keep:'Keep',bin:'Don’t want it',hide:'Don’t show me'}
+const deck=[],duplicate='trr_t_vibrant_atmosphere-seed-2'
+// The last mark for an image wins. "hide" is not a dislike: it only removes the image.
+let marks=new Map(),current,start,extra=false,local=true,expected=0,seed,resume
+try{
+ const saved=JSON.parse(localStorage.getItem(store)||'{}')
+ marks=new Map((saved.marks||[]).map(m=>[m.id,m]))
+ extra=saved.extra??!!JSON.parse(localStorage.getItem('cabin-v1')||'{}').extra
+ seed=saved.seed
+ resume=saved.at
+}catch{local=false}
+seed??=crypto.getRandomValues(new Uint32Array(1))[0]
+function persist(){
+ try{localStorage.setItem(store,JSON.stringify({marks:[...marks.values()],extra,seed,at:current?.id}))}catch{local=false}
+ if(!local)state.textContent='Export often · memory only'
+}
+// A saved seed gives a random order that survives a refresh, however the batches arrive.
+function shuffleKey(id){
+ let h=seed
+ for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)
+ h=Math.imul(h^h>>>15,2246822507)
+ h=Math.imul(h^h>>>13,3266489909)
+ return (h^h>>>16)>>>0
+}
+const eligible=c=>extra||!c.adult
+function draw(){
+ const pool=deck.filter(eligible),tally={love:0,keep:0,bin:0,hide:0}
+ for(const c of pool){const m=marks.get(c.id);if(m)tally[m.mark]++}
+ const sorted=Object.values(tally).reduce((a,b)=>a+b),fmt=n=>n.toLocaleString('en-GB')
+ count.textContent=fmt(sorted)+' / '+fmt(pool.length)
+ document.getElementById('tally').textContent=`★ ${tally.love} · ✓ ${tally.keep} · ✕ ${tally.bin} · hidden ${tally.hide}`
+ adult.textContent=extra?'Hide 18+':'Include 18+'
+ photo.hidden=!current
+ receipt.textContent=local&&marks.size?'✓ Saved':''
+ for(const b of buttons.values())b.disabled=!current
+ undo.disabled=!marks.size
+ done.textContent=current||!pool.length?'':deck.length<expected?'Loading more images…':'All sorted. Thank you!'
+ if(current)photo.src='data:image/webp;base64,'+current.image
+}
+function advance(){
+ resume=null
+ current=deck.reduce((best,c)=>eligible(c)&&!marks.has(c.id)&&(!best||c.order<best.order)?c:best,undefined)
+ draw()
+}
+function rate(v){
+ if(!current)return
+ marks.delete(current.id)
+ marks.set(current.id,{id:current.id,recipe:current.recipe,mark:v})
+ advance();persist()
+}
+const symbols={
+ hide:'M2 3l2-2 18 18-2 2-4-4a12 12 0 0 1-4 1C6 18 2 12 1 10.500a19 19 0 0 1 4-5z M9 4a11 11 0 0 1 3-.5c6 0 10 5.500 11 7a19 19 0 0 1-3 4z',
+ bin:'M5 2l7 7 7-7 3 3-7 7 7 7-3 3-7-7-7 7-3-3 7-7-7-7z',
+ keep:'M1 13l3-3 5 5L20 3l3 3L9 21z',
+ love:'M12 1l3.4 7 7.6 1.1-5.5 5.4 1.3 7.6L12 18.5 5.2 22l1.3-7.6L1 9.1 8.6 8z'
+}
+const buttons=new Map()
+for(const el of document.querySelectorAll('section button')){
+ const v=el.dataset.v,icon=voteSymbol.parentNode.cloneNode(true)
+ icon.setAttribute('aria-hidden','true')
+ icon.firstElementChild.removeAttribute('id')
+ icon.firstElementChild.setAttribute('d',symbols[v])
+ el.querySelector('i').setAttribute('aria-hidden','true')
+ el.querySelector('i').append(icon)
+ el.onclick=()=>rate(v)
+ buttons.set(v,el)
+}
+undo.onclick=()=>{
+ const last=[...marks.values()].reverse().find(m=>deck.some(c=>c.id===m.id&&eligible(c)))
+ if(!last)return
+ marks.delete(last.id)
+ current=deck.find(c=>c.id===last.id)
+ draw();persist()
+}
+adult.onclick=()=>{if(extra||confirm('Include mature and explicit images? Only continue if you are 18 or older and in private. This choice is saved on this device.')){extra=!extra;advance();persist()}}
+save.onclick=()=>{save.href=URL.createObjectURL(new Blob([JSON.stringify({deck:store,marks:[...marks.values()]})],{type:'application/json'}))}
+restore.onchange=async()=>{
+ try{
+  const data=JSON.parse(await restore.files[0].text())
+  if(data.deck!==store||!Array.isArray(data.marks)||!data.marks.every(m=>typeof m.id==='string'&&Object.hasOwn(labels,m.mark)))throw Error()
+  for(const {id,recipe,mark} of data.marks)if(!marks.has(id))marks.set(id,{id,recipe,mark})
+  advance();persist()
+ }catch{alert('Choose a Keep or bin export.')}
+ finally{restore.value=''}
+}
+function gesture(e){
+ const x=e.clientX-start[0],y=e.clientY-start[1],distance=Math.max(Math.abs(x),Math.abs(y))
+ const v=Math.abs(x)>Math.abs(y)?x>0?'keep':'bin':y>0?'hide':'love'
+ return {v:distance<12?'':v,ready:distance>=48}
+}
+function feedback(v,ready){
+ buttons.get(hint.dataset.v)?.classList.remove('selected')
+ if(!v){delete hint.dataset.v;return}
+ hint.dataset.v=v
+ hint.classList.toggle('preview',!ready)
+ voteSymbol.setAttribute('d',symbols[v])
+ voteLabel.textContent=labels[v]
+ cue.textContent=ready?'Release to choose':'Keep swiping'
+ if(ready)buttons.get(v).classList.add('selected')
+}
+pad.onpointerdown=e=>{if(current&&e.isPrimary){start=[e.clientX,e.clientY];pad.setPointerCapture(e.pointerId)}}
+pad.onpointermove=e=>{if(start&&e.isPrimary){const {v,ready}=gesture(e);feedback(v,ready)}}
+pad.onpointercancel=pad.onlostpointercapture=()=>{start=null;feedback('')}
+pad.onpointerup=e=>{if(start&&e.isPrimary){const {v,ready}=gesture(e);pad.onpointercancel();if(ready)rate(v)}}
+function append(rows,msg,final){
+ for(const [id,,adult,recipe,image] of rows)if(id!==duplicate)deck.push({id,adult,recipe,image,order:shuffleKey(id)})
+ if(local)state.textContent=msg()
+ if(resume){
+  // Wait for the image that was on screen before the refresh, instead of starting somewhere else.
+  const c=deck.find(c=>c.id===resume&&eligible(c)&&!marks.has(c.id))
+  if(c){current=c;resume=null}
+  else if(!final){draw();return}
+ }
+ if(current)draw();else advance()
+}
+async function load(){
+ const token=location.hash.slice(1)
+ if(!/^[a-f0-9]{64}$/.test(token)){state.textContent='Private deck';done.textContent='Open your full review link';return}
+ styles.href='../index.html#'+token
+ const key=await crypto.subtle.importKey('raw',Uint8Array.from(token.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt'])
+ let cache
+ try{
+  await navigator.serviceWorker.register('./sw.js')
+  await Promise.race([navigator.serviceWorker.ready,new Promise((_,fail)=>setTimeout(fail,5000))])
+  cache=await caches.open('style-review-17')
+  if(!await cache.match('./'))cache=null
+ }catch{}
+ async function read(name){
+  const url='https://assets.brook.dev/localimagegen/cabin17/'+name+'.bin'
+  const hit=await cache?.match(url)
+  const r=hit||await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'})
+  if(!r.ok)throw Error(name)
+  const bytes=new Uint8Array(await r.clone().arrayBuffer())
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(name)},key,bytes.slice(12))
+  if(cache&&!hit)try{await cache.put(url,r)}catch{cache=null}
+  return JSON.parse(new TextDecoder().decode(plain))
+ }
+ const index=await read('index'),updates=[]
+ for(const name of ['update-3','update-4'])try{updates.push(...(await read(name)).cards)}catch{console.warn(name+' unavailable')}
+ let more={parts:[],total:0}
+ try{more=await read('extra3-index')}catch{console.warn('Additional examples unavailable')}
+ expected=index.total-1+updates.length+more.total
+ const msg=()=>(cache?'✓ Offline ':'Tab only ')+deck.length+' / '+expected
+ // Load batches in random order too, so the first images are not all from one part of the deck.
+ const parts=[...index.parts,...more.parts,'updates'].sort((a,b)=>shuffleKey(a)-shuffleKey(b))
+ let missing=false
+ for(const name of parts)try{append(name==='updates'?updates:await read(name),msg)}catch{missing=true;if(navigator.onLine)break}
+ if(missing)expected=deck.length
+ append([],missing?()=>deck.length+' loaded · reconnect to refill':msg,true)
+}
+draw()
+load().catch(()=>{state.textContent=deck.length+' loaded · reconnect to refill';done.textContent=current?'':'Could not load the images. Reconnect and refresh.'})
+</script></html>
