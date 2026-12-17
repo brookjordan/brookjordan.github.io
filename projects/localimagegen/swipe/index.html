@@ -551,6 +551,7 @@ async function load(){
   visualMap=update.visual
   additions=update.cards
  }catch{console.warn('Extra cards unavailable. Loading the original deck.')}
+ try{additions=additions.concat((await read('update-4')).cards)}catch{console.warn('Controlled renders unavailable')}
  let extension={parts:[],total:0}
  try{extension=await read('extra3-index')}catch{console.warn('Additional examples unavailable')}
  const total=baseTotal-1+additions.length+extension.total
