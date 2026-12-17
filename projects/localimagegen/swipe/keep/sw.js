@@ -1,4 +1,4 @@
-// Shares the image cache with the style game, so downloaded batches are reused.
+// Down is don't like, left is drop. Shares the image cache with the style game, so downloaded batches are reused.
 const name='style-review-17'
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(name)

@@ -30,7 +30,7 @@ i{display:flex;align-items:center;justify-content:center;gap:4px;font:23px syste
 <header><div>Is it worth keeping?<br><small id=receipt role=status></small></div><div id=progress><span id=count></span><small id=tally></small></div></header>
 <main id=pad><div id=done>Preparing images</div><img id=photo hidden alt="Generated image to sort">
 <div id=hint aria-hidden=true><div id=badge><svg class=mark viewBox="0 0 24 24"><path id=voteSymbol /></svg><span id=voteLabel></span><span id=cue></span></div></div></main>
-<section aria-label="Sort this image"><button data-v=hide><i>↓</i>Drop</button><button data-v=bin><i>←</i>Don’t like</button><button data-v=keep><i>→</i>Keep</button><button data-v=love><i>↑</i>Like it a lot</button></section>
+<section aria-label="Sort this image"><button data-v=bin><i>↓</i>Don’t like</button><button data-v=hide><i>←</i>Drop</button><button data-v=keep><i>→</i>Keep</button><button data-v=love><i>↑</i>Like it a lot</button></section>
 <nav><button id=undo>↶ Undo</button><button id=adult>Include 18+</button><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-keep.json>Export</a></nav>
 <script>
 const store='cabin-keep-v1',labels={love:'Like it a lot',keep:'Keep',bin:'Don’t like',hide:'Drop'}
@@ -120,7 +120,7 @@ restore.onchange=async()=>{
 }
 function gesture(e){
  const x=e.clientX-start[0],y=e.clientY-start[1],distance=Math.max(Math.abs(x),Math.abs(y))
- const v=Math.abs(x)>Math.abs(y)?x>0?'keep':'bin':y>0?'hide':'love'
+ const v=Math.abs(x)>Math.abs(y)?x>0?'keep':'hide':y>0?'bin':'love'
  return {v:distance<12?'':v,ready:distance>=48}
 }
 function feedback(v,ready){
