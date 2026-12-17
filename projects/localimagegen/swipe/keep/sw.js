@@ -1,3 +1,4 @@
+// Links to the style match page.
 // Pinch zoom and sets update.
 // Down is don't like, left is drop. Shares the image cache with the style game, so downloaded batches are reused.
 const name='style-review-17'
