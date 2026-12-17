@@ -34,7 +34,7 @@ details{min-width:0}
 #options[open] small{display:block;margin:4px 0}
 </style>
 <header><strong>Style cabin</strong><small id=state>Loading…</small><button id=menu>Files</button></header>
-<header><span id=phase>Primary style</span><div id=progress><span id=count></span><small id=coverage></small></div></header>
+<header><div><span id=phase>Primary style</span><br><small id=receipt></small></div><div id=progress><span id=count></span><small id=coverage></small></div></header>
 <h1 id=question>Preparing deck</h1>
 <main id=pad><div id=done></div><img id=photo hidden alt="Style sample">
 <div id=hint aria-hidden=true><div id=badge><svg class=mark viewBox="0 0 24 24"><path id=voteSymbol /></svg><span id=voteLabel></span><span id=cue></span></div></div></main>
@@ -57,10 +57,17 @@ download.onclick=e=>{
  download.href=URL.createObjectURL(new Blob([body],{type:'text/html'}))
 }
 let votes=[],current,style,start,extra=false,local=true,cursor=-1,resume,styleMap={}
+const duplicate='trr_t_vibrant_atmosphere-seed-2'
+const clean=t=>t.replaceAll('&#105;','i')
+function normalise(v){
+ if(v.id===duplicate)v.id='trr_t_vibrant_atmosphere-render'
+ v.style=clean(v.style)
+ return v
+}
 try{
  const saved=JSON.parse(localStorage.getItem(store)||'[]')
- votes=Array.isArray(saved)?saved:saved.votes
- resume=saved.position
+ votes=(Array.isArray(saved)?saved:saved.votes).map(normalise)
+ resume=saved.position&&normalise(saved.position)
  extra=!!saved.extra
  localStorage.setItem(store,JSON.stringify(saved))
 }catch{local=false}
@@ -90,6 +97,7 @@ function draw(preferred){
  current=deck[cursor]
  if(!current||!eligible(current)){current=null}
  photo.hidden=!current
+ receipt.textContent=current?'Image #'+(cursor+1)+(local&&votes.length?' · ✓ Saved':''):''
  tags.replaceChildren()
  adult.textContent=extra?'Hide 18+':'Include 18+'
  instruction.hidden=options.hidden=!current
@@ -99,14 +107,22 @@ function draw(preferred){
  const rated=new Set(votes.filter(v=>v.id===current[0]).map(v=>v.style))
  style=preferred||current[6].find(t=>!rated.has(t))||current[5].find(t=>!rated.has(t))||current[1]
  function pick(t){style=t;phase.textContent=t===current[1]?'Primary style':'Follow-up';question.textContent=t;for(const b of tags.children)b.classList.toggle('active',b.dataset.tag===t)}
- for(const t of current[5]){const b=document.createElement('button');b.textContent=(rated.has(t)?'✓ ':'')+t;b.dataset.tag=t;b.onclick=()=>pick(t);tags.append(b)}
+ for(const t of current[5]){const b=document.createElement('button');b.disabled=rated.has(t);b.textContent=(rated.has(t)?'✓ ':'')+t;b.dataset.tag=t;b.onclick=()=>pick(t);tags.append(b)}
  const add=document.createElement('button');add.textContent='+ Style';add.onclick=()=>{const t=prompt('Which style?')?.trim();if(t){current[5].unshift(t);draw(t)}};tags.prepend(add)
  pick(style);tags.scrollLeft=0
 }
 function choose(cards,history,from,skip=false){
- const rated=new Map(),last=new Map()
- for(const {id,style} of history){
+ const rated=new Map(),last=new Map(),evidence=new Map(),coverage=new Map()
+ for(const {id,style,recipe,vote} of history){
   if(!rated.has(id))rated.set(id,new Set())
+  if(!rated.get(id).has(style)){
+   const pair=recipe+'|'+style
+   const stats=evidence.get(pair)||{yes:0,no:0}
+   if(vote==='fine'||vote==='great')stats.yes++
+   else stats.no++
+   evidence.set(pair,stats)
+   coverage.set(recipe,(coverage.get(recipe)||0)+1)
+  }
   rated.get(id).add(style)
   last.delete(id);last.set(id,true)
  }
@@ -116,16 +132,28 @@ function choose(cards,history,from,skip=false){
   const i=(from+n)%cards.length,c=cards[i]
   if(!eligible(c)||skip&&i===from)continue
   const done=rated.get(c[0])
-  const t=c[6].find(tag=>!done?.has(tag))
-  if(!t)continue
-  const item={i,t}
+  // Give new workflow/style pairs priority. Mixed ratings merit another
+  // observation sooner than unanimous ratings at the same sample size.
+  let item
+  for(const t of c[6]){
+   if(done?.has(t))continue
+   const stats=evidence.get(c[3]+'|'+t)
+   const score=stats?stats.yes+stats.no-Math.min(stats.yes,stats.no):0
+   if(!item||score<item.score)item={i,t,score,coverage:coverage.get(c[3])||0}
+   if(t===c[1]||score===0)break
+  }
+  if(!item)continue
   if(recent.has(c[0]))deferred.push(item)
-  else if(t===c[1])primary.push(item)
+  else if(item.t===c[1])primary.push(item)
   else follow.push(item)
  }
  // Three primary questions per follow-up while new images remain.
- const choice=history.length%4===3?follow[0]||primary[0]:primary[0]||follow[0]
- if(choice)return choice
+ const preferred=history.length%4===3?follow:primary
+ const choices=preferred.length?preferred:primary.length?primary:follow
+ const recentStyles=new Set(history.slice(-4).map(v=>v.style))
+ const varied=choices.filter(item=>!recentStyles.has(item.t))
+ if(choices.length)return (varied.length?varied:choices).reduce((a,b)=>
+  b.score<a.score||b.score===a.score&&b.coverage<a.coverage?b:a)
  // Near the end, prefer the least recently rated remaining image.
  const order=[...recent]
  return deferred.sort((a,b)=>order.indexOf(cards[a.i][0])-order.indexOf(cards[b.i][0]))[0]
@@ -140,6 +168,7 @@ let hold=false
 stay.onclick=()=>{hold=!hold;stay.textContent='Stay on image · '+(hold?'On':'Off')}
 function rate(v){
  if(!current)return
+ if(votes.some(old=>old.id===current[0]&&old.style===style)){advance(true);persist();return}
  votes.push({id:current[0],recipe:current[3],style,vote:v})
  if(hold&&options.open){draw();tags.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'})}else{options.open=false;advance(true)}
  persist()
@@ -188,9 +217,23 @@ pad.onpointerdown=e=>{if(current&&e.isPrimary){start=[e.clientX,e.clientY];pad.s
 pad.onpointermove=e=>{if(start&&e.isPrimary){const {v,ready}=gesture(e);feedback(v,ready)}}
 pad.onpointercancel=pad.onlostpointercapture=()=>{start=null;feedback('')}
 pad.onpointerup=e=>{if(start&&e.isPrimary){const {v,ready}=gesture(e);pad.onpointercancel();if(ready)rate(v)}}
+function scheduleTags(c,suggestions,visual,previous){
+ const tasks=[c[1],...suggestions]
+ const cue=visual.find(t=>!tasks.includes(t))
+ if(cue&&!previous.has(tasks.at(-1)))tasks[tasks.length-1]=cue
+ return tasks
+}
+let visualMap={}
 function append(rows,msg,final=true){
  for(const c of rows){
-  c[6]??=[c[1],...(styleMap[c[0]]||c[5].filter(t=>t!==c[1]).slice(0,2))]
+  c[1]=clean(c[1])
+  c[5]=c[5].map(clean)
+  if(!c[6]){
+   const previous=new Set(votes.filter(v=>v.id===c[0]).map(v=>v.style))
+   if(resume?.id===c[0])previous.add(resume.style)
+   const suggestions=styleMap[c[0]]||c[5].filter(t=>t!==c[1]).slice(0,2)
+   c[6]=scheduleTags(c,suggestions,visualMap[c[0]]||[],previous)
+  }
   c[5]=[...new Set([...c[6],...c[5]])]
  }
  deck.push(...rows);info.textContent=msg;state.textContent=local?msg:'Export often · memory only'
@@ -225,12 +268,29 @@ async function load(){
  if(cache&&!hit)try{await cache.put(url,r)}catch{cache=null}
  return data
  }
- const {parts,total}=await read('index')
+ const {parts,total:baseTotal}=await read('index')
  try{styleMap=await read('styles-v2')}catch{info.textContent='Using recipe suggestions'}
- for(const name of parts){
- const rows=await read(name)
- append(rows,(cache?'✓ Offline ':'Tab only ')+(deck.length+rows.length)+' / '+total,deck.length+rows.length===total)
+ let additions=[]
+ try{
+  const update=await read('update-3')
+  visualMap=update.visual
+  additions=update.cards
+ }catch{console.warn('Extra cards unavailable. Loading the original deck.')}
+ let extension={parts:[],total:0}
+ try{extension=await read('extra3-index')}catch{console.warn('Additional examples unavailable')}
+ const total=baseTotal-1+additions.length+extension.total
+ const batches=[...parts,...extension.parts]
+ for(const [index,name] of batches.entries()){
+  let rows
+  try{rows=await read(name)}catch{
+   if(!navigator.onLine)continue
+   throw Error('Incomplete download')
+  }
+  rows=rows.filter(c=>c[0]!==duplicate)
+  if(name===parts[0])rows.splice(1,0,...additions)
+  append(rows,(cache?'✓ Offline ':'Tab only ')+(deck.length+rows.length)+' / '+total,index===batches.length-1)
  }
+ if(deck.length<total)append([],deck.length+' loaded · reconnect to refill')
 }
 load().catch(()=>{append([],deck.length+' loaded · reconnect to refill')})
 </script></html>
