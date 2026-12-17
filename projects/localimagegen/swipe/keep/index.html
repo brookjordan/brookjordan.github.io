@@ -27,7 +27,7 @@ i{display:flex;align-items:center;justify-content:center;gap:4px;font:23px syste
 @media(max-height:540px){#badge{display:flex;font-size:23px;padding:5px 10px}#badge .mark{font-size:36px}#cue{display:none}#hint{padding:0}}
 </style>
 <header><h1>Keep or bin</h1><small id=state>Loading…</small><a id=styles href="../">Style game</a></header>
-<header><div>Is it worth keeping?<br><small id=receipt role=status></small></div><div id=progress><span id=count></span><small id=tally></small></div></header>
+<header><div><span id=ask>Is it worth keeping?</span><br><small id=receipt role=status></small></div><div id=progress><span id=count></span><small id=tally></small></div></header>
 <main id=pad><div id=done>Preparing images</div><img id=photo hidden alt="Generated image to sort">
 <div id=hint aria-hidden=true><div id=badge><svg class=mark viewBox="0 0 24 24"><path id=voteSymbol /></svg><span id=voteLabel></span><span id=cue></span></div></div></main>
 <section aria-label="Sort this image"><button data-v=bin><i>↓</i>Don’t like</button><button data-v=hide><i>←</i>Drop</button><button data-v=keep><i>→</i>Keep</button><button data-v=love><i>↑</i>Like it a lot</button></section>
@@ -36,7 +36,7 @@ i{display:flex;align-items:center;justify-content:center;gap:4px;font:23px syste
 const store='cabin-keep-v1',labels={love:'Like it a lot',keep:'Keep',bin:'Don’t like',hide:'Drop'}
 const deck=[],duplicate='trr_t_vibrant_atmosphere-seed-2'
 // The last mark for an image wins. "hide" is not a dislike: it only removes the image.
-let marks=new Map(),current,start,extra=false,local=true,expected=0,seed,resume
+let sets={},marks=new Map(),current,start,extra=false,local=true,expected=0,seed,resume
 try{
  const saved=JSON.parse(localStorage.getItem(store)||'{}')
  marks=new Map((saved.marks||[]).map(m=>[m.id,m]))
@@ -57,6 +57,8 @@ function shuffleKey(id){
  h=Math.imul(h^h>>>13,3266489909)
  return (h^h>>>16)>>>0
 }
+// Images by the same creator with the same workflow share a set number, and come up back to back.
+function orderOf(id){return shuffleKey(id in sets?'set '+sets[id]:id)*2**20+(shuffleKey(id)>>>12)}
 const eligible=c=>extra||!c.adult
 function draw(){
  const pool=deck.filter(eligible),tally={love:0,keep:0,bin:0,hide:0}
@@ -66,6 +68,8 @@ function draw(){
  document.getElementById('tally').textContent=`★ ${tally.love} · ✓ ${tally.keep} · ✕ ${tally.bin} · dropped ${tally.hide}`
  adult.textContent=extra?'Hide 18+':'Include 18+'
  photo.hidden=!current
+ const mates=current?.set==null?[]:pool.filter(c=>c.set===current.set)
+ ask.textContent=mates.length>1?`Same creator and workflow · ${mates.filter(c=>marks.has(c.id)&&c!==current).length+1} of ${mates.length}`:'Is it worth keeping?'
  receipt.textContent=local&&marks.size?'✓ Saved':''
  for(const b of buttons.values())b.disabled=!current
  undo.disabled=!marks.size
@@ -74,7 +78,7 @@ function draw(){
 }
 function advance(){
  resume=null
- current=deck.reduce((best,c)=>eligible(c)&&!marks.has(c.id)&&(!best||c.order<best.order)?c:best,undefined)
+ current=[true,false].reduce((found,same)=>found||deck.reduce((best,c)=>eligible(c)&&!marks.has(c.id)&&(!same||current&&c.set!=null&&c.set===current.set)&&(!best||c.order<best.order)?c:best,undefined),undefined)
  draw()
 }
 function rate(v){
@@ -143,7 +147,7 @@ pad.onpointermove=e=>{if(start&&e.isPrimary){const {v,ready}=gesture(e);feedback
 pad.onpointercancel=pad.onlostpointercapture=()=>{start=null;feedback('')}
 pad.onpointerup=e=>{if(start&&e.isPrimary){const {v,ready}=gesture(e);pad.onpointercancel();if(ready)rate(v)}}
 function append(rows,msg,final){
- for(const [id,,adult,recipe,image] of rows)if(id!==duplicate)deck.push({id,adult,recipe,image,order:shuffleKey(id)})
+ for(const [id,,adult,recipe,image] of rows)if(id!==duplicate)deck.push({id,adult,recipe,image,set:sets[id],order:orderOf(id)})
  if(local)state.textContent=msg()
  if(resume){
   // Wait for the image that was on screen before the refresh, instead of starting somewhere else.
@@ -175,6 +179,7 @@ async function load(){
   if(cache&&!hit)try{await cache.put(url,r)}catch{cache=null}
   return JSON.parse(new TextDecoder().decode(plain))
  }
+ try{sets=await read('sets-1')}catch{console.warn('Sets unavailable')}
  const index=await read('index'),updates=[]
  for(const name of ['update-3','update-4'])try{updates.push(...(await read(name)).cards)}catch{console.warn(name+' unavailable')}
  let more={parts:[],total:0}
