@@ -189,7 +189,7 @@ async function load(){
   if(cache&&!hit)try{await cache.put(url,r)}catch{cache=null}
   return JSON.parse(new TextDecoder().decode(plain))
  }
- asks=await read('ask-1')
+ asks=await read('ask-2')
  try{sets=await read('sets-1')}catch{console.warn('Sets unavailable')}
  const index=await read('index'),updates=[]
  for(const name of ['update-3','update-4'])try{updates.push(...(await read(name)).cards)}catch{console.warn(name+' unavailable')}

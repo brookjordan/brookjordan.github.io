@@ -1,4 +1,4 @@
-// Shares the image cache with the other two pages.
+// Shares the image cache with the other two pages. Question list 2.
 const name='style-review-17'
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(name)
