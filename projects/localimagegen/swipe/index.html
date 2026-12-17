@@ -113,6 +113,19 @@ function draw(preferred){
 }
 function choose(cards,history,from,skip=false){
  const rated=new Map(),last=new Map(),evidence=new Map(),coverage=new Map()
+ const recentVotes=history.slice(-6)
+ const streetRecent=recentVotes.some(v=>v.id.endsWith('-street'))
+ const bicycleRecent=recentVotes.some(v=>v.id.startsWith('trial-'))
+ function sourceRank(id){
+  if(id.startsWith('trial-'))return bicycleRecent?7:0
+  if(id.endsWith('-render'))return 1
+  if(id.endsWith('-street'))return streetRecent?7:2
+  if(id.endsWith('-seed-2'))return 3
+  if(id.startsWith('community-signature-'))return 4
+  if(id.endsWith('-seed-3'))return 5
+  if(id.startsWith('community-resources-'))return 6
+  return 8
+ }
  for(const {id,style,recipe,vote} of history){
   if(!rated.has(id))rated.set(id,new Set())
   if(!rated.get(id).has(style)){
@@ -143,17 +156,21 @@ function choose(cards,history,from,skip=false){
    if(t===c[1]||score===0)break
   }
   if(!item)continue
+  item.rank=sourceRank(c[0])
   if(recent.has(c[0]))deferred.push(item)
   else if(item.t===c[1])primary.push(item)
   else follow.push(item)
  }
- // Three primary questions per follow-up while new images remain.
- const preferred=history.length%4===3?follow:primary
+ // Once the remaining primary pairs have evidence, alternate fresh images
+ // with follow-ups on under-sampled combinations.
+ const newPrimary=primary.some(item=>item.score===0)
+ const interval=newPrimary?4:2
+ const preferred=(history.length+1)%interval===0?follow:primary
  const choices=preferred.length?preferred:primary.length?primary:follow
  const recentStyles=new Set(history.slice(-4).map(v=>v.style))
  const varied=choices.filter(item=>!recentStyles.has(item.t))
  if(choices.length)return (varied.length?varied:choices).reduce((a,b)=>
-  b.score<a.score||b.score===a.score&&b.coverage<a.coverage?b:a)
+  (b.score-a.score||b.coverage-a.coverage||b.rank-a.rank)<0?b:a)
  // Near the end, prefer the least recently rated remaining image.
  const order=[...recent]
  return deferred.sort((a,b)=>order.indexOf(cards[a.i][0])-order.indexOf(cards[b.i][0]))[0]
@@ -197,7 +214,36 @@ menu.onclick=()=>files.showModal();closeBtn.onclick=()=>files.close()
 const output=()=>JSON.stringify({deck:store,votes})
 save.onclick=()=>{save.href=URL.createObjectURL(new Blob([output()],{type:'application/json'}))}
 backup.onclick=()=>{copyBox.hidden=false;copyBox.value=output();copyBox.select();navigator.clipboard?.writeText(output()).catch(()=>{})}
-restore.onchange=async()=>{try{const data=JSON.parse(await restore.files[0].text());if(!['flight-17',store].includes(data.deck)||!data.votes.every(v=>typeof v.id==='string'&&typeof v.style==='string'&&Object.hasOwn(labels,v.vote)))throw Error();for(const v of data.votes)if(!votes.some(w=>w.id===v.id&&w.style===v.style))votes.push(v);persist();advance(true);files.close()}catch{alert('Choose a Style flight or Style cabin vote export.')}}
+restore.onchange=async()=>{
+ try{
+  const data=JSON.parse(await restore.files[0].text())
+  if(!['flight-17',store].includes(data.deck)||!Array.isArray(data.votes)||
+   !data.votes.every(v=>typeof v.id==='string'&&typeof v.style==='string'&&Object.hasOwn(labels,v.vote)))throw Error()
+  const pair=v=>JSON.stringify([v.id,v.style])
+  const seen=new Set(votes.map(pair))
+  const previousSize=seen.size
+  const byId=new Map(deck.map(c=>[c[0],c]))
+  const affected=new Set()
+  for(const v of data.votes.map(normalise)){
+   if(seen.has(pair(v)))continue
+   const card=byId.get(v.id)
+   votes.push({id:v.id,recipe:card?.[3]||v.recipe,style:v.style,vote:v.vote})
+   seen.add(pair(v))
+   if(card&&styleMap[v.id])affected.add(card)
+  }
+  for(const card of affected){
+   const answers=new Set(styleMap[card[0]].filter(style=>seen.has(pair({id:card[0],style}))))
+   card[6]=scheduleTags(card,styleMap[card[0]],visualMap[card[0]]||[],answers)
+  }
+  if(seen.size!==previousSize){
+   resume=null
+   advance(true)
+   persist()
+  }
+  files.close()
+ }catch{alert('Choose a Style flight or Style cabin vote export.')}
+ finally{restore.value=''}
+}
 function gesture(e){
  const x=e.clientX-start[0],y=e.clientY-start[1],distance=Math.max(Math.abs(x),Math.abs(y))
  const v=Math.abs(x)>Math.abs(y)?x>0?'fine':'no':y>0?'far':'great'
