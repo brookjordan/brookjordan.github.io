@@ -2,7 +2,7 @@ const name='style-review-17'
 self.oninstall=e=>e.waitUntil((async()=>{
  const cache=await caches.open(name)
  const page=await fetch('./index.html',{cache:'reload'})
- if(!page.ok||!(await page.clone().text()).includes('id=voteSymbol'))throw Error('Swipe page unavailable')
+ if(!page.ok||!(await page.clone().text()).includes('id=coverage'))throw Error('Swipe page unavailable')
  await cache.put('./',page)
  await self.skipWaiting()
 })())

@@ -24,14 +24,24 @@ section i{display:flex;align-items:center;justify-content:center;gap:4px}
 #hint.preview #badge{background:#10161bef;color:var(--vote);border:3px dashed;transform:scale(.84)}
 #cue{font:700 13px/1.3 system-ui;letter-spacing:.06em}
 @media(max-height:540px){#badge{display:flex;font-size:23px;padding:5px 10px}#badge .mark{font-size:36px}#cue{display:none}#hint{padding:0}}
+#progress{text-align:right;font-variant-numeric:tabular-nums}
+#count{display:block;font-weight:750;font-size:17px}
+#coverage{color:#b7c5ce}
+#instruction{text-align:center;font-weight:600}
+summary{cursor:pointer;text-align:center;color:#b7c5ce;font-size:13px;padding:3px}
+details{min-width:0}
+#tags{max-width:100%;min-width:0}
+#options[open] small{display:block;margin:4px 0}
 </style>
 <header><strong>Style cabin</strong><small id=state>Loading…</small><button id=menu>Files</button></header>
-<header><span id=phase>Primary style</span><span id=count></span></header>
+<header><span id=phase>Primary style</span><div id=progress><span id=count></span><small id=coverage></small></div></header>
 <h1 id=question>Preparing deck</h1>
 <main id=pad><div id=done></div><img id=photo hidden alt="Style sample">
 <div id=hint aria-hidden=true><div id=badge><svg class=mark viewBox="0 0 24 24"><path id=voteSymbol /></svg><span id=voteLabel></span><span id=cue></span></div></div></main>
-<header><small>Choose a style, then swipe</small><button id=stay>Stay on image · Off</button></header>
-<div id=tags></div>
+<div id=instruction>How well does this image match the style above?</div>
+<details id=options><summary>Optional style controls</summary>
+<small>Choosing another style replaces the question above. Each swipe rates only the displayed style.</small>
+<button id=stay>Stay on image · Off</button><div id=tags></div></details>
 <section><button data-v=far><i>↓</i>Way off</button><button data-v=no><i>←</i>No</button><button data-v=fine><i>→</i>Fine</button><button data-v=great><i>↑</i>Very good</button></section>
 <nav><button id=undo>↶ Undo</button><button id=adult>Include 18+</button><button id=next>Next image</button><a id=save download=cabin-votes.json>Export</a></nav>
 <dialog id=files><header><strong>Offline files</strong><button id=closeBtn>Close</button></header>
@@ -61,14 +71,29 @@ function persist(){
 }
 const eligible=c=>extra||!c[2]
 function draw(preferred){
- const pool=deck.filter(eligible),seen=new Set(votes.map(v=>v.id))
- count.textContent=pool.filter(c=>seen.has(c[0])).length+'/'+pool.length+' images · '+votes.length+' votes'
+ const pool=deck.filter(eligible),ratedByImage=new Map()
+ for(const v of votes){
+  if(!ratedByImage.has(v.id))ratedByImage.set(v.id,new Set())
+  ratedByImage.get(v.id).add(v.style)
+ }
+ let completed=0,total=0,images=0
+ for(const card of pool){
+  const answers=ratedByImage.get(card[0])
+  total+=card[6].length
+  if(!answers)continue
+  images++
+  for(const tag of card[6])if(answers.has(tag))completed++
+ }
+ const fmt=n=>n.toLocaleString('en-GB')
+ count.textContent=fmt(completed)+' / '+fmt(total)+' swipes'
+ coverage.textContent=fmt(total-completed)+' left · '+fmt(images)+' / '+fmt(pool.length)+' images'
  current=deck[cursor]
  if(!current||!eligible(current)){current=null}
  photo.hidden=!current
  tags.replaceChildren()
  adult.textContent=extra?'Hide 18+':'Include 18+'
- if(!current){phase.textContent='All rated';question.textContent='Round complete';done.textContent='Export your votes. You can also revisit cards.';return}
+ instruction.hidden=options.hidden=!current
+ if(!current){phase.textContent='All rated';question.textContent='Round complete';done.textContent='Export your votes.';return}
  done.textContent=''
  photo.src='data:image/webp;base64,'+current[4]
  const rated=new Set(votes.filter(v=>v.id===current[0]).map(v=>v.style))
@@ -116,7 +141,7 @@ stay.onclick=()=>{hold=!hold;stay.textContent='Stay on image · '+(hold?'On':'Of
 function rate(v){
  if(!current)return
  votes.push({id:current[0],recipe:current[3],style,vote:v})
- if(hold){draw();tags.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'})}else advance(true)
+ if(hold&&options.open){draw();tags.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'nearest'})}else{options.open=false;advance(true)}
  persist()
 }
 const symbols={
