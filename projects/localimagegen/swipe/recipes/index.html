@@ -7,7 +7,7 @@ body{font:16px/1.45 system-ui;background:#10161b;color:#fff7eb;padding:14px;max-
 <header><h1>Recipe test</h1><a id=games href="../games/">Image games</a></header>
 <p id=state>Loading…</p><main id=list></main><dialog id=big><img id=full alt=""><button id=shut>Close</button></dialog>
 <script>
-const host='https://assets.brook.dev/localimagegen/games1/',name='recipes-227568b7d9.bin'
+const host='https://assets.brook.dev/localimagegen/games1/',name='recipes-3001e29e1f.bin'
 const vault=(mode,work)=>new Promise((done,fail)=>{const o=indexedDB.open('image-games',1);o.onupgradeneeded=()=>o.result.createObjectStore('keys');o.onerror=()=>fail(o.error);o.onsuccess=()=>{const t=o.result.transaction('keys',mode),q=work(t.objectStore('keys'));t.oncomplete=()=>{o.result.close();done(q.result)};t.onerror=()=>fail(t.error)}})
 const el=(t,p={},...k)=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n}
 shut.onclick=()=>big.close()
