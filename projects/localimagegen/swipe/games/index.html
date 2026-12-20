@@ -33,20 +33,20 @@ const embedded=/*GAMES*/null,store='cabin-games-v1'
 // kind: pick = choose one of four, judge = answer about one image, keep = choose any of four seeds.
 const GAMES={
  gut:{title:'Gut pick',say:'Four pictures of the same thing. Tap the one you like best, without thinking too hard.',ask:'Which do you like best?',kind:'pick',quick:1,n:8},
- close:{title:'Up close',say:'One request, four different models, zoomed right in. Tap the one with the best fine detail. You see which model made each after you pick.',ask:'Which has the best detail?',kind:'pick',n:4,crop:1},
- body:{title:'Body check',say:'Look at hands, faces, arms and legs. Tap the picture that gets the body right.',ask:'Which body is drawn best?',kind:'pick',n:5},
- listen:{title:'Did it listen?',say:'Read the request, then tap the picture that follows it most closely.',ask:'Which follows the request best?',kind:'pick',n:5,text:1},
- style:{title:'Style true',say:'Each request names one style. Tap the picture that really looks like it.',ask:'Which looks most like this style?',kind:'pick',n:6,text:1},
- colour:{title:'Colour call',say:'Each request asks for certain colours. Tap the picture that gets them right.',ask:'Which gets the colours right?',kind:'pick',quick:1,n:6,text:1},
- animal:{title:'Animal check',say:'Count the legs. Tap the picture where the animal looks right.',ask:'Which animal looks right?',kind:'pick',n:6,text:1},
+ close:{title:'Up close',say:'Four different models, zoomed right in. Each was asked for the thing in the question. Tap the one that does it best.',ask:'Which has the best detail?',kind:'pick',n:4,crop:1},
+ body:{title:'Body check',say:'Look at hands, faces, arms and legs. Tap the picture that gets the body right.',ask:'Which body is drawn best?',own:1,kind:'pick',n:5},
+ listen:{title:'Did it listen?',say:'Every picture was asked for the thing in the question. Tap the one that shows it best.',ask:'Which follows the request best?',kind:'pick',n:5,text:1},
+ style:{title:'Style true',say:'Every picture was asked for the same style. Tap the one that really looks like it.',ask:'Which looks most like this style?',kind:'pick',n:6,text:1},
+ colour:{title:'Colour call',say:'Every picture was asked for the same colours. Tap the one that gets them right.',ask:'Which gets the colours right?',kind:'pick',quick:1,n:6,text:1},
+ animal:{title:'Animal check',say:'Count the legs. Tap the picture where the animal looks right.',ask:'Which animal looks right?',own:1,kind:'pick',n:6,text:1},
  odd:{title:'Shouldn’t work',say:'These requests are hard on purpose. Did the picture pull it off?',ask:'Did it work?',kind:'judge',quick:1,n:10,text:1,answers:['Yes','No']},
  keepers:{title:'Keepers',say:'One request, several tries from the same workflow. Read what was asked for, then tap every picture good enough to keep. None is fine.',ask:'Which would you keep for this request?',kind:'keep',quick:1,n:6,text:1},
- place:{title:'Belongs here',say:'Does the person look as if they are really there? Tap the most believable scene.',ask:'Who looks most at home in the scene?',kind:'pick',n:5},
+ place:{title:'Belongs here',say:'Every picture was asked for the same kind of place. Tap the most believable scene.',ask:'Who looks most at home in the scene?',kind:'pick',n:5},
  sign:{title:'Read the sign',say:'The picture should contain some exact words. Check the spelling.',ask:'Is the writing right?',kind:'judge',quick:1,n:8,text:1,answers:['Exact','One typo','Wrong']},
  act:{title:'Act check',say:'Adults only. Does the picture show what was asked, with bodies that make sense?',ask:'Does it show what was asked?',kind:'judge',n:6,text:1,adult:1,answers:['Yes','Wrong act','Bad anatomy']}
 }
 const REASONS=['Ignored prompt','Anatomy','Wrong style','Colour','Ugly','Artefacts']
-let data={prompts:{},images:[]},votes=[],adultOn=false,last='',local=true,round=null,timer
+let data={prompts:{},images:[],concepts:[]},votes=[],adultOn=false,last='',local=true,round=null,timer
 try{const s=JSON.parse(localStorage.getItem(store)||'{}');votes=s.votes||[];adultOn=!!s.adult;last=s.last||''}catch{local=false}
 const persist=()=>{try{localStorage.setItem(store,JSON.stringify({votes,adult:adultOn,last}))}catch{local=false}}
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
@@ -66,9 +66,18 @@ function sources(g){
   const list=groups.get(key).images
   if(game.kind!=='pick'||!list.some(x=>x.workflow===i.workflow))list.push(i)
  }
+ // Pictures whose own prompts all asked for the same thing, whatever else was in them.
+ if(game.kind==='pick'){
+  const byId=new Map(data.images.map(i=>[i.id,i]))
+  for(const c of data.concepts||[])if(c.games.includes(g)){
+   const images=c.images.map(id=>byId.get(id)).filter(i=>!broken.has(i.id)&&(!data.prompts[i.prompt].adult||adultOn))
+   groups.set('concept|'+c.name,{key:'concept|'+c.name,concept:c,images})
+  }
+ }
  const need={pick:4,keep:3,judge:1}[game.kind]
  return [...groups.values()].filter(x=>(game.kind==='pick'?new Set(x.images.map(i=>i.model)).size:x.images.length)>=need)
 }
+const about=s=>s.concept?{tags:s.concept.tags,text:'All asked for: '+s.concept.name+'. '+s.concept.meaning}:data.prompts[s.prompt]
 const count=(list,f)=>{const m=new Map();for(const x of list)for(const k of f(x))m.set(k,(m.get(k)||0)+1);return m}
 function nextGame(){
  const ready=Object.keys(GAMES).filter(g=>sources(g).length),options=ready.filter(g=>g!==last)
@@ -76,7 +85,7 @@ function nextGame(){
  if(!pool.length)return null
  const played=count(votes,v=>[v.game]),tagged=count(votes,v=>v.tags)
  const weight=g=>{
-  const tags=[...new Set(sources(g).flatMap(s=>data.prompts[s.prompt].tags))]
+  const tags=[...new Set(sources(g).flatMap(s=>about(s).tags))]
   return 1/(1+(played.get(g)||0))+tags.reduce((n,t)=>n+1/(1+(tagged.get(t)||0)),0)/Math.max(1,tags.length)
  }
  let left=Math.random()*pool.reduce((n,g)=>n+weight(g),0)
@@ -114,12 +123,12 @@ function choose(){
 function screen(){
  const game=GAMES[round.g],item=round.at<round.total&&choose()
  if(!item)return finish()
- const p=data.prompts[item.prompt],began=performance.now(),picked=new Set();let breaking=false,done=false
+ const p=about(item),began=performance.now(),picked=new Set();let breaking=false,done=false
  title.textContent=game.title;progress.textContent=(round.at+1)+' / '+round.total
  const zone=game.crop?(p.zones||[['middle',50,45]])[round.at%(p.zones||[0]).length]:null
  const log=(answer,more={})=>{
   if(done)return;done=true
-  const v={at:new Date().toISOString(),game:round.g,source:item.key,prompt:item.prompt,tags:p.tags,seed:item.seed,images:item.images.map(i=>({id:i.id,workflow:i.workflow,model:i.model,seed:i.seed})),answer,seconds:+((performance.now()-began)/1000).toFixed(1),...more}
+  const v={at:new Date().toISOString(),game:round.g,source:item.key,concept:item.concept?.name,prompt:item.prompt,tags:p.tags,seed:item.seed,images:item.images.map(i=>({id:i.id,prompt:i.prompt,workflow:i.workflow,model:i.model,seed:i.seed})),answer,seconds:+((performance.now()-began)/1000).toFixed(1),...more}
   if(zone)v.zone=zone[0]
   votes.push(v);persist();round.at++;return v
  }
@@ -145,7 +154,7 @@ function screen(){
   breaking=!breaking;stage.classList.toggle('breaking',breaking);broke.textContent=breaking?'Tap the broken one':'Broken image'
  })
  const under=el('div',{id:'under'},btn('Can’t tell',()=>{log('cant tell');screen()}),broke)
- show(el('h2',{id:'ask',textContent:game.ask+(zone?' · '+zone[0]:'')}),...(game.text?[el('div',{id:'text',textContent:p.text})]:[]),grid,answers,under)
+ show(el('h2',{id:'ask',textContent:item.concept&&!game.own?'Which does “'+item.concept.name+'” best?':game.ask+(zone?' · '+zone[0]:'')}),...(game.text||item.concept?[el('div',{id:'text',textContent:p.text})]:[]),grid,answers,under)
  function reasons(v){
   answers.replaceWith(el('div',{id:'chips'},...REASONS.map(r=>btn(r,()=>{v.reason=r;persist();screen()}))))
   ask.textContent='What was wrong with the others?'
