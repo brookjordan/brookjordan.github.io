@@ -235,11 +235,11 @@ function finish(){
   el('div',{className:'row'},...(more?[btn('One more round',()=>go(g,again+1))]:[]),btn('New game',()=>intro(),'main'))))
 }
 function drawMenu(){
- list.replaceChildren(...Object.entries(GAMES).filter(([,x])=>!x.adult||adultOn).map(([g,x])=>{const n=votes.filter(v=>v.game===g).length,ok=sources(g).length;return el('li',{},el('span',{textContent:x.title}),el('small',{textContent:ok?n+' answers':'waiting for test images'}))}))
- adult.textContent='Adult games: '+(adultOn?'on':'off');adult.setAttribute('aria-pressed',adultOn)
+ list.replaceChildren(...Object.entries(GAMES).filter(([g,x])=>!x.adult||adultOn&&sources(g).length).map(([g,x])=>{const n=votes.filter(v=>v.game===g).length,ok=sources(g).length;return el('li',{},el('span',{textContent:x.title}),el('small',{textContent:ok?n+' answers':'waiting for test images'}))}))
+ adult.textContent='18+ pictures: '+(adultOn?'on':'off');adult.setAttribute('aria-pressed',adultOn)
 }
 menu.onclick=()=>{drawMenu();panel.showModal()};shut.onclick=()=>panel.close()
-adult.onclick=()=>{if(adultOn||confirm('Show adult games? Only continue if you are 18 or older and in private.')){adultOn=!adultOn;persist();drawMenu();if(!adultOn)intro()}}
+adult.onclick=()=>{if(adultOn||confirm('Add your 18+ pictures to the games? Only continue if you are 18 or older and in private.')){adultOn=!adultOn;now=null;persist();drawMenu();intro();keepOffline()}}
 save.onclick=()=>{save.href=URL.createObjectURL(new Blob([JSON.stringify({deck:store,votes})],{type:'application/json'}))}
 restore.onchange=async()=>{
  try{
@@ -259,15 +259,19 @@ function adopt(){
  if(m){history.replaceState(null,'',location.pathname+(location.hash.match(/^#[a-f0-9]{64}/)?.[0]||''));try{merge(JSON.parse(decodeURIComponent(m[1])))}catch{}}
  if(data.prior&&!joined.includes(data.prior.name)){merge(data.prior.votes);joined.push(data.prior.name);persist()}
 }
+// 18+ pictures are only saved while the switch is on, and are removed when it goes off.
+const inUse=()=>data.images.filter(i=>adultOn||!data.prompts[i.prompt].adult)
+let run=0
 async function keepOffline(){
+ const me=++run
  if(!('serviceWorker' in navigator)||!isSecureContext){offline.textContent='This address needs a connection.';return}
  try{
   await navigator.serviceWorker.register('./sw.js')
-  const cache=await caches.open('image-games-pictures'),want=new Set([...data.images.map(i=>address(fileOf(i))),...(plain?[]:[address(dataName)])]),have=new Set((await cache.keys()).map(k=>k.url))
+  const cache=await caches.open('image-games-pictures'),want=new Set([...inUse().map(i=>address(fileOf(i))),...(plain?[]:[address(dataName)])]),have=new Set((await cache.keys()).map(k=>k.url))
   for(const u of have)if(!want.has(u)&&!u.includes('/recipes-'))await cache.delete(u)
   const todo=[...want].filter(u=>!have.has(u));let n=want.size-todo.length,failed=0
-  const tell=()=>{offline.textContent=n===want.size?'✓ Works offline · '+data.images.length+' pictures saved':'Saving for offline · '+n+' / '+want.size+(failed?' · reconnect to finish':'')};tell()
-  await Promise.all([1,2,3].map(async()=>{while(todo.length){const u=todo.pop();try{await cache.add(new Request(u,plain?{}:{credentials:'omit',referrerPolicy:'no-referrer'}));n++}catch{failed++}tell()}}))
+  const tell=()=>{if(me===run)offline.textContent=n===want.size?'✓ Works offline · '+inUse().length+' pictures saved':'Saving for offline · '+n+' / '+want.size+(failed?' · reconnect to finish':'')};tell()
+  await Promise.all([1,2,3].map(async()=>{while(todo.length&&me===run){const u=todo.pop();try{await cache.add(new Request(u,plain?{}:{credentials:'omit',referrerPolicy:'no-referrer'}));n++}catch{failed++}tell()}}))
  }catch{offline.textContent='Could not save for offline here.'}
 }
 async function start(){
