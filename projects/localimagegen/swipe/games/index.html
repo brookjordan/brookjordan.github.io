@@ -33,7 +33,7 @@ const embedded=/*GAMES*/null,store='cabin-games-v1'
 // kind: pick = choose one of four, judge = answer about one image, keep = choose any of four seeds.
 const GAMES={
  gut:{title:'Gut pick',say:'Four pictures of the same thing. Tap the one you like best, without thinking too hard.',ask:'Which do you like best?',kind:'pick',quick:1,n:8},
- close:{title:'Up close',say:'Four different models, zoomed right in. Each was asked for the thing in the question. Tap the one that does it best.',ask:'Which has the best detail?',kind:'pick',n:4,crop:1},
+ close:{title:'Up close',say:'Four different workflows, zoomed right in. Each was asked for the thing in the question. Tap the one that does it best.',ask:'Which has the best detail?',kind:'pick',n:4,crop:1},
  body:{title:'Body check',say:'Look at hands, faces, arms and legs. Tap the picture that gets the body right.',ask:'Which body is drawn best?',own:1,kind:'pick',n:5},
  listen:{title:'Did it listen?',say:'Every picture was asked for the thing in the question. Tap the one that shows it best.',ask:'Which follows the request best?',kind:'pick',n:5,text:1},
  style:{title:'Style true',say:'Every picture was asked for the same style. Tap the one that really looks like it.',ask:'Which looks most like this style?',kind:'pick',n:6,text:1},
@@ -75,7 +75,7 @@ function sources(g){
   }
  }
  const need={pick:4,keep:3,judge:1}[game.kind]
- return [...groups.values()].filter(x=>(game.kind==='pick'?new Set(x.images.map(i=>i.model)).size:x.images.length)>=need)
+ return [...groups.values()].filter(x=>(game.kind==='pick'?new Set(x.images.map(i=>i.workflow)).size:x.images.length)>=need)
 }
 const about=s=>s.concept?{tags:s.concept.tags,text:'All asked for: '+s.concept.name+'. '+s.concept.meaning}:data.prompts[s.prompt]
 const count=(list,f)=>{const m=new Map();for(const x of list)for(const k of f(x))m.set(k,(m.get(k)||0)+1);return m}
@@ -116,8 +116,8 @@ function choose(){
  // The least seen set first, then the least seen images inside it.
  const s=least(list,s=>(round.used.has(s.key)?1e3:0)+(seen.get(s.key)||0)/Math.ceil(s.images.length/4))[0]
  round.used.add(s.key)
- // A comparison never shows the same model twice, even when two workflows share one.
- const models=new Set(),images=least(s.images,i=>shown.get(i.id)||0).filter(i=>game.kind!=='pick'||!models.has(i.model)&&models.add(i.model))
+ // A comparison never shows the same workflow twice. Two workflows may share a checkpoint: add-ons and settings count.
+ const flows=new Set(),images=least(s.images,i=>shown.get(i.id)||0).filter(i=>game.kind!=='pick'||!flows.has(i.workflow)&&flows.add(i.workflow))
  return {...s,images:shuffle(images.slice(0,4))}
 }
 function screen(){
@@ -128,7 +128,7 @@ function screen(){
  const zone=game.crop?(p.zones||[['middle',50,45]])[round.at%(p.zones||[0]).length]:null
  const log=(answer,more={})=>{
   if(done)return;done=true
-  const v={at:new Date().toISOString(),game:round.g,source:item.key,concept:item.concept?.name,prompt:item.prompt,tags:p.tags,seed:item.seed,images:item.images.map(i=>({id:i.id,prompt:i.prompt,workflow:i.workflow,model:i.model,seed:i.seed})),answer,seconds:+((performance.now()-began)/1000).toFixed(1),...more}
+  const v={at:new Date().toISOString(),game:round.g,source:item.key,concept:item.concept?.name,prompt:item.prompt,tags:p.tags,seed:item.seed,images:item.images.map(i=>({id:i.id,prompt:i.prompt,workflow:i.workflow,setup:i.model,seed:i.seed})),answer,seconds:+((performance.now()-began)/1000).toFixed(1),...more}
   if(zone)v.zone=zone[0]
   votes.push(v);persist();round.at++;return v
  }
