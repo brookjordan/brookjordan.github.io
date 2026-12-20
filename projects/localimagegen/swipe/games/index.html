@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Image games</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Image games</title><link rel=manifest href="manifest.webmanifest"><link rel=icon href="icon.svg"><meta name=theme-color content="#10161b">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:auto;max-width:620px;background:#10161b;color:#fff7eb;font:15px/1.4 system-ui;height:100dvh;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;overscroll-behavior:none}
@@ -16,44 +16,46 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 #grid{flex:1;min-height:0;display:grid;grid-template:1fr 1fr/1fr 1fr;gap:6px}#grid.one{grid-template:1fr/1fr}
 .pic{position:relative;overflow:hidden;padding:0;background:#1e262c;border:3px solid transparent;min-width:0;min-height:0}
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.pic.on{border-color:#53ebb0}.pic.on:after{content:'✓';position:absolute;right:6px;top:6px;background:#53ebb0;color:#10161b;border-radius:50%;width:28px;height:28px;font:800 18px/28px system-ui}
+.pic.on{border-color:#53ebb0}.pic.on:after{content:attr(data-rank);position:absolute;right:6px;top:6px;background:#53ebb0;color:#10161b;border-radius:50%;width:34px;height:34px;font:800 20px/34px system-ui}
+.pic.zoom img{inset:auto;object-fit:fill;max-width:none}#note{text-align:center;font-size:12px;color:#a9ecd1}#chips button[aria-pressed=true]{background:#ffe14c;color:#10161b}#offline{color:#a9ecd1;font-size:12px}header button{padding:10px 9px}
 .name{position:absolute;left:0;right:0;bottom:0;background:#10161bd9;font:600 12px/1.3 system-ui;padding:5px 6px;overflow-wrap:anywhere}
 .breaking .pic{border-color:#ff7a88}
 #answers,#under,#chips{display:flex;gap:6px;flex-wrap:wrap}#answers>*,#under>*{flex:1}#chips{justify-content:center}#chips button{padding:10px 12px}
 ul{margin:0;padding:0;list-style:none;display:grid;gap:5px;width:100%}li{display:flex;justify-content:space-between;gap:8px;text-align:left}
 dialog{background:#10161b;color:inherit;border:1px solid #46545f;border-radius:15px;max-width:min(520px,94vw);max-height:88dvh;overflow:auto}dialog::backdrop{background:#000a}dialog>*{margin:0 0 12px}
 </style>
-<header><h1 id=title>Image games</h1><small id=progress role=status></small><button id=menu>Menu</button></header>
+<header><h1 id=title>Image games</h1><small id=progress role=status></small><span><button id=undo disabled>↶ Undo</button> <button id=menu>Menu</button></span></header>
 <main id=stage><div class=card><p id=loading>Loading…</p></div></main>
 <dialog id=panel><div class=row><strong>Menu</strong><button id=shut>Close</button></div>
+<p id=offline role=status></p>
 <ul id=list></ul>
 <div class=row><button id=adult></button><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-games.json>Export</a></div></dialog>
 <script>
-const embedded=/*GAMES*/null,store='cabin-games-v1'
+const store='cabin-games-v1'
 // kind: pick = choose one of four, judge = answer about one image, keep = choose any of four seeds.
 const GAMES={
- gut:{title:'Gut pick',say:'Four pictures. Tap the one you like best, without thinking too hard.',ask:'Which do you like best?',own:1,kind:'pick',quick:1,n:8},
- close:{title:'Up close',say:'Four different workflows, zoomed right in. Each was asked for the thing in the question. Tap the one that does it best.',ask:'Which has the best detail?',kind:'pick',n:4,crop:1},
- body:{title:'Body check',say:'Look at hands, faces, arms and legs. Tap the picture that gets the body right.',ask:'Which body is drawn best?',own:1,kind:'pick',n:5},
- listen:{title:'Did it listen?',say:'Every picture was asked for the thing in the question. Tap the one that shows it best.',ask:'Which follows the request best?',kind:'pick',n:5,text:1},
- style:{title:'Style true',say:'Every picture was asked for the same style. Tap the one that really looks like it.',ask:'Which looks most like this style?',kind:'pick',n:6,text:1},
- colour:{title:'Colour call',say:'Every picture was asked for the same colours. Tap the one that gets them right.',ask:'Which gets the colours right?',kind:'pick',quick:1,n:6,text:1},
- animal:{title:'Animal check',say:'Count the legs. Tap the picture where the animal looks right.',ask:'Which animal looks right?',own:1,kind:'pick',n:6,text:1},
+ gut:{title:'Gut pick',say:'Four pictures. Tap them in order, best first, without thinking too hard.',ask:'Which do you like best?',own:1,kind:'pick',quick:1,n:8},
+ close:{title:'Up close',say:'Four different workflows, zoomed in on the thing in the question. Tap them in order, best first.',ask:'Which has the best detail?',kind:'pick',n:4,crop:1},
+ body:{title:'Body check',say:'Look at hands, faces, arms and legs. Tap the pictures in order, best body first.',ask:'Which body is drawn best?',own:1,kind:'pick',n:5},
+ listen:{title:'Did it listen?',say:'Every picture was asked for the thing in the question. Tap them in order, best first.',ask:'Which follows the request best?',kind:'pick',n:5,text:1},
+ style:{title:'Style true',say:'Every picture was asked for the same style. Tap them in order, best match first.',ask:'Which looks most like this style?',kind:'pick',n:6,text:1},
+ colour:{title:'Colour call',say:'Every picture was asked for the same colours. Tap them in order, best match first.',ask:'Which gets the colours right?',kind:'pick',quick:1,n:6,text:1},
+ animal:{title:'Animal check',say:'Count the legs. Tap the pictures in order, best animal first.',ask:'Which animal looks right?',own:1,kind:'pick',n:6,text:1},
  odd:{title:'Shouldn’t work',say:'These requests are hard on purpose. Did the picture pull it off?',ask:'Did it work?',kind:'judge',quick:1,n:10,text:1,answers:['Yes','No']},
  keepers:{title:'Keepers',say:'One request, several tries from the same workflow. Read what was asked for, then tap every picture good enough to keep. None is fine.',ask:'Which would you keep for this request?',kind:'keep',quick:1,n:6,text:1},
- place:{title:'Belongs here',say:'Every picture was asked for the same kind of place. Tap the most believable scene.',ask:'Who looks most at home in the scene?',kind:'pick',n:5},
+ place:{title:'Belongs here',say:'Every picture was asked for the same kind of place. Tap them in order, most believable first.',ask:'Who looks most at home in the scene?',kind:'pick',n:5},
  sign:{title:'Read the sign',say:'The picture should contain some exact words. Check the spelling.',ask:'Is the writing right?',kind:'judge',quick:1,n:8,text:1,answers:['Exact','One typo','Wrong']},
  act:{title:'Act check',say:'Adults only. Does the picture show what was asked, with bodies that make sense?',ask:'Does it show what was asked?',kind:'judge',n:6,text:1,adult:1,answers:['Yes','Wrong act','Bad anatomy']}
 }
 const REASONS=['Ignored prompt','Anatomy','Wrong style','Colour','Ugly','Artefacts']
-let data={prompts:{},images:[],concepts:[]},votes=[],adultOn=false,last='',local=true,round=null,timer
-try{const s=JSON.parse(localStorage.getItem(store)||'{}');votes=s.votes||[];adultOn=!!s.adult;last=s.last||''}catch{local=false}
-const persist=()=>{try{localStorage.setItem(store,JSON.stringify({votes,adult:adultOn,last}))}catch{local=false}}
+let data={prompts:{},images:[],concepts:[]},votes=[],adultOn=false,last='',local=true,round=null,timer,now=null,trail=[]
+try{const s=JSON.parse(localStorage.getItem(store)||'{}');votes=s.votes||[];adultOn=!!s.adult;last=s.last||'';now=s.now||null}catch{local=false}
+const persist=()=>{try{localStorage.setItem(store,JSON.stringify({votes,adult:adultOn,last,now}))}catch{local=false}}
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
 const shuffle=a=>{for(let i=a.length;i>1;){const j=Math.floor(Math.random()*i--);[a[i],a[j]]=[a[j],a[i]]}return a}
 const btn=(text,onclick,cls='')=>el('button',{textContent:text,onclick,className:cls})
-const src=i=>'data:image/webp;base64,'+i.src
-const show=(...kids)=>{clearTimeout(timer);stage.className='';stage.replaceChildren(...kids)}
+const src=i=>'img/'+i.file
+const show=(...kids)=>{clearTimeout(timer);stage.className='';stage.replaceChildren(...kids);undo.disabled=!votes.length}
 
 // What each game can be played with. Broken images are left out everywhere.
 function sources(g){
@@ -70,7 +72,7 @@ function sources(g){
  if(game.kind==='pick'){
   const byId=new Map(data.images.map(i=>[i.id,i]))
   for(const c of data.concepts||[])if(c.games.includes(g)){
-   const images=c.images.map(id=>byId.get(id)).filter(i=>!broken.has(i.id)&&(!data.prompts[i.prompt].adult||adultOn))
+   const images=c.images.filter(id=>!game.crop||c.zones?.[id]).map(id=>byId.get(id)).filter(i=>i&&!broken.has(i.id)&&(!data.prompts[i.prompt].adult||adultOn))
    groups.set('concept|'+c.name,{key:'concept|'+c.name,concept:c,images})
   }
  }
@@ -92,6 +94,7 @@ function nextGame(){
  return pool.find(g=>(left-=weight(g))<=0)||pool.at(-1)
 }
 function intro(g=nextGame(),again=0){
+ now=null
  title.textContent='Image games';progress.textContent=votes.length?votes.length.toLocaleString('en-GB')+' answers':''
  if(!g)return show(el('div',{className:'card'},el('p',{textContent:'No images to play with yet.'})))
  const game=GAMES[g],s=sources(g),sample=s[Math.floor(Math.random()*s.length)].images.slice(0,game.kind==='judge'?1:4)
@@ -113,55 +116,90 @@ function choose(){
  let list=sources(round.g)
  if(game.kind!=='pick')list=list.filter(s=>!round.used.has(s.key))
  if(!list.length)return null
- // The least seen set first, then the least seen images inside it.
- const s=least(list,s=>(round.used.has(s.key)?1e3:0)+(seen.get(s.key)||0)/Math.ceil(s.images.length/4))[0]
- round.used.add(s.key)
- // A comparison never shows the same workflow twice. Two workflows may share a checkpoint: add-ons and settings count.
- const flows=new Set(),images=least(s.images,i=>shown.get(i.id)||0).filter(i=>game.kind!=='pick'||!flows.has(i.workflow)&&flows.add(i.workflow))
- return {...s,images:shuffle(images.slice(0,4))}
+ // The least seen set first, then the least seen images inside it. A comparison never shows the same workflow or the
+ // same creator twice. Two workflows may share a checkpoint: add-ons and settings count.
+ for(const s of least(list,s=>(round.used.has(s.key)?1e3:0)+(seen.get(s.key)||0)/Math.ceil(s.images.length/4))){
+  const taken=new Set(),images=least(s.images,i=>shown.get(i.id)||0).filter(i=>game.kind!=='pick'||!taken.has(i.workflow)&&!(i.by&&taken.has(i.by))&&taken.add(i.workflow).add(i.by))
+  if(images.length<({pick:4,keep:3,judge:1})[game.kind])continue
+  round.used.add(s.key)
+  return {...s,images:shuffle(images.slice(0,4))}
+ }
+ return null
 }
-function screen(){
- const game=GAMES[round.g],item=round.at<round.total&&choose()
+// Fit a picture so the box [x1, y1, x2, y2], in percent, fills its frame with a little room around it.
+function zoomIn(img,box){
+ const f=img.parentNode,W=f.clientWidth,H=f.clientHeight,w=img.naturalWidth,h=img.naturalHeight
+ if(!W||!w)return
+ const least=Math.min(w,h)*.28,bw=Math.max((box[2]-box[0])/100*w*1.2,least),bh=Math.max((box[3]-box[1])/100*h*1.2,least)
+ const k=Math.max(Math.min(W/bw,H/bh),W/w,H/h),at=(c,size,room)=>Math.min(0,Math.max(room-size*k,room/2-c*k))
+ Object.assign(img.style,{width:w*k+'px',height:h*k+'px',left:at((box[0]+box[2])/200*w,w,W)+'px',top:at((box[1]+box[3])/200*h,h,H)+'px'})
+}
+function screen(again){
+ const game=GAMES[round.g],item=again||round.at<round.total&&choose()
  if(!item)return finish()
- const p=about(item),began=performance.now(),picked=new Set();let breaking=false,done=false
+ const p=about(item),began=performance.now(),picked=new Set(),ranking=[];let breaking=false,done=false,whole=false
+ now={round:{...round,used:[...round.used]},item:{key:item.key,concept:item.concept?.name,prompt:item.prompt,seed:item.seed,images:item.images.map(i=>i.id)}};persist()
  title.textContent=game.title;progress.textContent=(round.at+1)+' / '+round.total
- const zone=game.crop?(p.zones||[['middle',50,45]])[round.at%(p.zones||[0]).length]:null
+ const zones=game.crop&&item.concept?.zones
  const log=(answer,more={})=>{
   if(done)return;done=true
   const v={at:new Date().toISOString(),game:round.g,source:item.key,concept:item.concept?.name,prompt:item.prompt,tags:p.tags,seed:item.seed,images:item.images.map(i=>({id:i.id,prompt:i.prompt,workflow:i.workflow,setup:i.model,seed:i.seed})),answer,seconds:+((performance.now()-began)/1000).toFixed(1),...more}
-  if(zone)v.zone=zone[0]
-  votes.push(v);persist();round.at++;return v
+  if(zones)v.zones=item.images.map(i=>zones[i.id])
+  trail.push({at:v.at,round:{...round,used:[...round.used]}})
+  votes.push(v);round.at++;now={round:{...round,used:[...round.used]}};persist();undo.disabled=false;return v
  }
+ const mark=()=>{pics.forEach((b,k)=>{const n=ranking.indexOf(item.images[k].id);b.classList.toggle('on',n>=0);b.dataset.rank=n+1;b.setAttribute('aria-label','Picture '+(k+1)+(n>=0?', ranked '+(n+1):', not ranked'))});accept.disabled=!ranking.length;accept.textContent=ranking.length?ranking.length<4?'Accept · '+ranking.length+' ranked':'Accept':'Tap in order, best first'}
  const pics=item.images.map((i,k)=>{
-  const img=el('img',{src:src(i),alt:'Picture '+(k+1),draggable:false})
-  if(zone){img.style.objectFit='cover';img.style.transformOrigin=zone[1]+'% '+zone[2]+'%';img.style.transform='scale(2.6)'}
-  const b=el('button',{className:'pic'},img)
+  const img=el('img',{alt:'Picture '+(k+1),draggable:false}),b=el('button',{className:'pic'},img)
+  const fit=()=>{if(zones&&!whole){b.classList.add('zoom');zoomIn(img,zones[i.id])}else{b.classList.remove('zoom');img.removeAttribute('style')}}
+  img.onload=fit;b.fit=fit;img.src=src(i)
   b.setAttribute('aria-label','Picture '+(k+1))
   b.onclick=()=>{
    if(done)return
    if(breaking){log('broken',{broken:[i.id],position:k+1});return screen()}
-   if(game.kind==='keep'){picked.has(i.id)?picked.delete(i.id):picked.add(i.id);b.classList.toggle('on');b.setAttribute('aria-pressed',picked.has(i.id));keep.textContent=picked.size?'Keep '+picked.size:'Keep none';return}
+   if(game.kind==='keep'){picked.has(i.id)?picked.delete(i.id):picked.add(i.id);b.dataset.rank='✓';b.classList.toggle('on');b.setAttribute('aria-pressed',picked.has(i.id));keep.textContent=picked.size?'Keep '+picked.size:'Keep none';return}
    if(game.kind!=='pick')return
-   const v=log(i.id,{position:k+1,workflow:i.workflow});b.classList.add('on');pics.forEach((b,n)=>b.append(el('span',{className:'name',textContent:item.images[n].model})));reasons(v)
+   const n=ranking.indexOf(i.id);n>=0?ranking.splice(n,1):ranking.push(i.id);mark()
   }
   return b
  })
  const grid=el('div',{id:'grid',className:item.images.length===1?'one':''},...pics)
  const keep=btn('Keep none',()=>{log([...picked],{kept:picked.size,workflow:item.images[0].workflow});screen()},'main')
- const answers=el('div',{id:'answers'},...(game.kind==='judge'?game.answers.map((a,k)=>btn(a,()=>{log(a,{position:k+1,workflow:item.images[0].workflow});screen()})):game.kind==='keep'?[keep]:[]))
+ const accept=btn('',()=>{const first=item.images.findIndex(i=>i.id===ranking[0]);reveal(log(ranking[0],{ranking:[...ranking],unranked:item.images.filter(i=>!ranking.includes(i.id)).map(i=>i.id),position:first+1,workflow:item.images[first].workflow}))},'main')
+ const answers=el('div',{id:'answers'},...(game.kind==='judge'?game.answers.map((a,k)=>btn(a,()=>{log(a,{position:k+1,workflow:item.images[0].workflow});screen()})):[game.kind==='keep'?keep:accept]))
  const broke=btn('Broken image',()=>{
   if(item.images.length===1){log('broken',{broken:[item.images[0].id],position:1});return screen()}
   breaking=!breaking;stage.classList.toggle('breaking',breaking);broke.textContent=breaking?'Tap the broken one':'Broken image'
  })
- const under=el('div',{id:'under'},btn('Can’t tell',()=>{log('cant tell');screen()}),broke)
- show(el('h2',{id:'ask',textContent:item.concept&&!game.own?'Which does “'+item.concept.name+'” best?':game.ask+(zone?' · '+zone[0]:'')}),...(game.text||item.concept?[el('div',{id:'text',textContent:p.text})]:[]),grid,answers,under)
- function reasons(v){
-  answers.replaceWith(el('div',{id:'chips'},...REASONS.map(r=>btn(r,()=>{v.reason=r;persist();screen()}))))
-  ask.textContent='What was wrong with the others?'
+ const under=el('div',{id:'under'},btn('Can’t tell',()=>{log('cant tell');screen()}),...(zones?[btn('Whole picture',e=>{whole=!whole;e.target.textContent=whole?'Zoom in':'Whole picture';pics.forEach(b=>b.fit())})]:[]),broke)
+ const same=game.kind==='pick'&&!item.concept
+ show(el('h2',{id:'ask',textContent:item.concept&&!game.own?'Which does “'+item.concept.name+'” best?':game.ask}),...((game.text||item.concept)&&p.text?[el('div',{id:'text',textContent:p.text})]:[]),...(game.kind==='pick'?[el('div',{id:'note',textContent:same?'Same scene and seed on purpose · four different workflows':'Four different workflows'})]:[]),grid,answers,under)
+ if(game.kind==='pick')mark()
+ pics.forEach(b=>b.fit())
+ if(zones)new ResizeObserver(()=>pics.forEach(b=>b.fit())).observe(grid)
+ function reveal(v){
+  pics.forEach((b,n)=>b.append(el('span',{className:'name',textContent:item.images[n].model})))
   under.replaceChildren(btn('Next',()=>screen(),'main'))
+  if(v.ranking.length===4){answers.remove();ask.textContent='Here is who made them';return}
+  const picks=new Set()
+  answers.replaceWith(el('div',{id:'chips'},...REASONS.map(r=>{const c=btn(r,()=>{picks.has(r)?picks.delete(r):picks.add(r);c.setAttribute('aria-pressed',picks.has(r));v.reasons=[...picks];persist()});c.setAttribute('aria-pressed',false);return c})))
+  ask.textContent=v.unranked.length>1?'What was wrong with the ones you left out?':'What was wrong with the one you left out?'
  }
 }
+// Put a stored screen back together. Returns nothing if its pictures are no longer here.
+function rebuild(x){
+ const byId=new Map(data.images.map(i=>[i.id,i])),images=x.images.map(i=>byId.get(i.id??i)),concept=x.concept&&data.concepts.find(c=>c.name===x.concept)
+ return images.every(Boolean)&&(!x.concept||concept)&&(concept||data.prompts[x.prompt])?{key:x.key??x.source,concept,prompt:x.prompt,seed:x.seed,images}:null
+}
+undo.onclick=()=>{
+ const v=votes.pop();if(!v)return
+ const t=trail.at(-1)?.at===v.at?trail.pop():null,item=rebuild(v)
+ last=v.game
+ round=t?{...t.round,used:new Set(t.round.used)}:{g:v.game,again:1,at:0,total:1,used:new Set([v.source])}
+ persist();item?screen(item):intro()
+}
 function finish(){
+ now=null;persist()
  const {g,again}=round;progress.textContent=votes.length.toLocaleString('en-GB')+' answers'
  const more=again<1&&(GAMES[g].kind==='pick'||sources(g).length)
  show(el('div',{className:'card'},el('h2',{textContent:'Round done'}),el('p',{textContent:local?'Your answers are saved on this device.':'This browser is not saving. Use Export before you close it.'}),
@@ -182,5 +220,28 @@ restore.onchange=async()=>{
  }catch{alert('Choose an Image games export.')}
  finally{restore.value=''}
 }
-if(embedded){data=embedded;intro()}else loading.textContent='The games are not ready yet.'
+// Votes made on the old address arrive once in the link and never leave the phone.
+function adopt(){
+ const m=location.hash.match(/^#votes=(.+)$/);if(!m)return
+ history.replaceState(null,'',location.pathname)
+ try{const have=new Set(votes.map(v=>v.at+v.source)),old=JSON.parse(decodeURIComponent(m[1]));votes.push(...old.filter(v=>v&&Object.hasOwn(GAMES,v.game)&&Array.isArray(v.images)&&Array.isArray(v.tags)&&!have.has(v.at+v.source)));votes.sort((a,b)=>a.at<b.at?-1:1);persist()}catch{}
+}
+async function keepOffline(){
+ if(!('serviceWorker' in navigator)||!isSecureContext){offline.textContent='This address needs a connection.';return}
+ try{
+  await navigator.serviceWorker.register('./sw.js')
+  const cache=await caches.open('image-games-pictures'),want=new Set(data.images.map(i=>new URL(src(i),location.href).href)),have=new Set((await cache.keys()).map(k=>k.url))
+  for(const u of have)if(!want.has(u))await cache.delete(u)
+  const todo=[...want].filter(u=>!have.has(u));let n=want.size-todo.length,failed=0
+  const tell=()=>{offline.textContent=n===want.size?'✓ Works offline · '+n+' pictures saved':'Saving for offline · '+n+' / '+want.size+(failed?' · reconnect to finish':'')};tell()
+  await Promise.all([1,2,3].map(async()=>{while(todo.length){const u=todo.pop();try{await cache.add(u);n++}catch{failed++}tell()}}))
+ }catch{offline.textContent='Could not save for offline here.'}
+}
+async function start(){
+ const r=await fetch('games.json');if(!r.ok)throw Error('games.json');data=await r.json();adopt()
+ const item=now?.item&&rebuild(now.item)
+ if(now?.round&&Object.hasOwn(GAMES,now.round.g)){round={...now.round,used:new Set(now.round.used)};last=round.g;screen(item||undefined)}else intro()
+ keepOffline()
+}
+start().catch(()=>{loading.textContent='Could not load the games. Reconnect and refresh.'})
 </script></html>
