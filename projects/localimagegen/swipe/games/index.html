@@ -32,7 +32,7 @@ dialog{background:#10161b;color:inherit;border:1px solid #46545f;border-radius:1
 <div class=row style="flex-wrap:wrap"><a id=recipes hidden>Recipes</a><button id=adult></button><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-games.json>Export</a></div></dialog>
 <script>
 // The private preview sets plain to true and serves ordinary files. The published page reads encrypted ones.
-const plain=/*PLAIN*/false,host='https://assets.brook.dev/localimagegen/games1/',dataName=/*DATA*/'data-87ee5365a0.bin',store='cabin-games-v1'
+const plain=/*PLAIN*/false,host='https://assets.brook.dev/localimagegen/games1/',dataName=/*DATA*/'data-3febd9b998.bin',store='cabin-games-v1'
 // kind: pick = choose one of four, judge = answer about one image, keep = choose any of four seeds.
 const GAMES={
  gut:{title:'Gut pick',say:'Four pictures. Tap them in order, best first, without thinking too hard.',ask:'Which do you like best?',own:1,kind:'pick',quick:1,n:8},
@@ -46,7 +46,7 @@ const GAMES={
  keepers:{title:'Keepers',say:'One request, several tries from the same workflow. Read what was asked for, then tap every picture good enough to keep. None is fine.',ask:'Which would you keep for this request?',kind:'keep',quick:1,n:6,text:1},
  place:{title:'Belongs here',say:'Every picture was asked for the same kind of place. Tap them in order, most believable first.',ask:'Who looks most at home in the scene?',kind:'pick',n:5},
  sign:{title:'Read the sign',say:'The picture should contain some exact words. Check the spelling.',ask:'Is the writing right?',kind:'judge',quick:1,n:8,text:1,answers:['Exact','One typo','Wrong']},
- act:{title:'Act check',say:'Adults only. Does the picture show what was asked, with bodies that make sense?',ask:'Does it show what was asked?',kind:'judge',n:6,text:1,adult:1,answers:['Yes','Wrong act','Bad anatomy']}
+ act:{title:'Act check',say:'Adults only. Does the picture show what was asked, with bodies that make sense? Each render used its own random seed.',ask:'Does it show what was asked?',kind:'judge',n:6,text:1,adult:1,answers:['Yes','Wrong act','Bad anatomy']}
 }
 const REASONS=['Ignored prompt','Anatomy','Wrong style','Colour','Ugly','Artefacts']
 let data={prompts:{},images:[],concepts:[]},votes=[],adultOn=false,last='',local=true,round=null,timer,now=null,trail=[],joined=[]
