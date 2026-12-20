@@ -1,4 +1,4 @@
-// The published page reads encrypted files itself; this keeps the page. Pages and data: newest when online, saved copy otherwise. Pictures: saved copy first, since a changed picture gets a new name. 18+ pictures are saved only while the 18+ switch is on.
+// The published page reads encrypted files itself; this keeps the page. Pages and data: newest when online, saved copy otherwise. Pictures: saved copy first, since a changed picture gets a new name. 18+ pictures are saved only while the 18+ switch is on; turning it off removes them.
 const shell='image-games-shell',files=['./','./manifest.webmanifest','./icon.svg']
 self.oninstall=e=>e.waitUntil(caches.open(shell).then(c=>c.addAll(files.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(self.clients.claim())
