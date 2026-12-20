@@ -29,9 +29,10 @@ dialog{background:#10161b;color:inherit;border:1px solid #46545f;border-radius:1
 <dialog id=panel><div class=row><strong>Menu</strong><button id=shut>Close</button></div>
 <p id=offline role=status></p>
 <ul id=list></ul>
-<div class=row><button id=adult></button><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-games.json>Export</a></div></dialog>
+<div class=row style="flex-wrap:wrap"><a id=recipes hidden>Recipes</a><button id=adult></button><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-games.json>Export</a></div></dialog>
 <script>
-const store='cabin-games-v1'
+// The private preview sets plain to true and serves ordinary files. The published page reads encrypted ones.
+const plain=/*PLAIN*/false,host='https://assets.brook.dev/localimagegen/games1/',dataName=/*DATA*/'data-04c751c400.bin',store='cabin-games-v1'
 // kind: pick = choose one of four, judge = answer about one image, keep = choose any of four seeds.
 const GAMES={
  gut:{title:'Gut pick',say:'Four pictures. Tap them in order, best first, without thinking too hard.',ask:'Which do you like best?',own:1,kind:'pick',quick:1,n:8},
@@ -48,14 +49,41 @@ const GAMES={
  act:{title:'Act check',say:'Adults only. Does the picture show what was asked, with bodies that make sense?',ask:'Does it show what was asked?',kind:'judge',n:6,text:1,adult:1,answers:['Yes','Wrong act','Bad anatomy']}
 }
 const REASONS=['Ignored prompt','Anatomy','Wrong style','Colour','Ugly','Artefacts']
-let data={prompts:{},images:[],concepts:[]},votes=[],adultOn=false,last='',local=true,round=null,timer,now=null,trail=[]
-try{const s=JSON.parse(localStorage.getItem(store)||'{}');votes=s.votes||[];adultOn=!!s.adult;last=s.last||'';now=s.now||null}catch{local=false}
-const persist=()=>{try{localStorage.setItem(store,JSON.stringify({votes,adult:adultOn,last,now}))}catch{local=false}}
+let data={prompts:{},images:[],concepts:[]},votes=[],adultOn=false,last='',local=true,round=null,timer,now=null,trail=[],joined=[]
+try{const s=JSON.parse(localStorage.getItem(store)||'{}');votes=s.votes||[];adultOn=!!s.adult;last=s.last||'';now=s.now||null;joined=s.joined||[]}catch{local=false}
+const persist=()=>{try{localStorage.setItem(store,JSON.stringify({votes,adult:adultOn,last,now,joined}))}catch{local=false}}
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
 const shuffle=a=>{for(let i=a.length;i>1;){const j=Math.floor(Math.random()*i--);[a[i],a[j]]=[a[j],a[i]]}return a}
 const btn=(text,onclick,cls='')=>el('button',{textContent:text,onclick,className:cls})
-const src=i=>'img/'+i.file
-const show=(...kids)=>{clearTimeout(timer);stage.className='';stage.replaceChildren(...kids);undo.disabled=!votes.length}
+// The key is kept on this device in a form pages can use but not read back, so the saved app opens without the link.
+let secret=null
+const vault=(mode,work)=>new Promise((done,fail)=>{const o=indexedDB.open('image-games',1);o.onupgradeneeded=()=>o.result.createObjectStore('keys');o.onerror=()=>fail(o.error);o.onsuccess=()=>{const t=o.result.transaction('keys',mode),q=work(t.objectStore('keys'));t.oncomplete=()=>{o.result.close();done(q.result)};t.onerror=()=>fail(t.error)}})
+async function unlock(){
+ const token=location.hash.match(/^#([a-f0-9]{64})(?:&|$)/)?.[1]
+ if(token){
+  secret=await crypto.subtle.importKey('raw',Uint8Array.from(token.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt'])
+  await vault('readwrite',k=>k.put(secret,'deck')).catch(()=>{})
+  recipes.href='../recipes/#'+token;recipes.hidden=false
+ }else secret=await vault('readonly',k=>k.get('deck')).catch(()=>null)
+ return !!secret
+}
+const address=name=>plain?new URL(name,location.href).href:host+name
+async function read(name){
+ const cache=isSecureContext&&'caches' in self?await caches.open('image-games-pictures').catch(()=>null):null,url=address(name),hit=await cache?.match(url)
+ const got=hit||await fetch(url,plain?{}:{credentials:'omit',referrerPolicy:'no-referrer'});if(!got.ok)throw Error(name)
+ if(cache&&!hit)cache.put(url,got.clone()).catch(()=>{})
+ const bytes=new Uint8Array(await got.arrayBuffer())
+ return plain?bytes:new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(name.replace(/\.bin$/,''))},secret,bytes.slice(12)))
+}
+const fileOf=i=>plain?'img/'+i.file:i.file.replace(/\.webp$/,'.bin')
+// Pictures on screen hold a temporary address, released when the screen changes.
+let urls=[],shown=[]
+async function paint(img,i){
+ const mine=urls
+ try{const u=URL.createObjectURL(new Blob([await read(fileOf(i))],{type:'image/webp'}));if(mine!==urls)return URL.revokeObjectURL(u);mine.push(u);img.src=u}
+ catch{if(mine===urls)img.alt='Picture not loaded. Reconnect to see it.'}
+}
+const show=(...kids)=>{clearTimeout(timer);const old=shown;shown=urls;old.forEach(u=>URL.revokeObjectURL(u));stage.className='';stage.replaceChildren(...kids);undo.disabled=!votes.length}
 
 // What each game can be played with. Broken images are left out everywhere.
 function sources(g){
@@ -98,9 +126,9 @@ function intro(g=nextGame(),again=0){
  title.textContent='Image games';progress.textContent=votes.length?votes.length.toLocaleString('en-GB')+' answers':''
  if(!g)return show(el('div',{className:'card'},el('p',{textContent:'No images to play with yet.'})))
  const game=GAMES[g],s=sources(g),sample=s[Math.floor(Math.random()*s.length)].images.slice(0,game.kind==='judge'?1:4)
- last=g;persist()
+ last=g;persist();urls=[]
  show(el('div',{className:'card'},el('h2',{textContent:game.title}),el('p',{textContent:game.say}),
-  el('div',{className:'thumbs'},...sample.map(i=>el('img',{src:src(i),alt:''}))),
+  el('div',{className:'thumbs'},...sample.map(i=>{const m=el('img',{alt:''});paint(m,i);return m})),
   el('div',{className:'row'},btn('Skip',()=>intro()),btn('Go',()=>go(g,again),'main'))))
 }
 function go(g,again){
@@ -139,6 +167,7 @@ function screen(again){
  if(!item)return finish()
  const p=about(item),began=performance.now(),picked=new Set(),ranking=[];let breaking=false,done=false,whole=false
  now={round:{...round,used:[...round.used]},item:{key:item.key,concept:item.concept?.name,prompt:item.prompt,seed:item.seed,images:item.images.map(i=>i.id)}};persist()
+ urls=[]
  title.textContent=game.title;progress.textContent=(round.at+1)+' / '+round.total
  const zones=game.crop&&item.concept?.zones
  const log=(answer,more={})=>{
@@ -152,7 +181,7 @@ function screen(again){
  const pics=item.images.map((i,k)=>{
   const img=el('img',{alt:'Picture '+(k+1),draggable:false}),b=el('button',{className:'pic'},img)
   const fit=()=>{if(zones&&!whole){b.classList.add('zoom');zoomIn(img,zones[i.id])}else{b.classList.remove('zoom');img.removeAttribute('style')}}
-  img.onload=fit;b.fit=fit;img.src=src(i)
+  img.onload=fit;b.fit=fit;paint(img,i)
   b.setAttribute('aria-label','Picture '+(k+1))
   b.onclick=()=>{
    if(done)return
@@ -215,30 +244,36 @@ save.onclick=()=>{save.href=URL.createObjectURL(new Blob([JSON.stringify({deck:s
 restore.onchange=async()=>{
  try{
   const d=JSON.parse(await restore.files[0].text())
-  if(d.deck!==store||!Array.isArray(d.votes)||!d.votes.every(v=>typeof v.at==='string'&&Object.hasOwn(GAMES,v.game)&&Array.isArray(v.images)&&Array.isArray(v.tags)))throw Error()
-  const have=new Set(votes.map(v=>v.at+v.source));votes.push(...d.votes.filter(v=>!have.has(v.at+v.source)));votes.sort((a,b)=>a.at<b.at?-1:1);persist();drawMenu()
+  if(d.deck!==store||!Array.isArray(d.votes))throw Error()
+  const n=merge(d.votes);drawMenu();offline.textContent=n?n+' answers added':'Those answers are already here'
  }catch{alert('Choose an Image games export.')}
  finally{restore.value=''}
 }
-// Votes made on the old address arrive once in the link and never leave the phone.
+// Answers brought in from elsewhere: the old address, or an earlier export stored with the data. Each batch is added once.
+function merge(list){
+ const have=new Set(votes.map(v=>v.at+v.source)),good=(Array.isArray(list)?list:[]).filter(v=>v&&typeof v.at==='string'&&Object.hasOwn(GAMES,v.game)&&Array.isArray(v.images)&&Array.isArray(v.tags)&&!have.has(v.at+v.source))
+ votes.push(...good);votes.sort((a,b)=>a.at<b.at?-1:1);persist();return good.length
+}
 function adopt(){
- const m=location.hash.match(/^#votes=(.+)$/);if(!m)return
- history.replaceState(null,'',location.pathname)
- try{const have=new Set(votes.map(v=>v.at+v.source)),old=JSON.parse(decodeURIComponent(m[1]));votes.push(...old.filter(v=>v&&Object.hasOwn(GAMES,v.game)&&Array.isArray(v.images)&&Array.isArray(v.tags)&&!have.has(v.at+v.source)));votes.sort((a,b)=>a.at<b.at?-1:1);persist()}catch{}
+ const m=location.hash.match(/(?:^#|&)votes=(.+)$/)
+ if(m){history.replaceState(null,'',location.pathname+(location.hash.match(/^#[a-f0-9]{64}/)?.[0]||''));try{merge(JSON.parse(decodeURIComponent(m[1])))}catch{}}
+ if(data.prior&&!joined.includes(data.prior.name)){merge(data.prior.votes);joined.push(data.prior.name);persist()}
 }
 async function keepOffline(){
  if(!('serviceWorker' in navigator)||!isSecureContext){offline.textContent='This address needs a connection.';return}
  try{
   await navigator.serviceWorker.register('./sw.js')
-  const cache=await caches.open('image-games-pictures'),want=new Set(data.images.map(i=>new URL(src(i),location.href).href)),have=new Set((await cache.keys()).map(k=>k.url))
-  for(const u of have)if(!want.has(u))await cache.delete(u)
+  const cache=await caches.open('image-games-pictures'),want=new Set([...data.images.map(i=>address(fileOf(i))),...(plain?[]:[address(dataName)])]),have=new Set((await cache.keys()).map(k=>k.url))
+  for(const u of have)if(!want.has(u)&&!u.includes('/recipes-'))await cache.delete(u)
   const todo=[...want].filter(u=>!have.has(u));let n=want.size-todo.length,failed=0
-  const tell=()=>{offline.textContent=n===want.size?'✓ Works offline · '+n+' pictures saved':'Saving for offline · '+n+' / '+want.size+(failed?' · reconnect to finish':'')};tell()
-  await Promise.all([1,2,3].map(async()=>{while(todo.length){const u=todo.pop();try{await cache.add(u);n++}catch{failed++}tell()}}))
+  const tell=()=>{offline.textContent=n===want.size?'✓ Works offline · '+data.images.length+' pictures saved':'Saving for offline · '+n+' / '+want.size+(failed?' · reconnect to finish':'')};tell()
+  await Promise.all([1,2,3].map(async()=>{while(todo.length){const u=todo.pop();try{await cache.add(new Request(u,plain?{}:{credentials:'omit',referrerPolicy:'no-referrer'}));n++}catch{failed++}tell()}}))
  }catch{offline.textContent='Could not save for offline here.'}
 }
 async function start(){
- const r=await fetch('games.json');if(!r.ok)throw Error('games.json');data=await r.json();adopt()
+ if(plain){const r=await fetch('games.json');if(!r.ok)throw Error('games.json');data=await r.json()}
+ else{if(!await unlock()){loading.textContent='Open your private games link.';return}data=JSON.parse(new TextDecoder().decode(await read(dataName)))}
+ adopt()
  const item=now?.item&&rebuild(now.item)
  if(now?.round&&Object.hasOwn(GAMES,now.round.g)){round={...now.round,used:new Set(now.round.used)};last=round.g;screen(item||undefined)}else intro()
  keepOffline()

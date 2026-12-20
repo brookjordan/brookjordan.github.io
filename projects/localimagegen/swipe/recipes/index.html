@@ -1,0 +1,26 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Recipe test</title><meta name=robots content=noindex>
+<style>
+body{font:16px/1.45 system-ui;background:#10161b;color:#fff7eb;padding:14px;max-width:1000px;margin:auto}h1{font:italic bold 26px Georgia;margin:0}h2{margin:28px 0 4px;font-size:19px}header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.set{display:flex;gap:8px}figure{flex:1;margin:0;min-width:0;max-width:33%}button,a{background:#29333b;border:0;border-radius:11px;color:inherit;font:600 14px system-ui;padding:12px;text-decoration:none}figure button{padding:0;background:none;width:100%;display:block}figure img{width:100%;border-radius:8px;display:block}figcaption,p{font-size:13px;color:#b7c5ce}
+:focus-visible{outline:3px solid #fff7eb;outline-offset:2px}dialog{background:#10161b;color:inherit;border:0;padding:0;margin:auto;max-width:100vw;max-height:100dvh}dialog img{max-width:100vw;max-height:88dvh;display:block;margin:auto}dialog::backdrop{background:#000d}dialog button{width:100%}
+</style>
+<header><h1>Recipe test</h1><a id=games href="../games/">Image games</a></header>
+<p id=state>Loading…</p><main id=list></main><dialog id=big><img id=full alt=""><button id=shut>Close</button></dialog>
+<script>
+const host='https://assets.brook.dev/localimagegen/games1/',name='recipes-227568b7d9.bin'
+const vault=(mode,work)=>new Promise((done,fail)=>{const o=indexedDB.open('image-games',1);o.onupgradeneeded=()=>o.result.createObjectStore('keys');o.onerror=()=>fail(o.error);o.onsuccess=()=>{const t=o.result.transaction('keys',mode),q=work(t.objectStore('keys'));t.oncomplete=()=>{o.result.close();done(q.result)};t.onerror=()=>fail(t.error)}})
+const el=(t,p={},...k)=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n}
+shut.onclick=()=>big.close()
+async function load(){
+ const token=location.hash.match(/^#([a-f0-9]{64})$/)?.[1]
+ const key=token?await crypto.subtle.importKey('raw',Uint8Array.from(token.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt']):await vault('readonly',k=>k.get('deck')).catch(()=>null)
+ if(!key){state.textContent='Open your private recipes link.';return}
+ if(token)games.href='../games/#'+token
+ const cache=await caches.open('image-games-pictures').catch(()=>null),hit=await cache?.match(host+name),r=hit||await fetch(host+name,{credentials:'omit',referrerPolicy:'no-referrer'});if(!r.ok)throw Error(name)
+ if(cache&&!hit)cache.put(host+name,r.clone()).catch(()=>{})
+ const b=new Uint8Array(await r.arrayBuffer()),sets=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(name.slice(0,-4))},key,b.slice(12))))
+ state.textContent='Your nine picks, what the bot made from the same prompt, and the original recipe rebuilt on the Mac. Tap a picture to enlarge it.'
+ list.append(...sets.flatMap(s=>[el('h2',{textContent:s.name}),...(s.note?[el('p',{textContent:s.note})]:[]),el('div',{className:'set'},...s.pictures.map(p=>{const src='data:image/webp;base64,'+p.src,alt=s.name+', '+p.caption,b=el('button',{},el('img',{src,alt}));b.onclick=()=>{full.src=src;full.alt=alt;big.showModal()};return el('figure',{},b,el('figcaption',{textContent:p.caption}))}))]))
+}
+load().catch(()=>{state.textContent='Could not load the recipes. Reconnect and refresh.'})
+</script></html>

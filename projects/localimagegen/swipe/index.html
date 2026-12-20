@@ -35,7 +35,7 @@ details{min-width:0}
 #meaning{color:#8fa1ad;text-align:center;font-size:12px;line-height:1.35;max-width:46ch;margin:-4px auto 0;text-wrap:balance}
 #meaning:empty{display:none}
 </style>
-<header><strong>Style cabin</strong><small id=state>Loading…</small><a id=sort hidden>New game</a><button id=menu>Files</button></header>
+<header><strong>Style cabin</strong><small id=state>Loading…</small><a id=sort hidden>Image games</a><button id=menu>Files</button></header>
 <header><div><span id=phase>Primary style</span><br><small id=receipt></small></div><div id=progress><span id=count></span><small id=coverage></small></div></header>
 <h1 id=question>Preparing deck</h1>
 <div id=meaning></div>
@@ -532,7 +532,7 @@ async function load(){
  if(embedded.length){links.hidden=true;append(embedded,embedded.length+' embedded');return}
  const token=location.hash.slice(1)
  if(!/^[a-f0-9]{64}$/.test(token)){state.textContent='Private deck';question.textContent='Open your full review link';meaning.textContent='';return}
- sort.href='ask/#'+token;sort.hidden=false
+ sort.href='games/#'+token;sort.hidden=false
  const key=await crypto.subtle.importKey('raw',Uint8Array.from(token.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt'])
  let cache
  try{

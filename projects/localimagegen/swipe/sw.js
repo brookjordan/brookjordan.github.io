@@ -1,3 +1,4 @@
+// Links to the image games.
 // Links to the style match page.
 // Pinch zoom update.
 const name='style-review-17'
