@@ -4,16 +4,23 @@ function adaptiveRank(ids,history,hints=new Map(),workflows=new Map()){
  const n=ids.length, index=new Map(ids.map((id,i)=>[id,i]))
  const prior=ids.map(id=>.4*Math.tanh((hints.get(id)||0)/3))
  const mean=prior.slice(), precision=new Float64Array(n), gradient=new Float64Array(n)
- const count=new Uint32Array(n), edges=[], compared=new Set()
+ const count=new Uint32Array(n), edges=[], rejected=[], compared=new Set()
  const components=ids.map((_,i)=>i)
  function root(i){
   while(components[i]!==i)i=components[i]=components[components[i]]
   return i
  }
  const pair=(a,b)=>Math.min(a,b)*n+Math.max(a,b)
- for(const order of history){
+ for(const answer of history){
+  const order=answer.neither?answer.shown:answer
   const row=order.map(id=>index.get(id))
   if(row.length<2||row.length>4||row.includes(undefined)||new Set(row).size!==row.length)throw Error('Invalid ranking')
+  if(answer.neither){
+   if(row.length!==2)throw Error('Invalid rejection')
+   compared.add(pair(...row))
+   for(const i of row){count[i]++;rejected.push(i)}
+   continue
+  }
   for(const [j,a] of row.entries()){
    count[a]++
    for(const b of row.slice(j+1)){
@@ -36,6 +43,12 @@ function adaptiveRank(ids,history,hints=new Map(),workflows=new Map()){
    precision[a]+=info
    precision[b]+=info
   }
+  // Both fell below a neutral reference. Neither beat the other.
+  for(const i of rejected){
+   const p=1/(1+Math.exp(-1.5*mean[i]))
+   gradient[i]-=1.5*p
+   precision[i]+=2.25*p*(1-p)
+  }
   let max=0
   for(let i=0;i<n;i++){
    const delta=.6*gradient[i]/precision[i]
@@ -53,7 +66,7 @@ function adaptiveRank(ids,history,hints=new Map(),workflows=new Map()){
   return h>>>0
  })
  const ranked=indices.slice().sort((a,b)=>mean[b]-mean[a]||tie[a]-tie[b])
- const recent=new Set(history.slice(-2).flat())
+ const recent=new Set(history.slice(-2).flatMap(r=>r.neither?r.shown:r))
  const anchors=indices.slice().sort((a,b)=>count[a]-count[b]||variance[b]-variance[a]||
   Math.abs(prior[a])-Math.abs(prior[b])||tie[a]-tie[b])
  function choose(){

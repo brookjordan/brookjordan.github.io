@@ -60,7 +60,7 @@ progress{width:100%;accent-color:#53ebb0;height:7px}
 <div class=row><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-rank.json>Export</a></div>
 <small>Import Image games answers or a Cabin Rank backup. Export saves this set’s order and answers.</small>
 </dialog>
-<script src="adaptive.js"></script>
+<script src="adaptive.js?v=2"></script>
 <script>
 const host='https://assets.brook.dev/localimagegen/games1/',dataName='data-87ee5365a0.bin',store='cabin-games-v1'
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
@@ -171,7 +171,7 @@ function seed(){
  seedCount=used.size
  prior.textContent=seedCount+' earlier comparisons help estimate the starting order. Your picks here carry more weight.'
 }
-function compute(rows=historyRows){return adaptiveRank([...byId.keys()],rows.map(r=>r.order),scores,workflows)}
+function compute(rows=historyRows){return adaptiveRank([...byId.keys()],rows.map(r=>r.neither?r:r.order),scores,workflows)}
 function update(){
  result=compute()
  undo.disabled=!historyRows.length
@@ -182,6 +182,11 @@ function update(){
 function eligibleRows(rows){
  const kept=[]
  for(const row of rows){
+  if(row.neither===true){
+   if(row.shown.length!==2||new Set(row.shown).size!==2||row.order.length||row.shown.some(id=>!allIds.has(id)))throw Error('Invalid rejection')
+   if(row.shown.every(id=>byId.has(id)))kept.push({shown:row.shown,order:[],neither:true})
+   continue
+  }
   if(row.order.length<2||row.order.length>4||row.order.some(id=>!allIds.has(id)))throw Error('Unknown picture')
   const order=row.order.filter(id=>byId.has(id))
   if(order.length>=2)kept.push({shown:row.shown.filter(id=>byId.has(id)),order})
@@ -221,7 +226,7 @@ function overviewPage(){
   el('small',{textContent:'STYLE CABIN  /  '+n+' PICTURES'}),
   el('h2',{textContent:'Your ranking'}),
   statusLine(),el('progress',{max:n,value:result.covered,ariaLabel:'Pictures compared here'}),
-  el('p',{textContent:'Tap the picture you prefer. Each pick updates the entire list. Stop whenever you like.'}),
+  el('p',{textContent:'Tap your favourite or choose “I like neither” to move both down. Each answer updates your list.'}),
   btn(historyRows.length?'Continue':'Start ranking',play,'main'),
   btn('Ranked list',listPage),
   stability(),
@@ -233,25 +238,31 @@ function play(){
  clear()
  const ids=result.next
  const grid=el('div',{id:'grid'})
+ function answer(row){
+  if(!grid.isConnected)return
+  historyRows.push({shown:ids,...row})
+  write(key(),historyRows)
+  update()
+  play()
+ }
+ const neither=btn('I like neither',()=>answer({neither:true,order:[]}))
+ neither.disabled=true
  let loaded=0
  ids.forEach((id,j)=>{
   const img=el('img',{alt:'Picture '+(j+1),draggable:false})
   const b=el('button',{className:'pic',disabled:true},img)
   b.setAttribute('aria-label','Choose picture '+(j+1))
   img.onload=()=>{
-   if(++loaded===2)for(const button of grid.children)button.disabled=false
+   if(++loaded===2){
+    neither.disabled=false
+    for(const button of grid.children)button.disabled=false
+   }
   }
-  b.onclick=()=>{
-   if(!grid.isConnected)return
-   historyRows.push({shown:ids,order:[id,ids[1-j]]})
-   write(key(),historyRows)
-   update()
-   play()
-  }
+  b.onclick=()=>answer({order:[id,ids[1-j]]})
   grid.append(b)
   paint(img,id)
  })
- stage.append(statusLine(),el('h2',{id:'ask',textContent:'Which do you prefer?'}),grid,
+ stage.append(statusLine(),el('h2',{id:'ask',textContent:'Which do you prefer?'}),grid,neither,
   el('div',{id:'under'},btn('Up close',e=>{e.target.textContent=grid.classList.toggle('close')?'Whole picture':'Up close'}),btn('Ranked list',listPage)))
 }
 function listPage(){
@@ -272,7 +283,7 @@ function listPage(){
   const picks=result.counts.get(id)
   const {rank,tied}=result.estimate().places.get(id)
   const position=picks||scores.has(id)?(tied?'Joint #':'#')+rank:'Unrated'
-  const evidence=picks?'About #'+lo+'–'+hi+' · '+picks+(picks===1?' pick':' picks'):scores.has(id)?'Earlier games only':'Waiting for first pick'
+  const evidence=picks?'About #'+lo+'–'+hi+' · '+picks+(picks===1?' round':' rounds'):scores.has(id)?'Earlier games only':'Waiting for first pick'
   box.append(el('figure',{},img,el('figcaption',{},position,el('small',{textContent:evidence}))))
   observer.observe(img)
  })
@@ -299,7 +310,7 @@ adult.onclick=()=>{
 }
 save.onclick=()=>{
  if(download)URL.revokeObjectURL(download)
- const backup={deck:key(),history:historyRows,order:result.list(),model:"adaptive-v1",covered:result.covered,seeds:seedRows}
+ const backup={deck:key(),history:historyRows,order:result.list(),model:"adaptive-v2",covered:result.covered,seeds:seedRows}
  save.href=download=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:'application/json'}))
 }
 function addHints(votes){
@@ -312,7 +323,7 @@ restore.onchange=async()=>{
   const d=JSON.parse(await restore.files[0].text())
   if(d.deck===store&&Array.isArray(d.votes)){
    addHints(d.votes)
-  }else if(d.deck===key()&&Array.isArray(d.history)&&d.history.every(r=>Array.isArray(r.order)&&Array.isArray(r.shown)&&new Set(r.shown).size===r.order.length&&r.shown.length===r.order.length&&r.order.every(id=>r.shown.includes(id)))){
+  }else if(d.deck===key()&&Array.isArray(d.history)&&d.history.every(r=>Array.isArray(r.order)&&Array.isArray(r.shown)&&(r.neither===true||(!r.neither&&new Set(r.shown).size===r.order.length&&r.shown.length===r.order.length&&r.order.every(id=>r.shown.includes(id)))))){
    const compatible=eligibleRows(d.history)
    if(d.history.length&&!compatible.length)throw Error('No remaining comparisons')
    compute(compatible)
