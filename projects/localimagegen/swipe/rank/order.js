@@ -1,5 +1,5 @@
-// Only compare unbeaten candidates. Each answer joins up to four trees
-// into a chain. Removing the sole remaining root proves the next place.
+// Only compare unbeaten candidates. Replay legacy rankings of up to four trees
+// as chains. Removing the sole remaining root proves the next place.
 function tournament(ids, history, scores=new Map(), workflows=new Map()){
  const priority=id=>scores.get(id)||0
  const children=new Map(ids.map(id=>[id,[]])),roots=new Set(ids),size=new Map(ids.map(id=>[id,1]))
@@ -24,12 +24,12 @@ function tournament(ids, history, scores=new Map(), workflows=new Map()){
   advance()
  }
  const candidates=[...roots].sort((a,b)=>size.get(a)-size.get(b)||priority(b)-priority(a))
- const next=[],seen=new Set()
- for(const id of candidates){
-  if(next.length===4)break
-  if(!seen.has(workflows.get(id))){seen.add(workflows.get(id));next.push(id)}
+ // Prefer distinct workflows among equally small opponents.
+ const next=candidates.slice(0,2)
+ if(next.length===2&&workflows.get(next[0])===workflows.get(next[1])){
+  const alternative=candidates.find(id=>size.get(id)===size.get(next[1])&&workflows.get(id)!==workflows.get(next[0]))
+  if(alternative!==undefined)next[1]=alternative
  }
- for(const id of candidates)if(next.length<4&&!next.includes(id))next.push(id)
  function list(){
   const pending=[...roots],out=settled.slice()
   while(pending.length){
