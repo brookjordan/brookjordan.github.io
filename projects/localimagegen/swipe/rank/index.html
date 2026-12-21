@@ -27,7 +27,16 @@ dialog{background:#10161b;color:inherit;border:1px solid #46545f;border-radius:1
 #order{overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 figure{margin:0}figure img{width:100%;height:165px;object-fit:contain;background:#1e262c;border-radius:12px}
 figcaption{text-align:center;color:#b7c5ce}
-.fixed{color:#53ebb0}
+
+.stability{width:100%;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:6px}
+.stability span{background:#1e292f;border-radius:10px;padding:8px 0;color:#bfccd2;font-size:13px}
+.stability b{display:block;font-size:20px;color:#53ebb0}
+details{font-size:13px;color:#b7c5ce;text-align:center}
+summary{cursor:pointer;padding:5px}
+figcaption small{display:block;font-size:12px}
+#order{min-height:0;flex:1}
+.card{gap:12px}
+
 progress{width:100%;accent-color:#53ebb0;height:7px}
 .card{overflow:auto;width:100%;padding:4px}
 .card .main{width:100%}
@@ -51,7 +60,7 @@ progress{width:100%;accent-color:#53ebb0;height:7px}
 <div class=row><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-rank.json>Export</a></div>
 <small>Import Image games answers or a Cabin Rank backup. Export saves this set’s order and answers.</small>
 </dialog>
-<script src="order.js?pairs=1"></script>
+<script src="adaptive.js"></script>
 <script>
 const host='https://assets.brook.dev/localimagegen/games1/',dataName='data-87ee5365a0.bin',store='cabin-games-v1'
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
@@ -67,7 +76,7 @@ async function unlock(){
  }else secret=await vault('readonly',k=>k.get('rank')).catch(()=>null)||await vault('readonly',k=>k.get('deck')).catch(()=>null)
  return !!secret
 }
-let data,cache,images,byId,historyRows,scores,workflows,result,observer,download
+let seedRows,data,cache,images,byId,historyRows,scores,workflows,result,observer,download
 let enabled=false,generation=0,revision=0,seedCount=0
 const key=()=>enabled?'cabin-rank-all-v1':'cabin-rank-general-v1'
 const fileOf=i=>i.file.replace(/\.webp$/,'.bin')
@@ -139,25 +148,27 @@ function write(k,value){
 // Task-specific judgments are weak hints. They never settle a position.
 function seed(){
  scores=new Map()
+ seedRows=[]
  const used=new Set()
  for(const v of [...(data.prior?.votes||[]),...(stored(store,{}).votes||[]),...stored('cabin-rank-seeds',[])]){
   if(!v||!Array.isArray(v.images))continue
   const k=v.at+'|'+v.source
   if(used.has(k))continue
-  const ids=v.images.map(i=>i?.id).filter(id=>byId.has(id))
+  const ids=[...new Set(v.images.map(i=>i?.id).filter(id=>byId.has(id)))]
   const order=Array.isArray(v.ranking)?v.ranking:[v.answer]
   const ranked=order.filter(id=>ids.includes(id))
   if(!ranked.length||ids.length<2)continue
   used.add(k)
+  seedRows.push({at:v.at,source:v.source,game:v.game,images:ids.map(id=>({id})),ranking:ranked})
   for(const id of ids){
    const i=ranked.indexOf(id)
    scores.set(id,(scores.get(id)||0)+(v.game==='gut'?2:1)*(i<0?-1:1-2*i/(ids.length-1)))
   }
  }
  seedCount=used.size
- prior.textContent=seedCount+' earlier comparisons used to choose matchups. Only Cabin Rank answers settle places.'
+ prior.textContent=seedCount+' earlier comparisons help estimate the starting order. Your picks here carry more weight.'
 }
-function compute(rows=historyRows){return tournament([...byId.keys()],rows.map(r=>r.order),scores,workflows)}
+function compute(rows=historyRows){return adaptiveRank([...byId.keys()],rows.map(r=>r.order),scores,workflows)}
 function update(){
  result=compute()
  undo.disabled=!historyRows.length
@@ -177,22 +188,30 @@ function load(){
  offlineCopy()
 }
 function statusLine(){
- const n=result.settled.length
- return el('div',{id:'note',textContent:n+' / '+images.length+' settled'+(n===0?' · '+result.remaining+' still in for first':n>=50?' · Top 50 settled':' · Finding #'+(n+1))})
+ return el('div',{id:'note',textContent:result.covered+' / '+images.length+' pictures compared here'})
+}
+function stability(){
+ const stats=el('div',{className:'stability'})
+ const active=result.covered>0
+ for(const {k,percent} of result.estimate().stability){
+  stats.append(el('span',{},'Top '+k,el('b',{textContent:active?percent+'%':'—'})))
+ }
+ return el('details',{},el('summary',{textContent:'How stable are my favourites?'}),stats,
+  active?'Estimated share of each group that stays in it when we vary scores within their uncertainty. Wide rank ranges mean we need more picks.':'Make a pick to start estimating stability.')
 }
 function overviewPage(){
  clear()
- const n=images.length,done=!result.next.length
- const minimum=Math.ceil(images.reduce((s,_,i)=>s+Math.log2(i+1),0))
+ const n=images.length
  stage.append(el('section',{className:'card'},
   el('small',{textContent:'STYLE CABIN  /  '+n+' PICTURES'}),
-  el('h2',{textContent:done?'All ranked':'Favourites first'}),
-  statusLine(),el('progress',{max:n,value:result.settled.length}),
-  el('p',{textContent:'Tap the picture you prefer. The next pair appears straight away. Use Undo to change your last pick.'}),
-  btn(done?'See final order':historyRows.length?'Continue':'Start ranking',done?listPage:play,'main'),
-  ...(!done?[btn('Ranked list',listPage)]:[]),
-  el('small',{textContent:'One pick per screen. A full ranking takes at least '+minimum.toLocaleString('en-US')+' screens from scratch. Expect about '+(enabled?'1,670 for the top 50 and 10,950':'1,110 for the top 50 and 5,680')+' for the full order.'}),
-  el('small',{textContent:'Saved on this device · '+seedCount+' earlier comparisons found'})))
+  el('h2',{textContent:'Your ranking'}),
+  statusLine(),el('progress',{max:n,value:result.covered,ariaLabel:'Pictures compared here'}),
+  el('p',{textContent:'Tap the picture you prefer. Each pick updates the entire list. Stop whenever you like.'}),
+  btn(historyRows.length?'Continue':'Start ranking',play,'main'),
+  btn('Ranked list',listPage),
+  stability(),
+  el('small',{textContent:seedCount+' earlier comparisons · Saved on this device'}),
+  el('small',{textContent:'We start with pictures you’ve seen least, then compare close matches. Positions are estimates. From scratch, a first pass takes '+Math.ceil(n/2)+' picks.'})))
 }
 function play(){
  if(!result.next.length)return listPage()
@@ -234,11 +253,15 @@ function listPage(){
  ids.forEach((id,i)=>{
   const img=el('img',{alt:'Picture '+(i+1)})
   img.dataset.index=i
-  const fixed=i<result.settled.length
-  box.append(el('figure',{},img,el('figcaption',{className:fixed?'fixed':'',textContent:'#'+(i+1)+(fixed?' · Settled':' · Provisional')})))
+  const [lo,hi]=result.estimate().ranges.get(id)
+  const picks=result.counts.get(id)
+  const {rank,tied}=result.estimate().places.get(id)
+  const position=picks||scores.has(id)?(tied?'Joint #':'#')+rank:'Unrated'
+  const evidence=picks?'About #'+lo+'–'+hi+' · '+picks+(picks===1?' pick':' picks'):scores.has(id)?'Earlier games only':'Waiting for first pick'
+  box.append(el('figure',{},img,el('figcaption',{},position,el('small',{textContent:evidence}))))
   observer.observe(img)
  })
- stage.append(statusLine(),box,btn(result.next.length?'Continue ranking':'Overview',result.next.length?play:overviewPage,'main'))
+ stage.append(statusLine(),stability(),el('small',{style:'text-align:center',textContent:'Estimated positions · Ranges show uncertainty'}),box,btn(result.next.length?'Continue ranking':'Overview',result.next.length?play:overviewPage,'main'))
 }
 undo.onclick=()=>{
  const {shown}=historyRows.pop()
@@ -261,19 +284,23 @@ adult.onclick=()=>{
 }
 save.onclick=()=>{
  if(download)URL.revokeObjectURL(download)
- const backup={deck:key(),history:historyRows,order:result.list(),settled:result.settled.length}
+ const backup={deck:key(),history:historyRows,order:result.list(),model:"adaptive-v1",covered:result.covered,seeds:seedRows}
  save.href=download=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:'application/json'}))
+}
+function addHints(votes){
+ const unique=new Map([...stored('cabin-rank-seeds',[]),...votes].filter(v=>v&&typeof v.at==='string'&&Array.isArray(v.images)).map(v=>[v.at+'|'+v.source,v]))
+ write('cabin-rank-seeds',[...unique.values()])
+ seed()
 }
 restore.onchange=async()=>{
  try{
   const d=JSON.parse(await restore.files[0].text())
   if(d.deck===store&&Array.isArray(d.votes)){
-   const unique=new Map([...stored('cabin-rank-seeds',[]),...d.votes].filter(v=>v&&typeof v.at==='string'&&Array.isArray(v.images)).map(v=>[v.at+'|'+v.source,v]))
-   write('cabin-rank-seeds',[...unique.values()])
-   seed()
+   addHints(d.votes)
   }else if(d.deck===key()&&Array.isArray(d.history)&&d.history.every(r=>Array.isArray(r.order)&&Array.isArray(r.shown)&&new Set(r.shown).size===r.order.length&&r.shown.length===r.order.length&&r.order.every(id=>r.shown.includes(id)))){
    compute(d.history)
    if(historyRows.length&&!confirm('Replace this set’s ranking with the backup?'))return
+   if(Array.isArray(d.seeds))addHints(d.seeds)
    historyRows=d.history
    write(key(),historyRows)
   }else throw Error()
