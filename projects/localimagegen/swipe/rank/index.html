@@ -1,0 +1,311 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Cabin Rank</title><link rel=manifest href="manifest.webmanifest"><link rel=icon href="icon.svg"><meta name=theme-color content="#10161b">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:auto;max-width:620px;background:#10161b;color:#fff7eb;font:15px/1.4 system-ui;height:100dvh;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;overscroll-behavior:none}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+h1{font:italic bold 20px Georgia;margin:0}small{color:#b7c5ce}
+button,a,label{background:#29333b;border:0;color:inherit;border-radius:11px;font:600 14px system-ui;padding:12px 10px;min-height:44px;text-decoration:none;text-align:center;touch-action:manipulation}
+button.main{background:#53ebb0;color:#10161b;font-size:17px}button:disabled{opacity:.4}
+:focus-visible,label:focus-within{outline:3px solid #fff7eb;outline-offset:2px}
+main{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.card{margin:auto;text-align:center;display:grid;gap:16px;justify-items:center;max-width:430px}
+.card h2{font:600 42px/1.05 Georgia;margin:0}.card p{margin:0;font-size:17px}.card .row{width:100%}.card .row>*{flex:1}
+.thumbs{display:flex;gap:6px}.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:9px}
+#big{font:800 130px/1 system-ui;margin:auto}
+#ask{font:500 20px/1.2 Georgia;text-align:center;margin:0}#text{color:#b7c5ce;font-size:13px;text-align:center;max-height:5.6em;overflow:auto}
+#grid{flex:1;min-height:0;display:grid;grid-template:1fr 1fr/1fr 1fr;gap:6px}#grid.one{grid-template:1fr/1fr}
+.pic{position:relative;overflow:hidden;padding:0;background:#1e262c;border:3px solid transparent;min-width:0;min-height:0}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pic.on{border-color:#53ebb0}.pic.on:after{content:attr(data-rank);position:absolute;right:6px;top:6px;background:#53ebb0;color:#10161b;border-radius:50%;width:34px;height:34px;font:800 20px/34px system-ui}
+.pic.zoom img{inset:auto;object-fit:fill;max-width:none}#note{text-align:center;font-size:12px;color:#a9ecd1}#chips button[aria-pressed=true]{background:#ffe14c;color:#10161b}#offline{color:#a9ecd1;font-size:12px}header button{padding:10px 9px}
+.name{position:absolute;left:0;right:0;bottom:0;background:#10161bd9;font:600 12px/1.3 system-ui;padding:5px 6px;overflow-wrap:anywhere}
+.breaking .pic{border-color:#ff7a88}
+#answers,#under,#chips{display:flex;gap:6px;flex-wrap:wrap}#answers>*,#under>*{flex:1}#chips{justify-content:center}#chips button{padding:10px 12px}
+ul{margin:0;padding:0;list-style:none;display:grid;gap:5px;width:100%}li{display:flex;justify-content:space-between;gap:8px;text-align:left}
+dialog{background:#10161b;color:inherit;border:1px solid #46545f;border-radius:15px;max-width:min(520px,94vw);max-height:88dvh;overflow:auto}dialog::backdrop{background:#000a}dialog>*{margin:0 0 12px}
+#grid.two{grid-template-rows:1fr}
+#grid.close img{object-fit:cover}
+#order{overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+figure{margin:0}figure img{width:100%;height:165px;object-fit:contain;background:#1e262c;border-radius:12px}
+figcaption{text-align:center;color:#b7c5ce}
+.fixed{color:#53ebb0}
+progress{width:100%;accent-color:#53ebb0;height:7px}
+.card{overflow:auto;width:100%;padding:4px}
+.card .main{width:100%}
+#panel{width:400px}
+#panel .row>*{flex:1}
+#panel strong{text-align:center}
+#under button{padding:9px 4px}
+#warning{color:#ffe14c}
+@media(max-height:550px){body,main{gap:4px}.card{gap:8px}}
+</style>
+<header><h1>Cabin Rank</h1><small id=progress role=status></small><span><button id=undo disabled>↶ Undo</button> <button id=menu disabled>Menu</button></span></header>
+<small id=warning hidden>Saving failed. Export before leaving.</small>
+<main id=stage><div class=card><p id=loading>Loading…</p></div></main>
+<dialog id=panel>
+<div class=row><strong>Cabin Rank</strong><button id=shut>Close</button></div>
+<p id=offline role=status></p>
+<div class=row><button id=overview>Overview</button><button id=view>Ranked list</button></div>
+<div class=row><button id=adult></button></div>
+<small>Each set keeps its own order. Switching off removes cached 18+ pictures from Cabin Rank.</small>
+<p id=prior></p>
+<div class=row><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-rank.json>Export</a></div>
+<small>Import Image games answers or a Cabin Rank backup. Export saves this set’s order and answers.</small>
+</dialog>
+<script src="order.js"></script>
+<script>
+const host='https://assets.brook.dev/localimagegen/games1/',dataName='data-87ee5365a0.bin',store='cabin-games-v1'
+const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
+const btn=(text,onclick,cls='')=>el('button',{textContent:text,onclick,className:cls})
+// The key is kept on this device in a form pages can use but not read back, so the saved app opens without the link.
+let secret=null
+const vault=(mode,work)=>new Promise((done,fail)=>{const o=indexedDB.open('image-games',1);o.onupgradeneeded=()=>o.result.createObjectStore('keys');o.onerror=()=>fail(o.error);o.onsuccess=()=>{const t=o.result.transaction('keys',mode),q=work(t.objectStore('keys'));t.oncomplete=()=>{o.result.close();done(q.result)};t.onerror=()=>fail(t.error)}})
+async function unlock(){
+ const token=location.hash.match(/^#([a-f0-9]{64})(?:&|$)/)?.[1]
+ if(token){
+  secret=await crypto.subtle.importKey('raw',Uint8Array.from(token.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt'])
+  history.replaceState(null,'',location.pathname)
+ }else secret=await vault('readonly',k=>k.get('rank')).catch(()=>null)||await vault('readonly',k=>k.get('deck')).catch(()=>null)
+ return !!secret
+}
+let data,cache,images,byId,historyRows,scores,workflows,result,observer,download
+let enabled=false,generation=0,revision=0,seedCount=0
+const key=()=>enabled?'cabin-rank-all-v1':'cabin-rank-general-v1'
+const fileOf=i=>i.file.replace(/\.webp$/,'.bin')
+const address=name=>host+name
+const request=url=>new Request(url,{credentials:'omit',referrerPolicy:'no-referrer'})
+async function getFile(url,run){
+ const hit=await cache?.match(url)
+ if(hit)return hit
+ const response=await fetch(request(url))
+ if(!response.ok)throw Error('Unavailable')
+ if(cache&&run===revision){
+  try{await cache.put(url,response.clone())}catch{}
+  if(run!==revision&&!allowed.has(url))await cache.delete(url)
+ }
+ return response
+}
+let allowed=new Set([address(dataName)])
+async function read(name){
+ const bytes=new Uint8Array(await (await getFile(address(name),revision)).arrayBuffer())
+ return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(name.replace(/\.bin$/,''))},secret,bytes.slice(12)))
+}
+let urls=[]
+function clear(){
+ observer?.disconnect()
+ generation++
+ urls.forEach(u=>URL.revokeObjectURL(u))
+ urls=[]
+ stage.replaceChildren()
+}
+async function paint(img,id){
+ const run=generation
+ try{
+  const bytes=await read(fileOf(byId.get(id)))
+  if(run!==generation)return
+  const url=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}))
+  urls.push(url)
+  img.src=url
+ }catch{img.alt='Reconnect to load picture'}
+}
+async function offlineCopy(){
+ const run=++revision
+ allowed=new Set([address(dataName),...images.map(i=>address(fileOf(i)))])
+ offline.textContent='Checking saved pictures…'
+ try{
+  if(!cache||!navigator.serviceWorker)throw Error()
+  await navigator.serviceWorker.register('./sw.js')
+  await navigator.serviceWorker.ready
+  const saved=await cache.keys()
+  if(run!==revision)return
+  for(const r of saved)if(!allowed.has(r.url))await cache.delete(r)
+  const have=new Set(saved.map(r=>r.url)),todo=[...allowed].filter(u=>!have.has(u))
+  let n=allowed.size-todo.length
+  await Promise.all(Array.from({length:5},async()=>{
+   while(run===revision&&todo.length){
+    const url=todo.pop()
+    try{await getFile(url,run);if(await cache.match(url))n++}catch{}
+    if(run===revision)offline.textContent='Saving for offline · '+n+' / '+allowed.size
+   }
+  }))
+  if(run===revision)offline.textContent=n===allowed.size?'✓ Works offline · '+images.length+' pictures saved':'Reconnect or free space and reload to finish saving.'
+ }catch{offline.textContent='Offline storage unavailable here.'}
+}
+function stored(k,fallback){
+ try{return JSON.parse(localStorage.getItem(k))??fallback}catch{warning.hidden=false;return fallback}
+}
+function write(k,value){
+ try{localStorage.setItem(k,JSON.stringify(value))}catch{warning.hidden=false}
+}
+// Task-specific judgments are weak hints. They never settle a position.
+function seed(){
+ scores=new Map()
+ const used=new Set()
+ for(const v of [...(data.prior?.votes||[]),...(stored(store,{}).votes||[]),...stored('cabin-rank-seeds',[])]){
+  if(!v||!Array.isArray(v.images))continue
+  const k=v.at+'|'+v.source
+  if(used.has(k))continue
+  const ids=v.images.map(i=>i?.id).filter(id=>byId.has(id))
+  const order=Array.isArray(v.ranking)?v.ranking:[v.answer]
+  const ranked=order.filter(id=>ids.includes(id))
+  if(!ranked.length||ids.length<2)continue
+  used.add(k)
+  for(const id of ids){
+   const i=ranked.indexOf(id)
+   scores.set(id,(scores.get(id)||0)+(v.game==='gut'?2:1)*(i<0?-1:1-2*i/(ids.length-1)))
+  }
+ }
+ seedCount=used.size
+ prior.textContent=seedCount+' earlier comparisons used to choose matchups. Only Cabin Rank answers settle places.'
+}
+function compute(rows=historyRows){return tournament([...byId.keys()],rows.map(r=>r.order),scores,workflows)}
+function update(){
+ result=compute()
+ undo.disabled=!historyRows.length
+ progress.textContent=historyRows.length+' played'
+}
+function load(){
+ images=data.images.filter(i=>enabled||!data.prompts[i.prompt].adult)
+ byId=new Map(images.map(i=>[i.id,i]))
+ workflows=new Map(images.map(i=>[i.id,i.workflow]))
+ historyRows=stored(key(),[])
+ seed()
+ update()
+ adult.textContent='18+ pictures · '+(enabled?'On':'Off')
+ adult.setAttribute('aria-pressed',enabled)
+ menu.disabled=false
+ overviewPage()
+ offlineCopy()
+}
+function statusLine(){
+ const n=result.settled.length
+ return el('div',{id:'note',textContent:n+' / '+images.length+' settled'+(n===0?' · '+result.remaining+' still in for first':n>=50?' · Top 50 settled':' · Finding #'+(n+1))})
+}
+function overviewPage(){
+ clear()
+ const n=images.length,done=!result.next.length
+ const minimum=Math.ceil(images.reduce((s,_,i)=>s+Math.log2(i+1),0)/Math.log2(24))
+ stage.append(el('section',{className:'card'},
+  el('small',{textContent:'STYLE CABIN  /  '+n+' PICTURES'}),
+  el('h2',{textContent:done?'All ranked':'Favourites first'}),
+  statusLine(),el('progress',{max:n,value:result.settled.length}),
+  el('p',{textContent:'Tap best to worst, then Accept. The last slot fills itself. Every round narrows the field for the next place.'}),
+  btn(done?'See final order':historyRows.length?'Continue':'Start ranking',done?listPage:play,'main'),
+  ...(!done?[btn('Ranked list',listPage)]:[]),
+  el('small',{textContent:'Four pictures give 24 possible orders. Even perfect questions need at least '+minimum.toLocaleString('en-US')+' screens from scratch. Expect about '+(enabled?'523 for the top 50 and 3,355':'341 for the top 50 and 1,755')+' for the full order.'}),
+  el('small',{textContent:'Saved on this device · '+seedCount+' earlier comparisons found'})))
+}
+function play(){
+ if(!result.next.length)return listPage()
+ clear()
+ const ids=result.next
+ const chosen=[],grid=el('div',{id:'grid',className:ids.length===2?'two':''})
+ const accept=btn('Best first',()=>{
+  const order=chosen.concat(ids.filter(id=>!chosen.includes(id)))
+  historyRows.push({shown:ids,order})
+  write(key(),historyRows)
+  update()
+  play()
+ },'main')
+ function mark(){
+  const ready=chosen.length>=ids.length-1&&Array.from(grid.children).every(b=>!b.disabled)
+  accept.disabled=!ready
+  accept.textContent=ready?'Accept':'Choose #'+(chosen.length+1)
+  Array.from(grid.children).forEach((b,j)=>{
+   const pos=chosen.indexOf(ids[j])+1||(ready?ids.length:0)
+   b.classList.toggle('on',!!pos)
+   b.dataset.rank=pos
+   b.setAttribute('aria-label','Picture '+(j+1)+(pos?', ranked '+pos:''))
+  })
+ }
+ ids.forEach((id,j)=>{
+  const img=el('img',{alt:'Picture '+(j+1),draggable:false})
+  const b=el('button',{className:'pic',disabled:true},img)
+  img.onload=()=>{b.disabled=false;mark()}
+  b.onclick=()=>{
+   const i=chosen.indexOf(id)
+   if(i>=0)chosen.splice(i,1)
+   else if(chosen.length===ids.length-1)chosen.splice(-1,1,id)
+   else chosen.push(id)
+   mark()
+  }
+  grid.append(b)
+  paint(img,id)
+ })
+ mark()
+ stage.append(statusLine(),el('h2',{id:'ask',textContent:'Best to worst'}),grid,
+  el('div',{id:'answers'},accept),
+  el('div',{id:'under'},btn('Up close',e=>{e.target.textContent=grid.classList.toggle('close')?'Whole picture':'Up close'}),btn('Ranked list',listPage)))
+}
+function listPage(){
+ clear()
+ const ids=result.list(),box=el('div',{id:'order'})
+ const page=generation
+ observer=new IntersectionObserver(entries=>{
+  if(page!==generation)return
+  for(const e of entries)if(e.isIntersecting){
+   observer.unobserve(e.target)
+   paint(e.target,ids[+e.target.dataset.index])
+  }
+ },{root:box,rootMargin:'250px'})
+ ids.forEach((id,i)=>{
+  const img=el('img',{alt:'Picture '+(i+1)})
+  img.dataset.index=i
+  const fixed=i<result.settled.length
+  box.append(el('figure',{},img,el('figcaption',{className:fixed?'fixed':'',textContent:'#'+(i+1)+(fixed?' · Settled':' · Provisional')})))
+  observer.observe(img)
+ })
+ stage.append(statusLine(),box,btn(result.next.length?'Continue ranking':'Overview',result.next.length?play:overviewPage,'main'))
+}
+undo.onclick=()=>{
+ const {shown}=historyRows.pop()
+ write(key(),historyRows)
+ update()
+ result.next=shown
+ play()
+}
+menu.onclick=()=>panel.showModal()
+shut.onclick=()=>panel.close()
+overview.onclick=()=>{panel.close();overviewPage()}
+view.onclick=()=>{panel.close();listPage()}
+adult.onclick=()=>{
+ if(!enabled&&!confirm('Only continue if you are 18 or older and in private. Add 18+ pictures?'))return
+ enabled=!enabled
+ write('cabin-rank-enabled',enabled)
+ panel.close()
+ load()
+}
+save.onclick=()=>{
+ if(download)URL.revokeObjectURL(download)
+ const backup={deck:key(),history:historyRows,order:result.list(),settled:result.settled.length}
+ save.href=download=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:'application/json'}))
+}
+restore.onchange=async()=>{
+ try{
+  const d=JSON.parse(await restore.files[0].text())
+  if(d.deck===store&&Array.isArray(d.votes)){
+   const unique=new Map([...stored('cabin-rank-seeds',[]),...d.votes].filter(v=>v&&typeof v.at==='string'&&Array.isArray(v.images)).map(v=>[v.at+'|'+v.source,v]))
+   write('cabin-rank-seeds',[...unique.values()])
+   seed()
+  }else if(d.deck===key()&&Array.isArray(d.history)&&d.history.every(r=>Array.isArray(r.order)&&Array.isArray(r.shown)&&new Set(r.shown).size===r.order.length&&r.shown.length===r.order.length&&r.order.every(id=>r.shown.includes(id)))){
+   compute(d.history)
+   if(historyRows.length&&!confirm('Replace this set’s ranking with the backup?'))return
+   historyRows=d.history
+   write(key(),historyRows)
+  }else throw Error()
+  update()
+  panel.close()
+  overviewPage()
+ }catch{alert('Choose an Image games export or a Cabin Rank backup for this set.')}
+ finally{restore.value=''}
+}
+async function start(){
+ if(!await unlock()){loading.textContent='Open your private Image games link in this browser first, then return and reload.';return}
+ cache=await self.caches?.open('cabin-rank-pictures-v1').catch(()=>null)
+ data=JSON.parse(new TextDecoder().decode(await read(dataName)))
+ await vault('readwrite',k=>k.put(secret,'rank')).catch(()=>{})
+ enabled=stored('cabin-rank-enabled',false)===true
+ load()
+}
+start().catch(()=>{loading.textContent='Could not open Cabin Rank. Reconnect and check your private link.'})
+</script></html>
