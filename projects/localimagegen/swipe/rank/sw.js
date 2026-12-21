@@ -1,6 +1,6 @@
 const shell='cabin-rank-shell-v1'
 self.oninstall=e=>e.waitUntil(caches.open(shell)
- .then(c=>c.addAll(['./','adaptive.js?v=2','manifest.webmanifest','icon.svg'].map(f=>new Request(f,{cache:'reload'}))))
+ .then(c=>c.addAll(['./','adaptive.js?v=3','manifest.webmanifest','icon.svg'].map(f=>new Request(f,{cache:'reload'}))))
  .then(()=>self.skipWaiting()))
 self.onactivate=e=>e.waitUntil(self.clients.claim())
 self.onfetch=e=>{

@@ -22,6 +22,10 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 ul{margin:0;padding:0;list-style:none;display:grid;gap:5px;width:100%}li{display:flex;justify-content:space-between;gap:8px;text-align:left}
 dialog{background:#10161b;color:inherit;border:1px solid #46545f;border-radius:15px;max-width:min(520px,94vw);max-height:88dvh;overflow:auto}dialog::backdrop{background:#000a}dialog>*{margin:0 0 12px}
 @media (orientation:landscape){#grid{grid-template:1fr/1fr 1fr}}
+.pic{touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pic img{pointer-events:none}
+.pic.dragging:after{content:'← Discard';background:#782d3c;color:white;padding:10px 14px;border-radius:10px;position:absolute;right:8px;top:calc(50% - 20px)}
+.pic.ready:after{background:#ff8c98;color:#301016}
 .pic:active{border-color:#53ebb0}
 #grid.close img{object-fit:cover}
 #order{overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -60,7 +64,7 @@ progress{width:100%;accent-color:#53ebb0;height:7px}
 <div class=row><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-rank.json>Export</a></div>
 <small>Import Image games answers or a Cabin Rank backup. Export saves this set’s order and answers.</small>
 </dialog>
-<script src="adaptive.js?v=2"></script>
+<script src="adaptive.js?v=3"></script>
 <script>
 const host='https://assets.brook.dev/localimagegen/games1/',dataName='data-87ee5365a0.bin',store='cabin-games-v1'
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
@@ -78,7 +82,7 @@ async function unlock(){
 }
 let seedRows,data,cache,images,byId,historyRows,scores,workflows,result,observer,download
 let enabled=false,generation=0,revision=0,seedCount=0
-const key=()=>enabled?'cabin-rank-all-v1':'cabin-rank-general-v1'
+const key=(all=enabled)=>all?'cabin-rank-all-v1':'cabin-rank-general-v1'
 const fileOf=i=>i.file.replace(/\.webp$/,'.bin')
 const address=name=>host+name
 const request=url=>new Request(url,{credentials:'omit',referrerPolicy:'no-referrer'})
@@ -171,8 +175,26 @@ function seed(){
  seedCount=used.size
  prior.textContent=seedCount+' earlier comparisons help estimate the starting order. Your picks here carry more weight.'
 }
-function compute(rows=historyRows){return adaptiveRank([...byId.keys()],rows.map(r=>r.neither?r:r.order),scores,workflows)}
+// Derive exclusions from both histories so Undo reverses the original
+// action. Keep the two rankings independent, including their win counts.
+function discards(rows){
+ const ids=new Set()
+ for(const row of rows){
+  if(row.neither)for(const id of row.shown)ids.add(id)
+  else if(row.discarded)ids.add(row.discarded)
+ }
+ return ids
+}
+let shared,discarded
+function compute(rows=historyRows){
+ const removed=discards(rows)
+ for(const id of shared)removed.add(id)
+ return adaptiveRank([...byId.keys()],rows.map(r=>r.neither?r:r.order),scores,workflows,removed)
+}
 function update(){
+ shared=discards(stored(key(!enabled),[]))
+ for(const set of [false,true])for(const id of stored(key(set)+'-shared',[]))shared.add(id)
+ discarded=new Set([...shared,...discards(historyRows)].filter(id=>byId.has(id)))
  result=compute()
  undo.disabled=!historyRows.length
  progress.textContent=historyRows.length+' played'
@@ -182,6 +204,11 @@ function update(){
 function eligibleRows(rows){
  const kept=[]
  for(const row of rows){
+  if(row.discarded!==undefined){
+   if(row.neither||row.order.length!==2||row.order[1]!==row.discarded)throw Error('Invalid discard')
+   if(row.order.every(id=>byId.has(id)))kept.push({shown:row.shown,order:row.order,discarded:row.discarded})
+   continue
+  }
   if(row.neither===true){
    if(row.shown.length!==2||new Set(row.shown).size!==2||row.order.length||row.shown.some(id=>!allIds.has(id)))throw Error('Invalid rejection')
    if(row.shown.every(id=>byId.has(id)))kept.push({shown:row.shown,order:[],neither:true})
@@ -208,7 +235,7 @@ function load(){
  offlineCopy()
 }
 function statusLine(){
- return el('div',{id:'note',textContent:result.covered+' / '+images.length+' pictures compared here'})
+ return el('div',{id:'note',textContent:result.covered+' / '+result.remaining+' compared · '+discarded.size+' discarded'})
 }
 function stability(){
  const stats=el('div',{className:'stability'})
@@ -221,17 +248,53 @@ function stability(){
 }
 function overviewPage(){
  clear()
- const n=images.length
+ const n=result.remaining
  stage.append(el('section',{className:'card'},
   el('small',{textContent:'STYLE CABIN  /  '+n+' PICTURES'}),
   el('h2',{textContent:'Your ranking'}),
-  statusLine(),el('progress',{max:n,value:result.covered,ariaLabel:'Pictures compared here'}),
-  el('p',{textContent:'Tap your favourite or choose “I like neither” to move both down. Each answer updates your list.'}),
-  btn(historyRows.length?'Continue':'Start ranking',play,'main'),
+  statusLine(),el('progress',{max:n||1,value:result.covered,ariaLabel:'Pictures compared here'}),
+  el('p',{textContent:'Tap your favourite. Swipe left to discard one and give the other the win. “I like neither” discards both. Discards apply to both sets.'}),
+  btn(!result.next.length?'See remaining pictures':historyRows.length?'Continue':'Start ranking',play,'main'),
   btn('Ranked list',listPage),
   stability(),
   el('small',{textContent:seedCount+' earlier comparisons · Saved on this device'}),
   el('small',{textContent:'We start with pictures you’ve seen least, then compare close matches. Positions are estimates. From scratch, a first pass takes '+Math.ceil(n/2)+' picks.'})))
+}
+function swipeLeft(button,discard){
+ let start=null,blockClick=false
+ function clearDrag(){
+  start=null
+  button.classList.remove('dragging','ready')
+  button.style.transform=''
+ }
+ button.onpointerdown=e=>{
+  if(button.disabled||!e.isPrimary||e.button!==0)return
+  blockClick=false
+  start={id:e.pointerId,x:e.clientX,y:e.clientY,limit:Math.max(48,Math.min(90,button.clientWidth*.22))}
+  button.setPointerCapture(e.pointerId)
+ }
+ function moved(e){
+  const x=start.x-e.clientX,y=Math.abs(e.clientY-start.y)
+  if(Math.abs(x)>10||y>10)blockClick=true
+  const left=x>10&&x>1.4*y
+  button.classList.toggle('dragging',left)
+  button.classList.toggle('ready',left&&x>=start.limit)
+  button.style.transform=left?'translateX(-'+Math.min(45,x*.35)+'px)':''
+  return left&&x>=start.limit
+ }
+ button.onpointermove=e=>{if(start?.id===e.pointerId)moved(e)}
+ button.onpointerup=e=>{
+  if(start?.id!==e.pointerId)return
+  const commit=moved(e)
+  clearDrag()
+  if(commit){e.preventDefault();discard()}
+ }
+ button.onlostpointercapture=button.onpointercancel=e=>{
+  if(start?.id===e.pointerId){blockClick=true;clearDrag()}
+ }
+ button.addEventListener('click',e=>{
+  if(blockClick&&e.detail!==0){e.preventDefault();e.stopImmediatePropagation()}
+ },true)
 }
 function play(){
  if(!result.next.length)return listPage()
@@ -258,6 +321,7 @@ function play(){
     for(const button of grid.children)button.disabled=false
    }
   }
+  swipeLeft(b,()=>answer({discarded:id,order:[ids[1-j],id]}))
   b.onclick=()=>answer({order:[id,ids[1-j]]})
   grid.append(b)
   paint(img,id)
@@ -287,6 +351,7 @@ function listPage(){
   box.append(el('figure',{},img,el('figcaption',{},position,el('small',{textContent:evidence}))))
   observer.observe(img)
  })
+ if(!ids.length)box.append(el('p',{textContent:'No pictures left. Undo to restore the last pair.'}))
  stage.append(statusLine(),stability(),el('small',{style:'text-align:center',textContent:'Estimated positions · Ranges show uncertainty'}),box,btn(result.next.length?'Continue ranking':'Overview',result.next.length?play:overviewPage,'main'))
 }
 undo.onclick=()=>{
@@ -294,9 +359,21 @@ undo.onclick=()=>{
  write(key(),historyRows)
  update()
  // Undoing a legacy round reopens its first pair. The rest rejoin the pool.
- result.next=shown.slice(0,2)
+ const pair=shown.filter(id=>!discarded.has(id)).slice(0,2)
+ if(pair.length===2)result.next=pair
  play()
 }
+// Keep open tabs from presenting a picture discarded in a different tab.
+window.addEventListener('storage',event=>{
+ if([key(),key(!enabled),key()+'-shared',key(!enabled)+'-shared'].includes(event.key)&&result){
+  const playing=!!stage.querySelector('#grid'),listing=!!stage.querySelector('#order')
+  historyRows=eligibleRows(stored(key(),[]))
+  update()
+  if(playing)play()
+  else if(listing)listPage()
+  else overviewPage()
+ }
+})
 menu.onclick=()=>panel.showModal()
 shut.onclick=()=>panel.close()
 overview.onclick=()=>{panel.close();overviewPage()}
@@ -310,7 +387,7 @@ adult.onclick=()=>{
 }
 save.onclick=()=>{
  if(download)URL.revokeObjectURL(download)
- const backup={deck:key(),history:historyRows,order:result.list(),model:"adaptive-v2",covered:result.covered,seeds:seedRows}
+ const backup={deck:key(),history:historyRows,order:result.list(),model:"adaptive-v3",discarded:[...discarded],covered:result.covered,seeds:seedRows}
  save.href=download=URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:'application/json'}))
 }
 function addHints(votes){
@@ -329,6 +406,10 @@ restore.onchange=async()=>{
    compute(compatible)
    if(historyRows.length&&!confirm('Replace this set’s ranking with the backup?'))return
    if(Array.isArray(d.seeds))addHints(d.seeds)
+   const local=discards(compatible)
+   const other=discards(stored(key(!enabled),[]))
+   const extra=(Array.isArray(d.discarded)?d.discarded:[]).filter(id=>byId.has(id)&&!local.has(id)&&!other.has(id))
+   write(key()+'-shared',extra)
    historyRows=compatible
    write(key(),historyRows)
   }else throw Error()

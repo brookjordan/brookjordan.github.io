@@ -1,6 +1,6 @@
 // Fit a regularized Bradley-Terry model to the whole history. Refit from
 // scratch so undo, import and reload agree even for inconsistent choices.
-function adaptiveRank(ids,history,hints=new Map(),workflows=new Map()){
+function adaptiveRank(ids,history,hints=new Map(),workflows=new Map(),discarded=new Set()){
  const n=ids.length, index=new Map(ids.map((id,i)=>[id,i]))
  const prior=ids.map(id=>.4*Math.tanh((hints.get(id)||0)/3))
  const mean=prior.slice(), precision=new Float64Array(n), gradient=new Float64Array(n)
@@ -58,7 +58,10 @@ function adaptiveRank(ids,history,hints=new Map(),workflows=new Map()){
   if(max<.0001)break
  }
  const variance=precision.map(x=>1/x)
- const indices=Array.from(index.values())
+ // Keep evidence from the full history, including wins against discarded
+ // opponents. Only surviving pictures enter selection and rank estimates.
+ const indices=Array.from(index.values()).filter(i=>!discarded.has(ids[i]))
+ const remaining=indices.length
  // Stable tie breaking avoids favouring the original file order.
  const tie=ids.map(id=>{
   let h=2166136261
@@ -109,16 +112,16 @@ function adaptiveRank(ids,history,hints=new Map(),workflows=new Map()){
    r.sort((a,b)=>a-b)
    ranges.set(ids[i],[r[12],r[115]])
   })
-  const stability=[10,50,100].filter(k=>k<=n).map(k=>{
+  const stability=[10,50,100].filter(k=>k<=remaining).map(k=>{
    let retained=0
    for(const i of ranked.slice(0,k))for(const rank of positions[i])if(rank<=k)retained++
    return {k,percent:Math.round(100*retained/(samples*k))}
   })
   // Don't assign distinct places to pictures separated only by the tie breaker.
   const places=new Map()
-  for(let first=0;first<n;){
+  for(let first=0;first<remaining;){
    let end=first+1
-   while(end<n&&mean[ranked[first]]-mean[ranked[end]]<1e-8)end++
+   while(end<remaining&&mean[ranked[first]]-mean[ranked[end]]<1e-8)end++
    for(let j=first;j<end;j++)places.set(ids[ranked[j]],{rank:first+1,tied:end>first+1})
    first=end
   }
@@ -126,5 +129,5 @@ function adaptiveRank(ids,history,hints=new Map(),workflows=new Map()){
   return summary
  }
  return {next:choose(),list:()=>ranked.map(i=>ids[i]),estimate,
-  covered:count.filter(x=>x>0).length,counts:new Map(ids.map((id,i)=>[id,count[i]]))}
+  remaining,covered:indices.filter(i=>count[i]>0).length,counts:new Map(ids.map((id,i)=>[id,count[i]]))}
 }
