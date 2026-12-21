@@ -96,6 +96,9 @@ async function getFile(url,run){
 let allowed=new Set([address(dataName)])
 async function read(name){
  const bytes=new Uint8Array(await (await getFile(address(name),revision)).arrayBuffer())
+ return unseal(name,bytes)
+}
+async function unseal(name,bytes){
  return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),additionalData:new TextEncoder().encode(name.replace(/\.bin$/,''))},secret,bytes.slice(12)))
 }
 let urls=[]
@@ -174,11 +177,23 @@ function update(){
  undo.disabled=!historyRows.length
  progress.textContent=historyRows.length+' played'
 }
+// Keep comparisons within this game’s selection. Old three- and four-way
+// rankings can still contribute even if one of their pictures has left.
+function eligibleRows(rows){
+ const kept=[]
+ for(const row of rows){
+  if(row.order.length<2||row.order.length>4||row.order.some(id=>!allIds.has(id)))throw Error('Unknown picture')
+  const order=row.order.filter(id=>byId.has(id))
+  if(order.length>=2)kept.push({shown:row.shown.filter(id=>byId.has(id)),order})
+ }
+ return kept
+}
+let allIds
 function load(){
  images=data.images.filter(i=>enabled||!data.prompts[i.prompt].adult)
  byId=new Map(images.map(i=>[i.id,i]))
  workflows=new Map(images.map(i=>[i.id,i.workflow]))
- historyRows=stored(key(),[])
+ historyRows=eligibleRows(stored(key(),[]))
  seed()
  update()
  adult.textContent='18+ pictures · '+(enabled?'On':'Off')
@@ -298,10 +313,12 @@ restore.onchange=async()=>{
   if(d.deck===store&&Array.isArray(d.votes)){
    addHints(d.votes)
   }else if(d.deck===key()&&Array.isArray(d.history)&&d.history.every(r=>Array.isArray(r.order)&&Array.isArray(r.shown)&&new Set(r.shown).size===r.order.length&&r.shown.length===r.order.length&&r.order.every(id=>r.shown.includes(id)))){
-   compute(d.history)
+   const compatible=eligibleRows(d.history)
+   if(d.history.length&&!compatible.length)throw Error('No remaining comparisons')
+   compute(compatible)
    if(historyRows.length&&!confirm('Replace this set’s ranking with the backup?'))return
    if(Array.isArray(d.seeds))addHints(d.seeds)
-   historyRows=d.history
+   historyRows=compatible
    write(key(),historyRows)
   }else throw Error()
   update()
@@ -314,6 +331,11 @@ async function start(){
  if(!await unlock()){loading.textContent='Open your private Image games link in this browser first, then return and reload.';return}
  cache=await self.caches?.open('cabin-rank-pictures-v1').catch(()=>null)
  data=JSON.parse(new TextDecoder().decode(await read(dataName)))
+ // The encrypted workflow selection belongs to Cabin Rank alone.
+ allIds=new Set(data.images.map(i=>i.id))
+ const selection=Uint8Array.from(atob('rW2mRJ3vm+UbOzwSpBPL521RdwjWuIIULKHoduKDubTBdUznmYN4BjlhxCNiRlnI668Wrp9d4pZ8PdGmYWk42XvVtlEPM/kl8JXNH+lHsZk/oAhstMKktoUNErfKwSMbAtQCFNjJE2AyPSkjuuffU0HGNegLr9aIv8ZsudL2kq0JZwvjj3fJwckXgaao8p3GBPqggdn9M3EbsvssNeC9/+nvDwy/J2Z02NCgb1p08xi3MU2r2MR+SG02RTkuiopiQiAidgnh2+zIEz99f1nibXTQQb1ANW8vYam4iO+hLJqqDxkSqv+uqg6ofgnTpZJhEUNYjvv7NXAv6C4PYQ=='),c=>c.charCodeAt(0))
+ const excluded=new Set(JSON.parse(new TextDecoder().decode(await unseal('rank-scope-v1',selection))))
+ data.images=data.images.filter(i=>!excluded.has(i.workflow))
  await vault('readwrite',k=>k.put(secret,'rank')).catch(()=>{})
  enabled=stored('cabin-rank-enabled',false)===true
  load()
