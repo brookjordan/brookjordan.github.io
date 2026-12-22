@@ -29,7 +29,7 @@ dialog{background:#10161b;color:inherit;border:1px solid #46545f;border-radius:1
 <dialog id=panel><div class=row><strong>Menu</strong><button id=shut>Close</button></div>
 <p id=offline role=status></p>
 <ul id=list></ul>
-<div class=row style="flex-wrap:wrap"><a id=recipes hidden>Recipes</a><button id=adult></button><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-games.json>Export</a></div></dialog>
+<div class=row style="flex-wrap:wrap"><a id=recipes hidden>Recipes</a><a id=gallery href="../gallery/">Gallery</a><button id=adult></button><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-games.json>Export</a></div></dialog>
 <script>
 // The private preview sets plain to true and serves ordinary files. The published page reads encrypted ones.
 const plain=/*PLAIN*/false,host='https://assets.brook.dev/localimagegen/games1/',dataName=/*DATA*/'data-87ee5365a0.bin',store='cabin-games-v1'
@@ -63,7 +63,7 @@ async function unlock(){
  if(token){
   secret=await crypto.subtle.importKey('raw',Uint8Array.from(token.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt'])
   await vault('readwrite',k=>k.put(secret,'deck')).catch(()=>{})
-  recipes.href='../recipes/#'+token;recipes.hidden=false
+  recipes.href='../recipes/#'+token;gallery.href='../gallery/#'+token;recipes.hidden=false
  }else secret=await vault('readonly',k=>k.get('deck')).catch(()=>null)
  return !!secret
 }

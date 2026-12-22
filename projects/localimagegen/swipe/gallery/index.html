@@ -1,0 +1,210 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Cabin Gallery</title><meta name=robots content=noindex><link rel=manifest href="manifest.webmanifest"><link rel=icon href="icon.svg"><meta name=theme-color content="#10161b">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{color-scheme:dark;--ink:#fff7eb;--soft:#b7c5ce;--mint:#53ebb0;--bg:#10161b;--box:#1e262c;--key:#29333b}
+html{scrollbar-gutter:stable}html:has(dialog[open]){overflow:hidden}
+body{margin:auto;max-width:1100px;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui;padding:max(10px,env(safe-area-inset-top)) 12px 40px}
+h1{font:italic bold 22px Georgia;margin:0}h2{font:600 20px/1.2 Georgia;margin:26px 0 4px}h3{font:600 16px/1.3 system-ui;margin:0;overflow-wrap:anywhere}
+small,.soft{color:var(--soft);font-size:13px}p{margin:4px 0}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+button,.link,select,input[type=search]{background:var(--key);border:0;color:inherit;border-radius:11px;font:600 14px system-ui;padding:11px 12px;min-height:44px;text-decoration:none;touch-action:manipulation}
+input[type=search],select{font-weight:400;width:100%;min-width:0;font-size:16px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+#bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0 4px}
+[role=tablist]{display:flex;gap:4px}[role=tab]{flex:1;position:relative;background:none;color:var(--soft);padding:11px 4px}
+[role=tab][aria-selected=true]{color:var(--mint)}[role=tab][aria-selected=true]:after{content:'';position:absolute;inset:auto 8px 0;border-bottom:3px solid var(--mint)}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.check input{width:22px;height:22px;accent-color:var(--mint);margin:0;flex:none}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:6px;margin-top:8px}
+.tile{position:relative;padding:0;border-radius:9px;overflow:hidden;background:var(--box);aspect-ratio:4/5;min-height:0;content-visibility:auto;contain-intrinsic-size:106px 132px}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}.tile img:not([src]){visibility:hidden}
+.tile span{position:absolute;left:5px;bottom:5px;background:#10161bdd;border-radius:7px;padding:1px 7px;font:600 12px/1.5 system-ui}
+.tile.dumped img{opacity:.55}
+.flow{background:var(--box);border-radius:13px;padding:12px;margin-top:8px;display:grid;gap:6px;content-visibility:auto;contain-intrinsic-size:auto 210px}
+.flow dl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0}.flow dl div{min-width:0}dt{color:var(--soft);font-size:12px}dd{margin:0;font-weight:600}
+.tag{display:inline-block;border-radius:7px;padding:1px 8px;font:600 12px/1.6 system-ui;background:var(--key);margin-right:5px}.tag.drop{background:#782d3c}.tag.most{background:#1c5b45}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.tools .wide{grid-column:1/-1}
+dialog{background:var(--bg);color:inherit;border:0;padding:0}dialog::backdrop{background:#000d}
+#view{width:100vw;max-width:760px;height:100dvh;max-height:none;margin:auto;overflow:auto;overscroll-behavior:contain}
+#view .top{position:sticky;top:0;background:var(--bg);padding:8px 10px;z-index:1}#view .body{padding:0 14px 40px}
+#photo{display:block;width:100%;max-height:78dvh;object-fit:contain;background:#0a0e11;min-height:40dvh}
+#facts{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:4px 0}#facts dd{font-weight:400;overflow-wrap:anywhere}#facts dt{font-size:13px;padding-top:1px}
+#view h3{margin:18px 0 2px;color:var(--mint);font-size:14px}#view p,#view li{overflow-wrap:anywhere}#view ul{margin:4px 0;padding-left:18px}
+#menu{border:1px solid #46545f;border-radius:15px;padding:14px;width:min(420px,94vw)}#menu>*{margin:0 0 10px}#menu .link{flex:1;text-align:center}
+#missing{padding-left:18px}#missing li{margin:5px 0;overflow-wrap:anywhere}
+</style>
+<header><h1>Cabin Gallery</h1><button id=more type=button disabled>Menu</button></header>
+<p id=state role=status>Loading…</p>
+<main id=app hidden>
+<div id=bar><div role=tablist aria-label="Gallery views"><button type=button role=tab id=t-favourites aria-selected=true>Favourites</button><button type=button role=tab id=t-workflows aria-selected=false tabindex=-1>Workflows</button><button type=button role=tab id=t-gallery aria-selected=false tabindex=-1>Gallery</button></div>
+<label class=check><input type=checkbox id=ignored><span id=ignoredText>Show ignored pictures</span></label></div>
+<section role=tabpanel id=p-favourites aria-labelledby=t-favourites></section>
+<section role=tabpanel id=p-workflows aria-labelledby=t-workflows hidden></section>
+<section role=tabpanel id=p-gallery aria-labelledby=t-gallery hidden></section>
+</main>
+<dialog id=view aria-labelledby=name><div class="top row"><button type=button id=prev aria-label="Previous picture">←</button><small id=where></small><button type=button id=next aria-label="Next picture">→</button><button type=button id=shut>Close</button></div><img id=photo alt=""><div class=body id=body></div></dialog>
+<dialog id=menu aria-label="Gallery menu"><div class=row><strong>Cabin Gallery</strong><button type=button id=menuShut>Close</button></div>
+<p id=offline class=soft role=status></p>
+<button type=button id=adult style="width:100%"></button>
+<div class=row><a class=link href="../games/">Image games</a><a class=link href="../rank/">Cabin Rank</a><a class=link href="../recipes/">Recipes</a></div></dialog>
+<script>
+const host='https://assets.brook.dev/localimagegen/games1/',dataName='gallery-7022d22d1d.bin',box='cabin-gallery-pictures-v1'
+const $=id=>document.getElementById(id),el=(t,p={},...k)=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n}
+const num=n=>n.toLocaleString('en-GB'),many=(n,w)=>num(n)+' '+w+(n===1?'':'s')
+const keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}},kept=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
+let secret,cache,data,byId,flowById,adultOn=false,showIgnored=false,tab='favourites',run=0
+// The key never leaves this device. It is stored so pages can use it but not read it back.
+const vault=(mode,work)=>new Promise((done,fail)=>{const o=indexedDB.open('image-games',1);o.onupgradeneeded=()=>o.result.createObjectStore('keys');o.onerror=()=>fail(o.error);o.onsuccess=()=>{const t=o.result.transaction('keys',mode),q=work(t.objectStore('keys'));t.oncomplete=()=>{o.result.close();done(q.result)};t.onerror=()=>fail(t.error)}})
+async function unlock(){
+ const token=location.hash.match(/^#([a-f0-9]{64})(?:&|$)/)?.[1]
+ if(token){secret=await crypto.subtle.importKey('raw',Uint8Array.from(token.match(/../g),x=>parseInt(x,16)),'AES-GCM',false,['decrypt']);history.replaceState(null,'',location.pathname);await vault('readwrite',k=>k.put(secret,'gallery')).catch(()=>{})}
+ else for(const name of['gallery','deck','rank'])secret||=await vault('readonly',k=>k.get(name)).catch(()=>null)
+ return !!secret
+}
+const address=n=>host+n,fileOf=i=>i.file.replace(/\.webp$/,'.bin')
+// Pictures the games or Cabin Rank already saved are copied across instead of downloaded again.
+async function getFile(url,save=true){
+ const own=await cache?.match(url);if(own)return own
+ const other=await self.caches?.match(url).catch(()=>null),r=other||await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'})
+ if(!r.ok)throw Error('Unavailable')
+ if(cache&&save)await cache.put(url,r.clone()).catch(()=>{})
+ return r
+}
+async function read(n){const b=new Uint8Array(await(await getFile(address(n))).arrayBuffer());return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12),additionalData:new TextEncoder().encode(n.slice(0,-4))},secret,b.slice(12)))}
+const pictureUrl=async i=>URL.createObjectURL(new Blob([await read(fileOf(i))],{type:'image/webp'}))
+// Pictures load as they come near the screen and are let go once far away, so a phone never holds all of them.
+const near=new IntersectionObserver(es=>es.forEach(async e=>{
+ const img=e.target.firstChild;e.target.near=e.isIntersecting
+ if(!e.isIntersecting){if(img.src){URL.revokeObjectURL(img.src);img.removeAttribute('src')}return}
+ if(img.src||img.busy)return
+ img.busy=true
+ try{const u=await pictureUrl(byId.get(e.target.dataset.id));if(e.target.near&&e.target.isConnected)img.src=u;else URL.revokeObjectURL(u)}catch{e.target.lastChild.textContent='Offline'}
+ img.busy=false
+}),{rootMargin:'900px 0px'})
+const visible=i=>(adultOn||!i.adult)&&(showIgnored||i.state!=='dumped')
+const badge=i=>i.state==='ranked'?'#'+i.rank:i.state==='dumped'?'Ignored':'No rank'
+function tile(i,list){
+ const b=el('button',{type:'button',className:'tile '+i.state},el('img',{alt:''}),el('span',{textContent:badge(i)}))
+ b.dataset.id=i.id;b.setAttribute('aria-label',badge(i)+', '+flowById.get(i.workflow).name);b.onclick=()=>open(i,list);near.observe(b);return b
+}
+const grid=list=>el('div',{className:'grid'},...list.map(i=>tile(i,list)))
+const byRank=(a,b)=>(a.rank??(a.state==='dumped'?1e5:1e4))-(b.rank??(b.state==='dumped'?1e5:1e4))
+const section=(title,note,list)=>list.length?[el('h2',{textContent:title+' · '+num(list.length)}),el('p',{className:'soft',textContent:note}),grid(list)]:[]
+const draw={
+ favourites(p){
+  const of=s=>data.images.filter(i=>i.state===s&&visible(i)).sort(byRank),t=data.totals
+  p.replaceChildren(...section('Your order',`Best first. A rough order: most pictures were compared only two or three times. Numbers are places out of ${num(t.ranked)}. Your separate general-set ranking agrees on only ${t.shared50} of its top 50.`,of('ranked')),
+   ...section('Ignored','You discarded these in Cabin Rank.',of('dumped')),
+   ...section('Not ranked','Their workflows were taken out of Cabin Rank, so these never came up.',of('unranked')))
+ },
+ workflows(p){
+  const rate=f=>f.shown?`${f.picked} of ${f.shown}`:'Not shown'
+  const card=f=>{
+   const pics=data.images.filter(i=>i.workflow===f.id&&visible(i)).sort(byRank)
+   const tags=[f.flag==='drop'?['drop','Could drop']:f.flag==='thin'?['drop','All ignored, little evidence']:f.flag==='out'?['','Not in Cabin Rank']:null,f.most?['most','Used most']:null].filter(Boolean)
+   const b=el('button',{type:'button',textContent:pics.length?'See '+many(pics.length,'picture'):'No pictures to show',disabled:!pics.length,onclick:()=>{pick.flow=f.id;pick.text='';choose('gallery')}})
+   return el('article',{className:'flow'},el('div',{},...tags.map(([c,s])=>el('span',{className:'tag '+c,textContent:s})),el('h3',{textContent:f.name}),el('small',{textContent:f.model===f.name?f.id:f.model})),
+    el('dl',{},...[['Pictures',num(f.n)],['Average',f.average?'#'+f.average+' ('+f.ranked+')':'None'],['Ignored',f.rated?f.dumped+' of '+f.rated:'—'],['Picked',rate(f)]].map(([a,b])=>el('div',{},el('dt',{textContent:a}),el('dd',{textContent:b})))),
+    el('p',{className:'soft',textContent:f.good}),b)
+  }
+  const size=el('select',{ariaLabel:'Which workflows'},...[['3','3 or more pictures'],['1','All '+num(data.workflows.length)],['thin','All ignored, 1 or 2 pictures']].map(([value,textContent])=>el('option',{value,textContent})))
+  const sort=el('select',{ariaLabel:'Order'},...[['score','Best liked'],['worst','Least liked'],['n','Most pictures'],['shown','Most shown in games'],['picked','Most picked in games']].map(([value,textContent])=>el('option',{value,textContent})))
+  const list=el('div'),fill=()=>{
+   const s=sort.value,k=s==='worst'?'score':s,show=data.workflows.filter(f=>size.value==='thin'?f.flag==='thin':f.n>=+size.value)
+   show.sort((a,b)=>k==='score'?(a.score===undefined)-(b.score===undefined)||(s==='worst'?-1:1)*(a.score-b.score)||b.n-a.n:b[k]-a[k]||b.n-a.n)
+   list.replaceChildren(el('p',{className:'soft',textContent:many(show.length,'workflow')}),...show.map(card))
+  }
+  size.onchange=sort.onchange=fill;fill()
+  const drop=data.workflows.filter(f=>f.flag==='drop').sort((a,b)=>b.score-a.score),most=data.workflows.filter(f=>f.most).sort((a,b)=>b.n-a.n),thin=data.workflows.filter(f=>f.flag==='thin').length
+  p.replaceChildren(el('p',{className:'soft',textContent:`“Average” is the average place of its ranked pictures, with how many in brackets. “Picked” is how often it came first when shown in the games; luck alone gives 1 in 4. Counts always cover the full set, ignored and 18+ included. ${data.workflows.filter(f=>f.n===1).length} of ${data.workflows.length} workflows have a single picture, so read those as hints.`}),
+   el('h2',{textContent:'Could be dropped · '+drop.length}),el('p',{className:'soft',textContent:`At least 5 rated pictures, and an average place of 750 or worse out of ${num(data.totals.ranked+data.totals.dumped)} when each ignored one counts as place ${num(data.totals.last)}. Another ${thin} had every picture ignored but have only 1 or 2: too little to be sure.`}),...drop.map(card),
+   el('h2',{textContent:'Used most · '+most.length}),el('p',{className:'soft',textContent:'The workflows behind the most pictures here.'}),...most.map(card),
+   el('h2',{textContent:'All workflows'}),el('p',{className:'soft',textContent:'“Best liked” counts each ignored picture near last place, so a workflow cannot look good by having its misses ignored.'}),el('div',{className:'tools'},size,sort),list,
+   el('h2',{textContent:'Ids with no match · '+data.missing.length}),el('p',{className:'soft',textContent:'These are in your exports but not in the picture list, so there is nothing to show for them. Every id in both Cabin Rank files matched.'}),
+   el('ul',{id:'missing'},...data.missing.map(m=>el('li',{},el('code',{textContent:m.id}),el('br'),el('small',{textContent:[m.where.join(', '),m.workflow,m.why].filter(Boolean).join(' · ')})))))
+ },
+ gallery(p){
+  const find=el('input',{type:'search',placeholder:'Search prompts, topics, models',ariaLabel:'Search pictures',value:pick.text,className:'wide'})
+  const flow=el('select',{ariaLabel:'Workflow'},el('option',{value:'',textContent:'All workflows'}),...[...data.workflows].sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name)).map(f=>el('option',{value:f.id,textContent:f.name+' ('+f.n+')'})));flow.value=pick.flow
+  const topic=el('select',{ariaLabel:'Topic'},el('option',{value:'',textContent:'All topics'}),...Object.keys(data.meaning).sort().map(t=>el('option',{value:t,textContent:t})));topic.value=pick.topic
+  const out=el('div'),fill=()=>{
+   Object.assign(pick,{text:find.value,flow:flow.value,topic:topic.value})
+   const words=pick.text.toLowerCase().split(/\s+/).filter(Boolean)
+   const list=data.images.filter(i=>visible(i)&&(!pick.flow||i.workflow===pick.flow)&&(!pick.topic||i.topics.includes(pick.topic))&&words.every(w=>i.search.includes(w))).sort(byRank)
+   out.replaceChildren(el('p',{className:'soft',role:'status',textContent:list.length?many(list.length,'picture')+', best ranked first':'Nothing matches.'}),grid(list))
+  }
+  let wait;find.oninput=()=>{clearTimeout(wait);wait=setTimeout(fill,200)};flow.onchange=topic.onchange=fill
+  p.replaceChildren(el('div',{className:'tools'},find,flow,topic),out);fill()
+ }
+}
+const pick={text:'',flow:'',topic:''},tabs=['favourites','workflows','gallery'],scrolls={}
+function render(){near.disconnect();document.querySelectorAll('.tile img[src]').forEach(m=>URL.revokeObjectURL(m.src));tabs.forEach(t=>{if(t!==tab)$('p-'+t).replaceChildren()});draw[tab]($('p-'+tab))}
+function choose(t,focus){
+ scrolls[tab]=scrollY;tab=t
+ for(const x of tabs){const on=x===t;$('t-'+x).setAttribute('aria-selected',on);$('t-'+x).tabIndex=on?0:-1;$('p-'+x).hidden=!on}
+ if(focus)$('t-'+t).focus()
+ render();scrollTo(0,t==='gallery'&&!focus?0:scrolls[t]||0)
+}
+tabs.forEach((t,k)=>{const b=$('t-'+t);b.onclick=()=>{if(t!==tab){if(t==='gallery')pick.flow='';choose(t)}};b.onkeydown=e=>{const step={ArrowRight:1,ArrowLeft:-1}[e.key];if(step){e.preventDefault();choose(tabs[(k+step+3)%3],true)}}})
+// One picture, large, with everything known about it.
+let list=[],at=0,photoUrl,turn=0
+const when=s=>new Date(s).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+async function show(){
+ const i=list[at],f=flowById.get(i.workflow),mine=++turn,t=data.totals
+ $('where').textContent=num(at+1)+' of '+num(list.length);$('prev').disabled=!at;$('next').disabled=at===list.length-1
+ $('photo').removeAttribute('src');$('photo').alt='Loading picture';if(photoUrl)URL.revokeObjectURL(photoUrl);photoUrl=null
+ const rank=i.state==='ranked'?`#${i.rank} of ${num(t.ranked)}`:i.state==='dumped'?'Ignored: you discarded it in Cabin Rank':'Not ranked: its workflow was taken out of Cabin Rank'
+ const played=(i.answers||[]).map(a=>el('li',{},a.game+(a.topic?', “'+a.topic+'”':'')+': '+a.result+(a.reason?'. Reason: '+a.reason:''),' ',el('small',{textContent:when(a.at)})))
+ $('body').replaceChildren(el('h2',{id:'name',textContent:rank}),
+  ...(i.general?[el('p',{className:'soft',textContent:`#${i.general} of ${num(t.general)} in the general set`})]:[]),
+  ...(i.duels?[el('p',{className:'soft',textContent:`Compared ${many(i.duels[0],'time')} in Cabin Rank, picked ${i.duels[1]}`})]:[]),
+  el('h3',{textContent:'Workflow'}),el('p',{},f.name+(f.model===f.name?'':' · '+f.model)),el('small',{textContent:i.source}),
+  el('h3',{textContent:'Meant to show'}),...(i.aim?[el('p',{textContent:i.aim})]:[]),...(i.topics.length?[el('ul',{},...i.topics.map(x=>el('li',{},x+(data.meaning[x]?': ':''),el('small',{textContent:data.meaning[x]||''}))))]:[]),
+  el('h3',{textContent:'Your answers in the games'}),played.length?el('ul',{},...played):el('p',{className:'soft',textContent:'It has not come up in the games.'}),
+  el('h3',{textContent:'Prompt'}),el('p',{textContent:i.prompt}),
+  el('h3',{textContent:'Setup'}),el('dl',{id:'facts'},...i.setup.flatMap(([a,b])=>[el('dt',{textContent:a}),el('dd',{textContent:b})])),
+  el('p',{},el('small',{textContent:i.id})),...(i.link?[el('a',{className:'link',href:i.link,target:'_blank',rel:'noreferrer noopener',textContent:'Open the original (needs a connection)'})]:[]))
+ $('view').scrollTop=0
+ try{const u=await pictureUrl(i);if(mine===turn&&$('view').open){photoUrl=u;$('photo').src=u;$('photo').alt=f.name+' picture, '+rank}else URL.revokeObjectURL(u)}catch{if(mine===turn)$('photo').alt='Reconnect to load this picture'}
+}
+function open(i,from){list=from;at=from.indexOf(i);$('view').showModal();show()}
+const go=n=>{if(list[at+n]){at+=n;show()}}
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('shut').onclick=()=>$('view').close()
+$('view').onclose=()=>{turn++;if(photoUrl){URL.revokeObjectURL(photoUrl);photoUrl=null}$('photo').removeAttribute('src');$('body').replaceChildren()}
+$('view').onkeydown=e=>{if(e.key==='ArrowLeft')go(-1);if(e.key==='ArrowRight')go(1)}
+let touch;$('photo').ontouchstart=e=>{touch=e.touches.length===1?[e.touches[0].clientX,e.touches[0].clientY]:null}
+$('photo').ontouchend=e=>{if(!touch||visualViewport?.scale>1)return;const x=e.changedTouches[0].clientX-touch[0],y=e.changedTouches[0].clientY-touch[1];if(Math.abs(x)>60&&Math.abs(x)>2*Math.abs(y))go(x<0?1:-1)}
+function controls(){
+ const n=data.images.filter(i=>i.state==='dumped'&&(adultOn||!i.adult)).length,hid=data.images.filter(i=>i.adult).length
+ $('ignored').checked=showIgnored;$('ignoredText').textContent=`Show ignored pictures (${num(n)})`
+ $('adult').textContent='18+ pictures: '+(adultOn?'on':'off');$('adult').setAttribute('aria-pressed',adultOn)
+ $('state').textContent=adultOn?'':`${num(hid)} 18+ pictures are off. Turn them on in Menu.`;$('state').hidden=adultOn
+}
+$('ignored').onchange=()=>{showIgnored=$('ignored').checked;keep('cabin-gallery-ignored',showIgnored);render()}
+$('adult').onclick=()=>{if(!adultOn&&!confirm('Only continue if you are 18 or older and in private. Show 18+ pictures?'))return;adultOn=!adultOn;keep('cabin-gallery-adult',adultOn);controls();render();saveAll()}
+$('more').onclick=()=>$('menu').showModal();$('menuShut').onclick=()=>$('menu').close()
+// Save every picture as its own file. With 18+ off, saved 18+ pictures are removed.
+async function saveAll(){
+ const mine=++run,want=new Set([address(dataName),...data.images.filter(i=>adultOn||!i.adult).map(i=>address(fileOf(i)))]),say=t=>{if(mine===run)$('offline').textContent=t}
+ say('Checking saved pictures…')
+ try{
+  if(!cache||!navigator.serviceWorker)throw Error()
+  await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;navigator.storage?.persist?.().catch(()=>{})
+  const saved=(await cache.keys()).map(r=>r.url);for(const u of saved)if(!want.has(u))await cache.delete(u)
+  const have=new Set(saved),todo=[...want].filter(u=>!have.has(u));let n=want.size-todo.length
+  await Promise.all(Array.from({length:5},async()=>{while(mine===run&&todo.length){const u=todo.pop();try{await getFile(u);if(mine!==run)return;if(await cache.match(u))n++}catch{}say('Saving for offline: '+num(n)+' of '+num(want.size))}}))
+  say(n===want.size?'✓ Works offline. '+num(want.size-1)+' pictures saved.':'Not everything is saved. Reconnect or free some space, then reload.')
+ }catch{say('Offline storage is not available in this browser.')}
+}
+async function start(){
+ if(!await unlock()){$('state').textContent='Open your private Image games link in this browser first, then come back and reload.';return}
+ cache=await self.caches?.open(box).catch(()=>null)
+ data=JSON.parse(new TextDecoder().decode(await read(dataName)))
+ byId=new Map(data.images.map(i=>[i.id,i]));flowById=new Map(data.workflows.map(f=>[f.id,f]))
+ for(const i of data.images){const f=flowById.get(i.workflow);i.search=[i.id,i.prompt,i.topics.join(' '),i.aim||'',f.name,f.model].join(' ').toLowerCase()}
+ showIgnored=kept('cabin-gallery-ignored',false)===true
+ // Follows your Cabin Rank choice the first time, then keeps its own.
+ adultOn=kept('cabin-gallery-adult',kept('cabin-rank-enabled',false))===true
+ $('more').disabled=false;$('app').hidden=false;controls();render();saveAll()
+}
+start().catch(()=>{$('state').textContent='Could not open the gallery. Reconnect, check your private link and reload.'})
+</script></html>
