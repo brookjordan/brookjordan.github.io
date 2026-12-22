@@ -5,7 +5,7 @@ body{margin:auto;max-width:620px;background:#10161b;color:#fff7eb;font:15px/1.4 
 header,.row{display:flex;align-items:center;justify-content:space-between;gap:6px}
 h1{font:italic bold 20px Georgia;margin:0}small{color:#b7c5ce}
 button,a,label{background:#29333b;border:0;color:inherit;border-radius:11px;font:600 14px system-ui;padding:12px 10px;min-height:44px;text-decoration:none;text-align:center;touch-action:manipulation}
-button.main{background:#53ebb0;color:#10161b;font-size:17px}button:disabled{opacity:.4}
+button.main,a.main{background:#53ebb0;color:#10161b;font-size:17px}button:disabled{opacity:.4}
 :focus-visible,label:focus-within{outline:3px solid #fff7eb;outline-offset:2px}
 main{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .card{margin:auto;text-align:center;display:grid;gap:16px;justify-items:center;max-width:430px}
@@ -29,10 +29,13 @@ dialog{background:#10161b;color:inherit;border:1px solid #46545f;border-radius:1
 <dialog id=panel><div class=row><strong>Menu</strong><button id=shut>Close</button></div>
 <p id=offline role=status></p>
 <ul id=list></ul>
-<div class=row style="flex-wrap:wrap"><a id=recipes hidden>Recipes</a><a id=gallery href="../gallery/">Gallery</a><button id=adult></button><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save download=cabin-games.json>Export</a></div></dialog>
+<div class=row style="flex-wrap:wrap"><a id=recipes hidden>Recipes</a><a id=gallery href="../gallery/">Gallery</a><button id=adult></button><label>Import<input id=restore type=file accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0"></label><a id=save>Export</a><button id=fresh>Start fresh</button></div><div id=rounds class=row style="flex-wrap:wrap"></div></dialog>
+<dialog id=clearing aria-labelledby=clearTitle><strong id=clearTitle>Start fresh</strong><p id=clearText></p><div class=row style="flex-wrap:wrap"><a id=clearSave>1. Export</a><button id=clear>2. Clear answers</button><button id=keepAll>Cancel</button></div></dialog>
 <script>
 // The private preview sets plain to true and serves ordinary files. The published page reads encrypted ones.
-const plain=/*PLAIN*/false,host='https://assets.brook.dev/localimagegen/games1/',dataName=/*DATA*/'data-680e297a63.bin',store='cabin-games-v1'
+const plain=/*PLAIN*/false,host='https://assets.brook.dev/localimagegen/games1/',dataName=/*DATA*/'data-680e297a63.bin'
+// ?round=NAME is a test round on its own page: only its pictures, its own answers and its own export.
+const roundName=new URLSearchParams(location.search).get('round')?.match(/^[\w-]+$/)?.[0]||'',store=roundName?'cabin-round-'+roundName:'cabin-games-v1'
 // kind: pick = choose one of four, judge = answer about one image, keep = choose any of four seeds.
 const GAMES={
  test:{title:'Workflow test',say:'Made on your Mac by the bot’s own workflows: same request, same seed, four workflows. Tap them in order, best first. These answers help choose what the bot uses.',ask:'Which would you want the bot to send?',kind:'pick',n:12,text:1},
@@ -49,10 +52,11 @@ const GAMES={
  sign:{title:'Read the sign',say:'The picture should contain some exact words. Check the spelling.',ask:'Is the writing right?',kind:'judge',quick:1,n:8,text:1,answers:['Exact','One typo','Wrong']},
  act:{title:'Act check',say:'Adults only. Does the picture show what was asked, with bodies that make sense? Each render used its own random seed.',ask:'Does it show what was asked?',kind:'judge',n:6,text:1,adult:1,answers:['Yes','Wrong act','Bad anatomy']}
 }
+if(roundName)for(const g of Object.keys(GAMES))if(g!=='test')delete GAMES[g]
 const REASONS=['Ignored prompt','Anatomy','Wrong style','Colour','Ugly','Artefacts']
-let data={prompts:{},images:[],concepts:[]},votes=[],adultOn=false,last='',local=true,round=null,timer,now=null,trail=[],joined=[]
-try{const s=JSON.parse(localStorage.getItem(store)||'{}');votes=s.votes||[];adultOn=!!s.adult;last=s.last||'';now=s.now||null;joined=s.joined||[]}catch{local=false}
-const persist=()=>{try{localStorage.setItem(store,JSON.stringify({votes,adult:adultOn,last,now,joined}))}catch{local=false}}
+let data={prompts:{},images:[],concepts:[]},votes=[],adultOn=false,last='',local=true,round=null,timer,now=null,trail=[],joined=[],hidden=[]
+try{const s=JSON.parse(localStorage.getItem(store)||'{}');votes=s.votes||[];adultOn=!!s.adult;last=s.last||'';now=s.now||null;joined=s.joined||[];hidden=s.hidden||[]}catch{local=false}
+const persist=()=>{try{localStorage.setItem(store,JSON.stringify({votes,adult:adultOn,last,now,joined,hidden}))}catch{local=false}}
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n}
 const shuffle=a=>{for(let i=a.length;i>1;){const j=Math.floor(Math.random()*i--);[a[i],a[j]]=[a[j],a[i]]}return a}
 const btn=(text,onclick,cls='')=>el('button',{textContent:text,onclick,className:cls})
@@ -86,19 +90,20 @@ async function paint(img,i){
 }
 const show=(...kids)=>{clearTimeout(timer);const old=shown;shown=urls;old.forEach(u=>URL.revokeObjectURL(u));stage.className='';stage.replaceChildren(...kids);undo.disabled=!votes.length}
 
+const brokenIds=()=>votes.filter(v=>v.answer==='broken').flatMap(v=>v.broken)
 // What each game can be played with. Broken images are left out everywhere.
 function sources(g){
- const game=GAMES[g],broken=new Set(votes.filter(v=>v.answer==='broken').flatMap(v=>v.broken)),groups=new Map()
+ const game=GAMES[g],broken=new Set([...hidden,...brokenIds()]),groups=new Map()
  for(const i of data.images){
   const p=data.prompts[i.prompt]
-  if(broken.has(i.id)||!p.games.includes(g)||(p.adult||game.adult)&&!adultOn)continue
+  if((p.round||'')!==roundName||broken.has(i.id)||!p.games.includes(g)||(p.adult||game.adult)&&!adultOn)continue
   const key=game.kind==='judge'?i.id:game.kind==='keep'?i.prompt+'|'+i.workflow:i.prompt+'|'+i.seed
   if(!groups.has(key))groups.set(key,{key,prompt:i.prompt,seed:i.seed,images:[]})
   const list=groups.get(key).images
   if(game.kind!=='pick'||!list.some(x=>x.workflow===i.workflow))list.push(i)
  }
  // Pictures whose own prompts all asked for the same thing, whatever else was in them.
- if(game.kind==='pick'){
+ if(game.kind==='pick'&&!roundName){
   const byId=new Map(data.images.map(i=>[i.id,i]))
   for(const c of data.concepts||[])if(c.games.includes(g)){
    const images=c.images.filter(id=>!game.crop||c.zones?.[id]).map(id=>byId.get(id)).filter(i=>i&&!broken.has(i.id)&&(!data.prompts[i.prompt].adult||adultOn))
@@ -124,13 +129,14 @@ function nextGame(){
 }
 function intro(g=nextGame(),again=0){
  now=null
- title.textContent='Image games';progress.textContent=votes.length?votes.length.toLocaleString('en-GB')+' answers':''
+ if(roundName&&!unanswered().length)return roundOver()
+ title.textContent=roundName?GAMES.test.title:'Image games';progress.textContent=votes.length?votes.length.toLocaleString('en-GB')+' answers':''
  if(!g)return show(el('div',{className:'card'},el('p',{textContent:'No images to play with yet.'})))
  const game=GAMES[g],s=sources(g),sample=s[Math.floor(Math.random()*s.length)].images.slice(0,game.kind==='judge'?1:4)
  last=g;persist();urls=[]
  show(el('div',{className:'card'},el('h2',{textContent:game.title}),el('p',{textContent:game.say}),
   el('div',{className:'thumbs'},...sample.map(i=>{const m=el('img',{alt:''});paint(m,i);return m})),
-  el('div',{className:'row'},btn('Skip',()=>intro()),btn('Go',()=>go(g,again),'main'))))
+  el('div',{className:'row'},...(roundName?[]:[btn('Skip',()=>intro())]),btn('Go',()=>go(g,again),'main'))))
 }
 function go(g,again){
  round={g,again,at:0,total:0,used:new Set()}
@@ -138,11 +144,19 @@ function go(g,again){
  if(!GAMES[g].quick)return screen()
  let n=3;const tick=()=>{if(!n)return screen();show(el('div',{id:'big',textContent:n--}));timer=setTimeout(tick,650)};tick()
 }
-const plan=g=>GAMES[g].kind==='pick'?GAMES[g].n:Math.min(GAMES[g].n,sources(g).length)
+// A test round asks each question once.
+const unanswered=()=>{const done=new Set(votes.map(v=>v.source));return sources('test').filter(s=>!done.has(s.key))}
+function roundOver(){
+ now=null;persist();title.textContent=GAMES.test.title;progress.textContent=votes.length+' answers'
+ const adultLeft=!adultOn&&data.images.some(i=>{const p=data.prompts[i.prompt];return p.round===roundName&&p.adult})
+ const text=adultLeft?(votes.length?'The rest of this round is 18+. ':'This round is 18+. ')+'Turn on 18+ pictures in the menu to play it.':votes.length?'Export your answers. The file holds only this round.':'There is no test round here.'
+ show(el('div',{className:'card'},el('h2',{textContent:votes.length&&!adultLeft?'Round done':GAMES.test.title}),el('p',{textContent:text}),el('div',{className:'row'},...(votes.length?[exportLink('main')]:[]),el('a',{textContent:'All games',href:'./'}))))
+}
+const plan=g=>roundName?unanswered().length:GAMES[g].kind==='pick'?GAMES[g].n:Math.min(GAMES[g].n,sources(g).length)
 function choose(){
  const game=GAMES[round.g],mine=votes.filter(v=>v.game===round.g),seen=count(mine,v=>[v.source]),shown=count(mine,v=>v.images.map(i=>i.id))
  const least=(list,f)=>shuffle([...list]).sort((a,b)=>f(a)-f(b))
- let list=sources(round.g)
+ let list=roundName?unanswered():sources(round.g)
  if(game.kind!=='pick')list=list.filter(s=>!round.used.has(s.key))
  if(!list.length)return null
  // The least seen set first, then the least seen images inside it. A comparison never shows the same workflow or the
@@ -229,6 +243,7 @@ undo.onclick=()=>{
  persist();item&&(adultOn||!item.images.some(i=>data.prompts[i.prompt].adult))?screen(item):intro()
 }
 function finish(){
+ if(roundName)return roundOver()
  now=null;persist()
  const {g,again}=round;progress.textContent=votes.length.toLocaleString('en-GB')+' answers'
  const more=again<1&&(GAMES[g].kind==='pick'||sources(g).length)
@@ -237,11 +252,25 @@ function finish(){
 }
 function drawMenu(){
  list.replaceChildren(...Object.entries(GAMES).filter(([g,x])=>!x.adult||adultOn&&sources(g).length).map(([g,x])=>{const n=votes.filter(v=>v.game===g).length,ok=sources(g).length;return el('li',{},el('span',{textContent:x.title}),el('small',{textContent:ok?n+' answers':'waiting for test images'}))}))
+ fresh.disabled=!votes.length
+ rounds.replaceChildren(...(roundName?[el('a',{textContent:'All games',href:'./'})]:Object.entries(data.rounds||{}).map(([id,x])=>el('a',{textContent:x.title,href:'?round='+id}))))
  adult.textContent='18+ pictures: '+(adultOn?'on':'off');adult.setAttribute('aria-pressed',adultOn)
 }
 menu.onclick=()=>{drawMenu();panel.showModal()};shut.onclick=()=>panel.close()
 adult.onclick=()=>{if(adultOn||confirm('Add your 18+ pictures to the games? Only continue if you are 18 or older and in private.')){adultOn=!adultOn;now=null;persist();drawMenu();intro();keepOffline()}}
-save.onclick=()=>{save.href=URL.createObjectURL(new Blob([JSON.stringify({deck:store,votes})],{type:'application/json'}))}
+const saveTo=a=>{a.download=store+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify({deck:store,...(roundName?{round:roundName}:{}),votes})],{type:'application/json'}))}
+const exportLink=cls=>{const a=el('a',{textContent:'Export',className:cls,href:'#'});a.onclick=()=>saveTo(a);return a}
+save.href='#';save.onclick=()=>saveTo(save)
+// Start fresh: export, then clear, then confirm. Broken pictures stay hidden.
+let sure=false
+const drawClear=(text,saved)=>{clearText.textContent=text;clear.disabled=!saved;clear.textContent=sure?'Yes, clear '+votes.length+' answers':'2. Clear answers'}
+fresh.onclick=()=>{sure=false;panel.close();clearSave.href='#';drawClear('You have '+votes.length+' answers '+(roundName?'in this round':'in the games')+'. Export them first, then clear them from this device.',false);clearing.showModal()}
+clearSave.onclick=()=>{saveTo(clearSave);sure=false;drawClear('Check that the file has been saved before you clear.',true)}
+clear.onclick=()=>{
+ if(!sure){sure=true;return drawClear('This cannot be undone here. You can bring the answers back with Import and the file you saved.',true)}
+ hidden=[...new Set([...hidden,...brokenIds()])];votes=[];trail=[];now=null;last='';persist();clearing.close();intro()
+}
+keepAll.onclick=()=>clearing.close()
 restore.onchange=async()=>{
  try{
   const d=JSON.parse(await restore.files[0].text())
@@ -256,12 +285,12 @@ function merge(list){
  votes.push(...good);votes.sort((a,b)=>a.at<b.at?-1:1);persist();return good.length
 }
 function adopt(){
- const m=location.hash.match(/(?:^#|&)votes=(.+)$/)
+ const m=!roundName&&location.hash.match(/(?:^#|&)votes=(.+)$/)
  if(m){history.replaceState(null,'',location.pathname+(location.hash.match(/^#[a-f0-9]{64}/)?.[0]||''));try{merge(JSON.parse(decodeURIComponent(m[1])))}catch{}}
- if(data.prior&&!joined.includes(data.prior.name)){merge(data.prior.votes);joined.push(data.prior.name);persist()}
+ if(!roundName&&data.prior&&!joined.includes(data.prior.name)){merge(data.prior.votes);joined.push(data.prior.name);persist()}
 }
 // 18+ pictures are only saved while the switch is on, and are removed when it goes off.
-const inUse=()=>data.images.filter(i=>adultOn||!data.prompts[i.prompt].adult)
+const inUse=()=>data.images.filter(i=>{const p=data.prompts[i.prompt];return(adultOn||!p.adult)&&(!roundName||p.round===roundName)})
 let run=0
 async function keepOffline(){
  const me=++run
@@ -269,7 +298,8 @@ async function keepOffline(){
  try{
   await navigator.serviceWorker.register('./sw.js')
   const cache=await caches.open('image-games-pictures'),want=new Set([...inUse().map(i=>address(fileOf(i))),...(plain?[]:[address(dataName)])]),have=new Set((await cache.keys()).map(k=>k.url))
-  for(const u of have)if(!want.has(u)&&!u.includes('/recipes-'))await cache.delete(u)
+  // A round page shares the saved pictures with the games, so only the games page tidies them.
+  if(!roundName)for(const u of have)if(!want.has(u)&&!u.includes('/recipes-'))await cache.delete(u)
   const todo=[...want].filter(u=>!have.has(u));let n=want.size-todo.length,failed=0
   const tell=()=>{if(me===run)offline.textContent=n===want.size?'✓ Works offline · '+inUse().length+' pictures saved':'Saving for offline · '+n+' / '+want.size+(failed?' · reconnect to finish':'')};tell()
   await Promise.all([1,2,3].map(async()=>{while(todo.length&&me===run){const u=todo.pop();try{await cache.add(new Request(u,plain?{}:{credentials:'omit',referrerPolicy:'no-referrer'}));n++}catch{failed++}tell()}}))
@@ -280,6 +310,7 @@ const direct=new URLSearchParams(location.search).get('play')
 async function start(){
  if(plain){const r=await fetch('games.json');if(!r.ok)throw Error('games.json');data=await r.json()}
  else{if(!await unlock()){loading.textContent='Open your private games link.';return}data=JSON.parse(new TextDecoder().decode(await read(dataName)))}
+ if(roundName){GAMES.test.title=data.rounds?.[roundName]?.title||'Test round '+roundName;document.title=GAMES.test.title}
  adopt()
  const item=now?.item&&rebuild(now.item)
  if(direct&&Object.hasOwn(GAMES,direct)&&sources(direct).length&&now?.round?.g!==direct){history.replaceState(null,'',location.pathname);intro(direct)}
