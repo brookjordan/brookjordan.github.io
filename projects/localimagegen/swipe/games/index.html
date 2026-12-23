@@ -34,7 +34,7 @@ dialog{background:#10161b;color:inherit;border:1px solid #46545f;border-radius:1
 <dialog id=clearing aria-labelledby=clearTitle><strong id=clearTitle>Start fresh</strong><p id=clearText></p><div class=row style="flex-wrap:wrap"><a id=clearSave>1. Export</a><button id=clear>2. Clear answers</button><button id=keepAll>Cancel</button></div></dialog>
 <script>
 // The private preview sets plain to true and serves ordinary files. The published page reads encrypted ones.
-const plain=/*PLAIN*/false,host='https://assets.brook.dev/localimagegen/games1/',dataName=/*DATA*/'data-e0d2c31a8d.bin'
+const plain=/*PLAIN*/false,host='https://assets.brook.dev/localimagegen/games1/',dataName=/*DATA*/'data-30b30c297c.bin'
 // ?round=NAME is a test round on its own page: only its pictures, its own answers and its own export.
 const roundName=new URLSearchParams(location.search).get('round')?.match(/^[\w-]+$/)?.[0]||'',store=roundName?'cabin-round-'+roundName:'cabin-games-v1'
 // kind: pick = choose one of four, judge = answer about one image, keep = choose any of four seeds.
