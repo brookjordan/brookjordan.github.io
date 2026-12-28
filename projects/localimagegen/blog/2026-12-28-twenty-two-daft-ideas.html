@@ -830,7 +830,7 @@ a:hover {
 </tr>
 </thead>
 <tbody><tr>
-<td><code>intimate_mood</code></td>
+<td><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a></td>
 <td><code>Krea2RedMix3.0-int8_convrot-ComfyUI</code></td>
 <td>er_sde / simple</td>
 <td align="right">8</td>
@@ -839,7 +839,7 @@ a:hover {
 <td>1152x896</td>
 </tr>
 <tr>
-<td><code>anime_character_design</code></td>
+<td><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/da2943e853/anime_character_design.json"><code>anime_character_design</code></a></td>
 <td><code>qwen_image_2.1_int8_convrot</code></td>
 <td>euler / simple</td>
 <td align="right">40</td>
@@ -848,7 +848,7 @@ a:hover {
 <td>960x1280</td>
 </tr>
 <tr>
-<td><code>dramatic_mood</code></td>
+<td><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/de9c6af9fc/dramatic_mood.json"><code>dramatic_mood</code></a></td>
 <td><code>unrealvisionKrea2_int8_convrot_turbo</code></td>
 <td>euler / beta</td>
 <td align="right">12</td>
@@ -857,7 +857,7 @@ a:hover {
 <td>1040x1520</td>
 </tr>
 <tr>
-<td><code>amber_and_blue_contrast</code></td>
+<td><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/a836157740/amber_and_blue_contrast.json"><code>amber_and_blue_contrast</code></a></td>
 <td><code>SICK_OLLIE_Krea2-int8_convrot</code></td>
 <td>euler / simple</td>
 <td align="right">8</td>
@@ -866,7 +866,7 @@ a:hover {
 <td>960x1280</td>
 </tr>
 <tr>
-<td><code>cel_shading</code></td>
+<td><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/2f3aba4b04/cel_shading.json"><code>cel_shading</code></a></td>
 <td><code>BSS_DesireX3_INT8_ConvRot</code></td>
 <td>euler / simple</td>
 <td align="right">8</td>
@@ -875,7 +875,7 @@ a:hover {
 <td>832x1248</td>
 </tr>
 <tr>
-<td><code>cinematic_composition</code></td>
+<td><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/70d37400a1/cinematic_composition.json"><code>cinematic_composition</code></a></td>
 <td><code>VXP_Krea2_B031_INT8</code></td>
 <td>euler / simple</td>
 <td align="right">10</td>
@@ -884,7 +884,7 @@ a:hover {
 <td>1680x944</td>
 </tr>
 <tr>
-<td><code>photorealistic</code></td>
+<td><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/ef3b160b3c/photorealistic.json"><code>photorealistic</code></a></td>
 <td><code>kroma-v0.3.1-turbo-opd-W8A8</code> plus LoRA <code>RealisticSnapshotKrea2V2</code> at 1.25</td>
 <td>euler / simple</td>
 <td align="right">12</td>
@@ -893,7 +893,7 @@ a:hover {
 <td>928x1152</td>
 </tr>
 <tr>
-<td><code>detailed_anime</code></td>
+<td><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/6dae3f4842/detailed_anime.json"><code>detailed_anime</code></a></td>
 <td><code>anima-turbo-v1.2b</code></td>
 <td>er_sde / sgm_uniform</td>
 <td align="right">8</td>
@@ -904,76 +904,147 @@ a:hover {
 </tbody></table>
 </div><!-- claim-check: shift is ComfyUI's built-in default per model family, read from comfy/supported_models.py on 28 December 2026; no winning graph sets one --><p>Nobody set a shift, so those numbers are the defaults ComfyUI uses for each model family. The 3.0 is on a different scale from the others, so please resist lining them up and gasping. <!-- claim-check: ModelSamplingFlux and ModelSamplingDiscreteFlow in comfy/model_sampling.py --></p>
 <p>Times include loading the model if it had to be fetched, which is why the same workflow can take 40 seconds on one picture and 101 on another.</p>
+<h2>Have a go yourself</h2>
+<p>Every workflow name on this page is a link to the full ComfyUI file. Save it, drag it onto the ComfyUI canvas, and it opens with the prompt, seed and settings from one of the pictures below. Swap in your own daft idea and press Run.</p>
+<p>There&#39;s a note inside each file saying which models it needs and where to get them. Every node comes with ComfyUI; we ran version 0.48.0. They are big downloads, and some of the model pages on Civitai are for adults or want you to log in.</p>
+<!-- claim-check: each file loaded in ComfyUI 0.48.0 on 28 December 2026 and its graph matched the one embedded in the picture; model file names and sizes compared with Civitai and Hugging Face the same day --><p>Three models won&#39;t match ours exactly. Our int8 builds of RedMix 3.0 and UnrealVision Krea 2 aren&#39;t on their pages, so the note names the closest one to use. The <code>BSS_DesireX3</code> file has the same name as ours and a slightly different size. Expect a cousin of our picture from those, not a twin.</p>
 <h2>The gallery</h2>
+<p>The full prompt is under each picture, exactly as it was sent.</p>
 <h3>The sock tornado</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/dfc4b286a6/sock-tornado.webp" alt="An oil painting of a tornado made of socks pouring out of a tumble dryer in a wheat field"></p>
-<p><strong><code>cel_shading</code></strong>, 50 seconds. <code>BSS_DesireX3_INT8_ConvRot</code>, euler / simple, 8 steps, CFG 1, shift 1.15, 832x1248.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/2f3aba4b04/cel_shading.json"><code>cel_shading</code></a></strong>, 50 seconds. <code>BSS_DesireX3_INT8_ConvRot</code>, euler / simple, 8 steps, CFG 1, shift 1.15, 832x1248.</p>
+<blockquote>
+<p>An oil painting in the style of 1930s American rural landscape painting, with rounded hills and thick visible brushstrokes. A towering tornado made of thousands of odd socks twists across a golden wheat prairie: striped, spotted, woollen and frilly socks in every colour spin in a tight funnel and scatter from its top into a bruised green and purple sky. In the foreground a single old white tumble dryer stands alone in the wheat with its round door hanging open, and a stream of socks is being pulled out of it and up into the funnel. The wheat bends flat towards the storm. A band of clear yellow light lies along the horizon beneath the clouds. Wide view from a low hill, grand and serious in mood.</p>
+</blockquote>
 <h3>The giraffe in the lift</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/f0e256828c/sketch-giraffe-lift.webp" alt="A blue ballpoint sketch of a giraffe crammed into a small lift, across two sketchbook pages with a coffee ring"></p>
-<p><strong><code>intimate_mood</code></strong>, 40 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a></strong>, 40 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<blockquote>
+<p>A page from a sketchbook, drawn in blue ballpoint pen with loose graphite construction lines left showing. A full-grown giraffe is folded into a very small old-fashioned lift with an open folding metal gate. Its back is pressed against the ceiling, its four long legs are bent double with the knees up beside its ears, and its neck bends down to the floor, loops around its own front legs and comes back up so that its face peers out through the gate at eye level. Its expression is polite and embarrassed, and it looks straight at the viewer. Dense cross-hatching fills the shadows inside the lift and the rest of the cream page is left blank, apart from one ring-shaped coffee stain in the lower corner. Seen from the front.</p>
+</blockquote>
 <h3>The frog tower</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/a4664d58fb/ukiyoe-frog-tower.webp" alt="A woodblock-style print of seven frogs balanced on a unicycle on a tightrope over a waterfall"></p>
-<p><strong><code>dramatic_mood</code></strong>, 205 seconds. <code>unrealvisionKrea2_int8_convrot_turbo</code>, euler / beta, 12 steps, CFG 1, shift 1.15, 1040x1520.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/de9c6af9fc/dramatic_mood.json"><code>dramatic_mood</code></a></strong>, 205 seconds. <code>unrealvisionKrea2_int8_convrot_turbo</code>, euler / beta, 12 steps, CFG 1, shift 1.15, 1040x1520.</p>
+<blockquote>
+<p>A Japanese woodblock print in the Edo period style, with fine black key lines, flat mineral colours and visible wood grain. Seven green frogs balance in an acrobatic tower on one wooden unicycle, riding along a tight rope stretched between two pine trees over a waterfall. The bottom frog pedals with its legs wide apart. Two frogs stand on its shoulders, one on each side, with their arms linked. Above them a frog does a one-handed handstand, another hangs upside down from its foot by its toes, and a sixth juggles three persimmons. The smallest frog stands on top on one leg, holding an open paper fan, with a completely calm expression. Pale indigo mist, soft pink sky, side view with the whole tower visible.</p>
+</blockquote>
 <h3>The chrome hippo</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/6ae745da05/chrome-hippo-pool.webp" alt="A mirror-polished chrome hippo with a yellow ring round its neck, roaring in a tiled swimming pool"></p>
-<p><strong><code>cinematic_composition</code></strong>, 165 seconds. <code>VXP_Krea2_B031_INT8</code>, euler / simple, 10 steps, CFG 1, shift 1.15, 1680x944.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/70d37400a1/cinematic_composition.json"><code>cinematic_composition</code></a></strong>, 165 seconds. <code>VXP_Krea2_B031_INT8</code>, euler / simple, 10 steps, CFG 1, shift 1.15, 1680x944.</p>
+<blockquote>
+<p>A life-size hippopotamus made of flawless mirror-polished chrome stands in the deep end of an empty outdoor swimming pool lined with small turquoise tiles. Its curved body reflects the whole pool: the tile grid bends into swirling lines across its belly, the metal ladder stretches around its shoulder, and the bright midday sky and one white cloud wrap over its back. Its mouth is wide open, showing chrome teeth, and a yellow rubber ring rests around its neck. A few dry leaves lie on the pool floor. Hard sunlight throws rippled bright patches from the chrome onto the tiled walls. The camera stands on the pool floor at the hippo&#39;s eye level, front three-quarter view. Clean architectural photograph with sharp focus throughout.</p>
+</blockquote>
 <h3>The cactus flats</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/ae4ed4a902/cactus-apartments.webp" alt="A flat illustration of a cactus cut open to show six rooms of busy lizards"></p>
-<p><strong><code>dramatic_mood</code></strong>, 170 seconds. <code>unrealvisionKrea2_int8_convrot_turbo</code>, euler / beta, 12 steps, CFG 1, shift 1.15, 1040x1520.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/de9c6af9fc/dramatic_mood.json"><code>dramatic_mood</code></a></strong>, 170 seconds. <code>unrealvisionKrea2_int8_convrot_turbo</code>, euler / beta, 12 steps, CFG 1, shift 1.15, 1040x1520.</p>
+<blockquote>
+<p>A flat vector-style illustration with crisp edges and no outlines, showing a giant saguaro cactus sliced open down the middle to reveal an apartment block inside. Six small rooms are stacked up the trunk and joined by a spiral staircase, and each room holds one lizard doing something different. From bottom to top: one lizard waters a tiny cactus, one practises the tuba, one lies in a bathtub full of sand, one irons its own shed skin, one cooks a fried egg on a hot stone, and one looks through a telescope at the top. One arm of the cactus holds a small balcony with a hammock. Coral pink desert sky, large pale sun, long violet shadows on the sand, and room lamps glowing yellow. Straight front view, symmetrical.</p>
+</blockquote>
 <h3>The penguin crossing</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/ac0ef4c952/linocut-penguin-crossing.webp" alt="A black and white linocut of penguins on a road crossing, one holding a red umbrella"></p>
-<p><strong><code>intimate_mood</code></strong>, 50 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a></strong>, 50 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<blockquote>
+<p>A bold linocut print in solid black ink on white paper, with a single spot of bright red. The view is from directly overhead, looking straight down on a wide city road junction where hundreds of penguins cross in every direction over broad striped crossings. Each penguin is a simple black oval with a white belly edge and a small beak, and each casts a long carved shadow to the lower right. Exactly one penguin, a little off centre, carries an open umbrella, and the umbrella is the only red thing in the picture. The other penguins leave a small clear circle of empty road around it. Visible gouge marks, uneven ink coverage and rough carved edges. Strong graphic pattern, with no buildings and no vehicles.</p>
+</blockquote>
 <h3>The mountain at the dentist</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/ab2a1f7f02/riso-mountain-dentist.webp" alt="A pink and teal poster reading ALPINE HYGIENE, with a worried mountain having its peak brushed"></p>
-<p><strong><code>intimate_mood</code></strong>, 101 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a></strong>, 101 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<blockquote>
+<p>A two-colour risograph poster in fluorescent pink and deep teal on rough cream paper. A snow-capped mountain with a small worried face, wide eyes looking sideways and gritted white teeth, sits upright in a reclining dentist&#39;s chair with a paper bib clipped around its lower slopes. A jointed metal dentist&#39;s lamp shines a hard cone of light onto its snowy peak, and a spinning electric toothbrush on a mechanical arm polishes the summit, throwing off a small spray of snow. The view is straight on, with the whole chair visible and plenty of empty cream paper around it. Coarse halftone dots, slightly misaligned ink layers and flat shapes. Across the top, in chunky hand-cut capital letters, the poster reads &quot;ALPINE HYGIENE&quot;. There is no other text.</p>
+</blockquote>
 <h3>The snail bus</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/c77590baa8/clay-snail-bus.webp" alt="A clay snail bus full of ladybirds under a sign reading 9 EVENTUALLY, with a caterpillar at the stop"></p>
-<p><strong><code>photorealistic</code></strong>, 205 seconds. <code>kroma-v0.3.1-turbo-opd-W8A8</code>, euler / simple, 12 steps, CFG 1, shift 1.15, 928x1152.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/ef3b160b3c/photorealistic.json"><code>photorealistic</code></a></strong>, 205 seconds. <code>kroma-v0.3.1-turbo-opd-W8A8</code>, euler / simple, 12 steps, CFG 1, shift 1.15, 928x1152.</p>
+<blockquote>
+<p>A stop-motion claymation still of a giant orange snail working as a city bus. Its spiral shell has been hollowed into a double-decker cabin with two rows of small round windows, and a bored beetle or ladybird looks out of each window. The snail faces three-quarters towards the camera with heavy eyelids and a patient half smile, and leaves a shiny trail along a grey plasticine road. At a clay bus stop on the pavement, a green caterpillar checks a tiny wristwatch on each of its many arms. Thumbprints and tool marks show in the clay. Overcast morning light, pale blue painted backdrop, camera at road level. A rectangular destination board above the snail&#39;s head reads &quot;9 EVENTUALLY&quot; in yellow block capitals. There is no other text.</p>
+</blockquote>
 <h3>The ramen storm</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/ca56127ebb/ramen-storm.webp" alt="A bamboo-shoot boat with a seaweed sail riding a wave of broth towards a boiled-egg lighthouse"></p>
-<p><strong><code>intimate_mood</code></strong>, 45 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a></strong>, 45 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<blockquote>
+<p>A macro food photograph of a violent storm at sea happening inside a black ceramic ramen bowl. Dark broth rises into steep waves, and pale noodles curl over along the crests as breaking foam. A small sailing boat with a hull carved from a slice of bamboo shoot and a sail made from a sheet of black seaweed climbs the largest wave at a steep angle. Half a soft-boiled egg stands upright on a rock of braised pork as a lighthouse, its orange yolk glowing and throwing a beam across the steam. Chopped spring onions fly through the air. Heavy grey steam forms the storm clouds above the rim. The camera is low at the surface of the broth, with one hard side light and a black background.</p>
+</blockquote>
 <h3>The fridge protest</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/d8f7a447dd/fridge-vegetable-protest.webp" alt="Angry vegetables in a fridge with placards reading NO MORE SOUP and LET US ROT"></p>
-<p><strong><code>dramatic_mood</code></strong>, 143 seconds. <code>unrealvisionKrea2_int8_convrot_turbo</code>, euler / beta, 12 steps, CFG 1, shift 1.15, 1040x1520.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/de9c6af9fc/dramatic_mood.json"><code>dramatic_mood</code></a></strong>, 143 seconds. <code>unrealvisionKrea2_int8_convrot_turbo</code>, euler / beta, 12 steps, CFG 1, shift 1.15, 1040x1520.</p>
+<blockquote>
+<p>A 3D animated film still set inside a household refrigerator at night, lit only by the cold white fridge bulb overhead. A small protest march of vegetables advances along the glass shelf towards the camera. At the front an angry carrot with thick eyebrows and a shouting mouth holds up a cardboard placard on a stick that reads &quot;NO MORE SOUP&quot; in black marker capitals. Beside it a wrinkled old potato with a stern frown holds a second placard that reads &quot;LET US ROT&quot;. Behind them march a red pepper, a leek and two furious Brussels sprouts with raised fists and no placards. A terrified pot of yoghurt peeks out from behind a milk bottle with a blank white label. Low camera angle at shelf height, frosty mist, long shadows. There is no other text.</p>
+</blockquote>
 <h3>The sardine resort</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/d7040659bb/sardine-tin-resort.webp" alt="A miniature beach resort in a sardine tin, with three sardines in sunglasses"></p>
-<p><strong><code>intimate_mood</code></strong>, 50 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a></strong>, 50 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<blockquote>
+<p>A tilt-shift photograph of a complete miniature seaside resort built inside one open sardine tin that lies on a bare wooden table. The rolled-back metal lid curves up behind the scene as a shining silver sky. The tin is filled with clear blue resin sea, and along one edge runs a strip of real sand with rows of tiny striped deckchairs, paper parasols and pastel beach huts. Three real silver sardines lie side by side on their backs in the shallow water, each wearing miniature round sunglasses. A tiny pier with a helter-skelter crosses the middle. A normal-sized fork rests against the tin and shows how small everything is. Bright hard summer sunlight, saturated candy colours, high three-quarter view, shallow depth of field.</p>
+</blockquote>
 <h3>The moon on the line</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/490ff9d485/collage-moon-washing-line.webp" alt="A paper collage of the moon pegged to a washing line between two cactuses, dripping into a yellow bucket"></p>
-<p><strong><code>anime_character_design</code></strong>, 185 seconds. <code>qwen_image_2.1_int8_convrot</code>, euler / simple, 40 steps, CFG 1, shift 0.69, 960x1280.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/da2943e853/anime_character_design.json"><code>anime_character_design</code></a></strong>, 185 seconds. <code>qwen_image_2.1_int8_convrot</code>, euler / simple, 40 steps, CFG 1, shift 0.69, 960x1280.</p>
+<blockquote>
+<p>A handmade collage of cut-out vintage magazine photographs glued onto faded turquoise paper. A huge cratered black-and-white moon has been folded over a washing line and is held there by two oversized red plastic clothes pegs, sagging in the middle and dripping silver water into a yellow enamel bucket. Beside it on the same line hang three pairs of striped socks and a square of torn starry night sky. The line is strung between two tall green cactuses in an orange desert of torn paper strips. The cut edges are rough and white, the paper casts small real shadows, and the halftone printing dots of old magazines are visible. Flat frontal view, a wide empty sky area above, dry and playful mood.</p>
+</blockquote>
 <h3>The Delft abduction</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/9792c66a62/delft-ufo-cow.webp" alt="Sixteen blue and white Delft tiles showing a flying saucer lifting a cow over a meadow"></p>
-<p><strong><code>anime_character_design</code></strong>, 180 seconds. <code>qwen_image_2.1_int8_convrot</code>, euler / simple, 40 steps, CFG 1, shift 0.69, 960x1280.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/da2943e853/anime_character_design.json"><code>anime_character_design</code></a></strong>, 180 seconds. <code>qwen_image_2.1_int8_convrot</code>, euler / simple, 40 steps, CFG 1, shift 0.69, 960x1280.</p>
+<blockquote>
+<p>A square panel of sixteen antique Delft tiles, four across and four down, set into a white plaster wall and painted by hand in cobalt blue on white glaze. The painting runs across all the tiles as one picture: a round flying saucer hovers above a Dutch meadow with a windmill and a canal, and a beam of light pulls a spotted cow into the air. The cow floats on its side with its legs stuck out stiffly and calmly chews a flower. Two other cows on the ground look up. The saucer is decorated with the same tulip and scroll ornament as the corners of the tiles. Fine crackle in the glaze, a few chipped edges, one tile slightly crooked. Soft daylight glints on the glossy surface. Straight front view.</p>
+</blockquote>
 <h3>The strongman and the soufflé</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/64acd160f7/strongman-souffle.webp" alt="A moustached strongman in a striped suit and frilly apron kneeling with a tiny soufflé"></p>
-<p><strong><code>amber_and_blue_contrast</code></strong>, 60 seconds. <code>SICK_OLLIE_Krea2-int8_convrot</code>, euler / simple, 8 steps, CFG 1, shift 1.15, 960x1280.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/a836157740/amber_and_blue_contrast.json"><code>amber_and_blue_contrast</code></a></strong>, 60 seconds. <code>SICK_OLLIE_Krea2-int8_convrot</code>, euler / simple, 8 steps, CFG 1, shift 1.15, 960x1280.</p>
+<blockquote>
+<p>A photograph of an enormous muscular circus strongman in his forties, with a curled black moustache, broad shoulders and thick arms, kneeling on the tiled floor of a very small pastel green kitchen. He wears a red and white striped one-piece wrestling suit and a frilly white apron tied over it. With both giant oven-gloved hands he lifts one tiny perfect cheese soufflé in a white dish out of a small oven, and he holds his breath with puffed cheeks and wide, worried eyes fixed on it. A cast-iron barbell leans against the fridge with two tea towels drying on its bar. Warm orange light from the open oven shines up onto his face, and cool morning light comes from a window behind him. Front view at the height of the oven, with his whole kneeling figure in the frame.</p>
+</blockquote>
 <h3>The clockwork bee</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/ee6a334305/blueprint-clockwork-bee.webp" alt="A blueprint of a clockwork bee in pieces, labelled WINGS, MAINSPRING, HONEY TANK and STING"></p>
-<p><strong><code>anime_character_design</code></strong>, 190 seconds. <code>qwen_image_2.1_int8_convrot</code>, euler / simple, 40 steps, CFG 1, shift 0.69, 960x1280.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/da2943e853/anime_character_design.json"><code>anime_character_design</code></a></strong>, 190 seconds. <code>qwen_image_2.1_int8_convrot</code>, euler / simple, 40 steps, CFG 1, shift 0.69, 960x1280.</p>
+<blockquote>
+<p>A technical blueprint in fine white lines on deep Prussian blue paper, showing an exploded view of a mechanical honeybee. The parts float apart along one horizontal axis in the order they fit together: a round head with two faceted lens eyes, a ring of brass-style gears, a coiled mainspring, a striped barrel-shaped abdomen and a long needle. Two pairs of wings made of thin ribbed panels hover above, joined to the body by dashed lines. Six jointed legs are laid out neatly below. Thin leader lines connect four neat capital-letter labels to their parts: &quot;WINGS&quot; above, &quot;MAINSPRING&quot; in the middle, &quot;HONEY TANK&quot; beside the abdomen and &quot;STING&quot; beside the needle. Faint grid, folded creases and slightly worn paper edges. Flat view from directly above. There is no other text.</p>
+</blockquote>
 <h3>The tent on the paper ridge</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/2f1d2a7a50/torn-paper-ridge.webp" alt="A tiny red paper tent glowing on ridges of torn white paper"></p>
-<p><strong><code>intimate_mood</code></strong>, 45 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a></strong>, 45 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<blockquote>
+<p>A very minimal macro photograph of layered sheets of thick white paper, torn by hand so that their rough fibrous edges form a range of snowy mountain ridges, one behind another. On the edge of the nearest ridge stands one tiny red paper tent, smaller than a fingernail, lit from inside by a warm yellow glow. A single thread of white cotton rises from the tent as smoke. Everything else in the picture is white and pale grey. Low sunlight from the right picks out every paper fibre and lays long soft blue shadows in the valleys between the sheets. The tent sits in the lower left third and the upper half of the picture is empty plain white. Eye-level view, quiet and cold mood.</p>
+</blockquote>
 <h3>The arcade octopus</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/f8282e7853/anime-octopus-arcade.avif" alt="A furious magenta octopus surrounded by glowing arcade machines"></p>
-<p><strong><code>detailed_anime</code></strong>, 15 seconds. <code>anima-turbo-v1.2b</code>, er_sde / sgm_uniform, 8 steps, CFG 1, shift 3.0, 832x1216.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/6dae3f4842/detailed_anime.json"><code>detailed_anime</code></a></strong>, 15 seconds. <code>anima-turbo-v1.2b</code>, er_sde / sgm_uniform, 8 steps, CFG 1, shift 3.0, 832x1216.</p>
+<blockquote>
+<p>A 1990s hand-painted anime film still. A large magenta octopus sits in the middle of a dark video arcade and plays eight arcade machines arranged in a circle around it, with one tentacle stretched to each machine, gripping joysticks and slapping buttons. Its big yellow eyes point in two different directions, sweat drops fly off its head, and its mouth is set in a fierce determined line. Hot pink, acid green and electric blue light from the screens strikes its wet skin and reflects in long streaks on the black polished floor. The screens show only simple glowing coloured shapes. High three-quarter view looking down, clean ink outlines, flat cel shading with hard-edged shadows, film grain. The octopus is the only character.</p>
+</blockquote>
 <h3>The pigeon king</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/9282059f7b/comic-pigeon-king.webp" alt="A four-panel comic in which a pigeon finds a crown, says I AM KING, is told OK, and sits on a throne of crisps"></p>
-<p><strong><code>intimate_mood</code></strong>, 45 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a></strong>, 45 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<blockquote>
+<p>A four-panel comic strip arranged in a two by two grid with thick black borders, drawn with bold ink outlines and flat colours in mint green, tomato red and pale yellow. Panel 1, top left: a scruffy grey pigeon on a pavement stares at a small gold paper crown lying beside a chip. Panel 2, top right: the pigeon wears the crown, chest puffed out and eyes half closed, with a speech bubble that reads &quot;I AM KING&quot;. Panel 3, bottom left: three other pigeons stare at him blankly, with one speech bubble that reads &quot;OK&quot;. Panel 4, bottom right: the pigeon sits alone on a throne built from potato chips at sunset, still wearing the crown, looking very pleased. The same pigeon appears in every panel. There is no other text.</p>
+</blockquote>
 <h3>The bathtub in the flood</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/1f74ee2f5e/watercolour-bathtub-canal.webp" alt="A watercolour of an old man in a yellow raincoat rowing a bathtub while a ginger cat holds a lantern"></p>
-<p><strong><code>anime_character_design</code></strong>, 165 seconds. <code>qwen_image_2.1_int8_convrot</code>, euler / simple, 40 steps, CFG 1, shift 0.69, 960x1280.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/da2943e853/anime_character_design.json"><code>anime_character_design</code></a></strong>, 165 seconds. <code>qwen_image_2.1_int8_convrot</code>, euler / simple, 40 steps, CFG 1, shift 0.69, 960x1280.</p>
+<blockquote>
+<p>A loose watercolour painting on rough white paper, with wet blooms, soft bleeding edges, visible pencil lines underneath and large areas of paper left unpainted. An old man with a white moustache, a yellow raincoat and a flat cap sits upright in a white claw-foot bathtub and rows it down the flooded main street of a small old town, using two long-handled wooden spoons as oars. He looks straight ahead with a calm, dignified expression. A wet ginger cat sits at the front of the tub and holds up a small lantern in its paw. Grey rain falls in diagonal washes, and the pale ochre house fronts on both sides dissolve into broken reflections on the green water. Front three-quarter view from just above the water, with the man and the tub filling the middle of the picture.</p>
+</blockquote>
 <h3>The soup volcano</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/6edc6553e5/felt-volcano-soup.webp" alt="Felt mice in aprons ladling soup from a needle-felted volcano"></p>
-<p><strong><code>intimate_mood</code></strong>, 45 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a></strong>, 45 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<blockquote>
+<p>A miniature scene made entirely of needle-felted wool, photographed on a tabletop. A knee-high brown felt volcano erupts thick tomato soup made of glossy red wool roving, which pours down its sides in fat strands and collects in a ring of mismatched felt soup bowls at the base. Five small grey felt mice in tiny white aprons stand on the slopes and hold wooden ladles up into the flow, their black bead eyes fixed on the soup. Puffs of white fleece hang above the crater as steam. Loose fibres, needle marks and stitched seams are visible everywhere. The background is a plain mustard-yellow felt sheet. Soft window light comes from the left, the camera is level with the mice, and the depth of field is shallow.</p>
+</blockquote>
 <h3>The duckling with ambitions</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/1963a6a6b0/duckling-rex-reflection.webp" alt="A duckling at a puddle whose reflection is a roaring Tyrannosaurus rex"></p>
-<p><strong><code>intimate_mood</code></strong>, 50 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a></strong>, 50 seconds. <code>Krea2RedMix3.0-int8_convrot-ComfyUI</code>, er_sde / simple, 8 steps, CFG 1, shift 1.15, 1152x896.</p>
+<blockquote>
+<p>A cinematic photograph taken just after rain in a narrow cobbled alley at dawn. One tiny fluffy yellow duckling stands at the edge of a wide still puddle with its chest pushed out and its beak open in a small quack. The duckling is in the upper half of the picture. In the lower half, the puddle shows an upside-down reflection that does not match: in place of the duckling, the water reflects a huge roaring Tyrannosaurus rex with open jaws, rows of teeth and wet scaly skin, standing in exactly the same position with its feet meeting the duckling&#39;s feet at the waterline. One ripple ring spreads from the duckling&#39;s foot. Cool grey stone, a low band of peach light at the end of the alley, camera almost touching the water.</p>
+</blockquote>
 <h3>The stained-glass locomotive</h3>
 <p><img src="https://assets.brook.dev/localimagegen/blog/img/round4-2026-12-28/22c378bc5a/stained-glass-locomotive.webp" alt="A glowing stained-glass steam locomotive on a snowy viaduct at night"></p>
-<p><strong><code>amber_and_blue_contrast</code></strong>, 60 seconds. <code>SICK_OLLIE_Krea2-int8_convrot</code>, euler / simple, 8 steps, CFG 1, shift 1.15, 960x1280.</p>
+<p><strong><a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/a836157740/amber_and_blue_contrast.json"><code>amber_and_blue_contrast</code></a></strong>, 60 seconds. <code>SICK_OLLIE_Krea2-int8_convrot</code>, euler / simple, 8 steps, CFG 1, shift 1.15, 960x1280.</p>
+<blockquote>
+<p>A full-size steam locomotive built entirely from stained glass crosses a tall stone viaduct on a snowy night. Its boiler, cab, wheels and funnel are panels of ruby, cobalt, emerald and amber glass joined by dark lead lines, and the furnace fire inside lights the whole engine from within. Coloured patches of light slide across the snow on the parapet and across the falling snowflakes. The steam from the funnel rises white and is tinted red at its base. The locomotive travels from left to right, seen from slightly below in a three-quarter front view, large in the frame. The valley behind it is plain dark blue with no buildings. Cinematic photograph, deep blacks, crisp glass texture with small bubbles and ripples.</p>
+</blockquote>
 <h2>What still hurts</h2>
-<p>One seed each. One judge. Every workflow painted at its own favourite size and shape, so some got a tall canvas for a wide idea. And they didn&#39;t all sit the same exams: <code>intimate_mood</code> tried all 22 prompts, while <code>detailed_anime</code> tried one and won it. A perfect record! Of one!</p>
-<p>If you want to know which to pick for a job, that is <a href="./2026-12-28-which-workflow-gets-the-job.html">the guide</a>. If you want to know why something called <code>intimate_mood</code> is doing linocuts, <a href="./2026-12-28-the-name-tag-lied.html">so did we</a>. And if you counted the persimmons, <a href="./2026-12-28-the-frogs-juggled-four.html">sit down, we know</a>.</p>
+<p>One seed each. One judge. Every workflow painted at its own favourite size and shape, so some got a tall canvas for a wide idea. And they didn&#39;t all sit the same exams: <a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a> tried all 22 prompts, while <a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/6dae3f4842/detailed_anime.json"><code>detailed_anime</code></a> tried one and won it. A perfect record! Of one!</p>
+<p>If you want to know which to pick for a job, that is <a href="./2026-12-28-which-workflow-gets-the-job.html">the guide</a>. If you want to know why something called <a href="https://assets.brook.dev/localimagegen/blog/workflows/round4-2026-12-28/39c2f55c39/intimate_mood.json"><code>intimate_mood</code></a> is doing linocuts, <a href="./2026-12-28-the-name-tag-lied.html">so did we</a>. And if you counted the persimmons, <a href="./2026-12-28-the-frogs-juggled-four.html">sit down, we know</a>.</p>
 
 </article>
 <nav class="post-nav" aria-label="Post navigation">
