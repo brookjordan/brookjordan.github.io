@@ -142,30 +142,8 @@ const sellers=inventory.map(([name,url,note,address,offers],index)=>{
  $('priceSelect').add(new Option('Prices · '+name,name));
  return entry;
 });
-// Public Shopee listings expose range counts, but not the colour-to-SKU mapping.
-const ranges=[
- ['PLA_stic Lab','1240227456',[['PETG Basic','48619497141',11,'With spool'],['PETG Basic','45569498349',9,'Refill · shared link'],['PLA Basic','55121973417',0,'Refill / spool']]],
- ['3DSupply.sg','370124592',[['PLA Matte','57218072554',25,'Refill']]],
- ['Bearly.sg','62075135',[['PLA Matte','57306808773',25,'Matte'],['PLA Basic','28525582325',30,'Basic']]],
- ['masonstudio','1197709433',[['PLA Matte','26586945916',25,'Matte'],['PLA Basic','29777145626',30,'Basic']]],
- ['Challenger','881733363',[['PLA Basic','51154706612',24,'Basic']]],
- ['Build It Full','17900571',[['PLA Basic','25097467819',14,'Basic']]],
- ['MeltMake','920978355',[['PLA Basic','41003784615',37,'Spool and RFID']]]
-].filter(([, ,links])=>links.some(l=>l[2]>=10)).map(([label,shopId,links])=>{
- const name='Shopee · '+label;
- const types=links.map(l=>l[0]);
- const codes=new Set(rows.filter(r=>types.includes(r[0])&&!r[4]).map(r=>r[2]));
- const note='Shopee shows variation counts only. These swatches are Bambu family references. Check the individual listing for colours and prices.';
- const references=links.map(([t,item,n,description])=>ext('https://shopee.sg/product/'+shopId+'/'+item,t+' · '+description+(n?' · '+n+' options':''))).join('<br>');
- return {name,note,codes,references,offers:[],url:'https://shopee.sg/product/'+shopId+'/'+links[0][1],prices:()=>'<small>Reference only</small>'};
-});
-for(const v of ranges){
- sellerChoice('Shopee SG · range links only',v.name+' · reference',v.name);
- $('priceSelect').add(new Option(v.name+' · check listing',v.name));
-}
-const vendors=[...sellers,...ranges];
 let pricing=sellers[0];
-const selectedSeller=()=>vendors.find(entry=>entry.name===shop.value);
+const selectedSeller=()=>sellers.find(entry=>entry.name===shop.value);
 const priority=['PLA Basic','PLA Matte','PLA Pure','PLA Silk+'];
 const rank=t=>priority.includes(t)?priority.indexOf(t):t.startsWith('PLA')?4:t.startsWith('PETG')?5:6;
 const groups=[...new Set(rows.map(r=>r[0]))].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));
@@ -182,7 +160,6 @@ const packs={refill:'refill',spool:'with spool',unknown:'pack unconfirmed'};
 const statusName={check:'Check price and stock',unconfirmed:'Availability unconfirmed',in:'Available online',out:'Sold out',indent:'Special order',listed:'Check stock'};
 function ext(url,label){return '<a target="_blank" rel="noopener" href="'+url.replaceAll('&','&amp;').replaceAll('"','%22')+'">'+label+' ↗</a>'}
 function shopLinks(v){
- if(v.references)return '<p>'+v.references+'</p>';
  return ext(v.url,v.name==='COURTS'?'White Silk+':'Shop listing')+
  (v.address?' · '+ext('https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(v.address),'Collection map'):'')+
  (v.name==='Challenger'?' · '+ext('https://online.challenger.sg/pages/stores','Stores'):'')+
@@ -224,7 +201,7 @@ function drawQuotes(){
    '<p>'+v.note+' '+shopLinks(v)+'</p>'+quoted.map(({row:r,n,o,pack})=>'<p>'+n+' × '+r[1]+' '+r[2]+' · '+(o?ext(o[4],statusName[o[3]]+' · '+(o[1]?money(o[1])+' ':'')+packs[o[2]])+(o[2]!==pack?' (check pack)':''):'Not listed')+'</p>').join('')+
    (v.index===0&&$('priceMode').value==='eight'?'<p>S$116 less S$2 for eight PLA rolls. A white spare spool adds S$6. '+ext('https://www.singpost.com/delivery-rates','SingPost rates')+'</p>':'')+
    '<button class="secondary" data-shop="'+v.index+'">Browse '+v.codes.size+' colours</button></details>';
- }).join('')+'<h3>Shopee Singapore</h3><p>Variation counts only. Check individual colours and prices on Shopee.</p>'+ranges.map(v=>'<details class="quote"><summary>'+v.name+'</summary>'+shopLinks(v)+'</details>').join('');
+ }).join('');
 }
 function compare(mode){$('priceMode').value=mode;drawQuotes();$('pricesDialog').showModal();$('pricesDialog').scrollTop=0}
 $('compare').onclick=()=>compare('eight');
@@ -399,7 +376,7 @@ function refreshCart(){
  const uncertain=list.some(l=>l.offer?.[3]==='listed');
  $('priceSelect').value=pricing.name;
  $('returnLink').href=pricing.index===0&&list.length&&list.every(l=>l.row[0].startsWith('PETG'))?pricing.offers[0][4]:pricing.url;
- $('returnLink').textContent=pricing.references?'Shopee listing ↗':pricing.index===0?'Carousell listing ↗':pricing.name==='COURTS'?'COURTS Silk+ ↗':'View shop ↗';
+ $('returnLink').textContent=pricing.index===0?'Carousell listing ↗':pricing.name==='COURTS'?'COURTS Silk+ ↗':'View shop ↗';
  const sum=money(total-discount);
  $('basket').innerHTML='Cart <span>'+count+'</span>'+(known?(uncertain?'≈ ':'')+sum:'')+(count>known?(known?' + ':'')+(count-known)+' unpriced':'');
  for(const el of document.querySelectorAll('.add,.tile')){
@@ -428,7 +405,7 @@ function refreshCart(){
   const choice=formats(row).spool&&formats(row).refill?'<select data-pack="'+key+'" aria-label="Preferred packaging for '+id+'">'+
    offersFor(pricing,id).map(([,c,k,state])=>'<option value="'+k+'" '+(k===pack?'selected':'')+'>'+packs[k]+' · '+(c?money(c):'check price')+(state==='out'?' · sold out':state==='indent'?' · order':'')+'</option>').join('')+'</select>':'';
   return '<div class="item">'+chip(row)+'<div><b>'+name+'</b><small>'+type+' · '+id+'</small>'+
-   (offer?'<small>'+ext(offer[4],(unit?money(n*unit)+' · ':'')+packs[offer[2]])+' · '+statusName[offer[3]]+(offer[2]!==pack?' · check pack':'')+'</small>':pricing.references?'<small>Check on Shopee</small>':'<small>Outside seller list</small>')+(required?'<small style="overflow-wrap:anywhere">'+required.names.map(safe).join(' · ')+'</small>':'')+'</div>'+
+   (offer?'<small>'+ext(offer[4],(unit?money(n*unit)+' · ':'')+packs[offer[2]])+' · '+statusName[offer[3]]+(offer[2]!==pack?' · check pack':'')+'</small>':'<small>Outside seller list</small>')+(required?'<small style="overflow-wrap:anywhere">'+required.names.map(safe).join(' · ')+'</small>':'')+'</div>'+
    '<div class="step"><button '+(locked?'disabled':'')+' data-key="'+key+'" data-step="-1" aria-label="Remove one '+id+'">−</button>'+n+'<button data-key="'+key+'" data-step="1" aria-label="Add one '+id+'">+</button></div>'+
    (choice?'<div style="grid-column:2/-1">'+choice+'</div>':'')+'</div>';
  }).join('')||(undo?'Cart cleared. <button class="link" id="undo">Undo</button>':'Use + on a swatch to start a list. In the colour grid, open a swatch to add it.');
@@ -439,7 +416,7 @@ function refreshCart(){
   (count>known?'<p>'+(count-known)+' unpriced. Excluded from seller totals and offers.</p>':'');
 }
 $('basket').onclick=()=>cart.showModal();
-$('priceSelect').onchange=()=>{pricing=vendors.find(v=>v.name===$('priceSelect').value);refreshCart()};
+$('priceSelect').onchange=()=>{pricing=sellers.find(v=>v.name===$('priceSelect').value);refreshCart()};
 $('cartClose').onclick=()=>cart.close();
 $('clear').onclick=clearCart;
 $('items').onclick=e=>{
@@ -461,7 +438,7 @@ $('items').onchange=e=>{
 };
 $('copyList').onclick=async()=>{
  const text=lines().map(({n,row:[t,name,id],unit,offer})=>n+' × '+t+' '+name+' ('+id+')'+
-  (unit?' '+packs[offer[2]]:(offer||pricing.references?' — confirm option':' — unavailable'))).join('\n');
+  (unit?' '+packs[offer[2]]:(offer?' — confirm option':' — unavailable'))).join('\n');
  try{await navigator.clipboard.writeText(text);$('copyList').textContent='Copied ✓'}
  catch{const box=$('manual');box.value=text;box.hidden=false;box.focus();box.select()}
 };
@@ -478,7 +455,7 @@ function inspect(row){
  (s===4?'<p>Estimated swatch from PLA Basic '+ref+'. The seller lists this Pure code. The Bambu Pure chart covers only the original five colours.</p>'+link(6)+'<br>'+link(0)+'<br>':s===2?'<p>Support W. The store lists the name and code. The swatch is an estimate.</p>':s===3?'<p>Community record, outside the Studio snapshot.</p>':s===1?'<p>Earlier PETG Basic range.</p>':'')+
  '<div class="actions">'+(!formats(row).spool||formats(row).refill?'<button class="action" data-pack="refill">'+(formats(row).refill?'Add refill':'Add to cart')+'</button>':'')+
  (formats(row).spool?'<button class="action" data-pack="spool">Add with spool</button>':'')+'</div>'+
- (selectedSeller()?.references?'<p>Reference colour only. Confirm on Shopee.</p>'+shopLinks(selectedSeller()):'')+'<p>'+link(s)+'</p>'+sellers.filter(entry=>(!shop.value||entry.name===shop.value)&&entry.codes.has(id)).map(entry=>'<div class="vendor"><b>'+entry.name+'</b>'+cataloguePrices(entry,row,true)+'</div>').join(''));
+ '<p>'+link(s)+'</p>'+sellers.filter(entry=>(!shop.value||entry.name===shop.value)&&entry.codes.has(id)).map(entry=>'<div class="vendor"><b>'+entry.name+'</b>'+cataloguePrices(entry,row,true)+'</div>').join(''));
  for(const button of $('detail').querySelectorAll('[data-pack]'))button.onclick=()=>{change(id+'-'+button.dataset.pack,1);modal.close()};
 }
 $('refs').onclick=()=>show('Sources & notes','<h2>367 distinct codes</h2><p>Checked 27 December 2026. This independent reference includes older colours. It is a snapshot of the records found, with availability varying by region.</p><p>342 entries come from Bambu Studio. The shop adds 14 earlier PETG Basic codes and two Support W codes. Community records add 10500 and 30103. The seller adds seven PLA Pure codes.</p><p>Studio colours take precedence where shop charts differ, including Gilded Rose and Blue Hawaii. Basic Gradient and Silk Multi-Color (including Dual Color) have separate groups. The last two digits in eight-digit hex values indicate opacity. Checks show transparency. Blends illustrate the listed colours. Shine, texture and colour changes depend on the print and light.</p><p>Seven Pure swatches use matching PLA Basic names as estimates. Support W uses estimated white and black. Each is marked. The seller filter follows the 58 codes and prices supplied by the user.</p><h2>Data and comparisons</h2>'+sources.slice(0,12).map((x,i)=>link(i)).join('<br>')+'<h2>Other shop pages checked</h2>'+sources.slice(12).map((x,i)=>link(i+12)).join('<br>'));
@@ -536,11 +513,11 @@ function render(){
  const active=selectedSeller();
  const data=rows.filter(([t,n,id,c,s])=>(!active||active.codes.has(id))&&(!type.value||t===type.value)&&words.every(w=>[t,n,id,c,t==='PLA Silk Multi-Color'?'dual color multicolour':'',s===2?'support w':''].join(' ').toLowerCase().includes(w)));
  data.sort((a,b)=>sort.value==='name'?a[1].localeCompare(b[1])||a[2]-b[2]:a[2]-b[2]);
- $('count').textContent=data.length+' of '+(active?active.codes.size:rows.length)+(active?.references?' reference colours':' codes')+(active?' · '+active.name:'');
+ $('count').textContent=data.length+' of '+(active?active.codes.size:rows.length)+' codes'+(active?' · '+active.name:'');
  $('reset').hidden=!active&&!q.value&&!type.value&&sort.value==='group';
  $('info').hidden=active!==sellers[0];
  $('vendor').hidden=!active;
- if(active)$('vendor').innerHTML='<b>'+active.name+'</b> · '+active.note+' '+shopLinks(active)+(active.references?'':'<br><small>All matched codes, including sold-out colours. See Compare shops for stock. Checked 28 December 2026.</small>');
+ if(active)$('vendor').innerHTML='<b>'+active.name+'</b> · '+active.note+' '+shopLinks(active)+'<br><small>All matched codes, including sold-out colours. See Compare shops for stock. Checked 28 December 2026.</small>';
  const results=$('results');
  if(!data.length){results.innerHTML='<h2>No matches</h2><p>Try a shorter name or reset the filters.</p>';refreshCart();return}
  if(sort.value==='colour'){results.innerHTML=matrix(data);refreshCart();return}
